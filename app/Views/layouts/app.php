@@ -32,6 +32,16 @@ $layoutAvatar = Auth::avatarUrl($layoutUser['avatar'] ?? null);
                 <div><div class="topbar-title"><?= htmlspecialchars($title ?? APP_NAME, ENT_QUOTES, 'UTF-8') ?></div><div class="topbar-subtitle"><?= $isArabic ? 'نظام إدارة مركز التدريب' : 'Training Center Management System' ?></div></div>
             </div>
             <div class="d-flex align-items-center gap-3">
+                <form method="post" action="<?= $base ?>/language" class="m-0">
+                    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <select name="language"
+                            class="form-select form-select-sm"
+                            onchange="this.form.submit()"
+                            aria-label="Select language">
+                        <option value="en" <?= !$isArabic ? 'selected' : '' ?>>English</option>
+                        <option value="ar" <?= $isArabic ? 'selected' : '' ?>>العربية</option>
+                    </select>
+                </form>
                 <div class="text-end d-none d-sm-block"><div class="user-display-name"><?= htmlspecialchars($displayName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div><div class="user-role"><?= htmlspecialchars($layoutUser['role_name'] ?? '', ENT_QUOTES, 'UTF-8') ?></div></div>
                 <img src="<?= htmlspecialchars($layoutAvatar, ENT_QUOTES, 'UTF-8') ?>" alt="User avatar" class="topbar-avatar">
                 <form method="post" action="<?= $base ?>/logout" class="m-0"><input type="hidden" name="_csrf_token" value="<?= htmlspecialchars(Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>"><button type="submit" class="btn btn-sm btn-outline-danger"><?= $isArabic ? 'خروج' : 'Logout' ?></button></form>

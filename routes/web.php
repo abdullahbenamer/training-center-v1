@@ -4,6 +4,7 @@ declare(strict_types=1);
 $router->get('/login', 'AuthController@showLogin');
 $router->post('/login', 'AuthController@login');
 $router->post('/logout', 'AuthController@logout');
+$router->post('/language', 'LanguageController@change');
 
 $router->get('/', 'HomeController@index');
 

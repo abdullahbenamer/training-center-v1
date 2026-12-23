@@ -40,11 +40,29 @@ final class Auth
             'avatar' => $user['avatar'] ?? null,
             'preferred_language' => (string) $user['preferred_language'],
         ];
+
+        $_SESSION['lang'] = (string) $user['preferred_language'];
+    }
+
+    /**
+     * Set the active interface language for the current session.
+     */
+    public static function setLanguage(string $language): void
+    {
+        if (!in_array($language, ['en', 'ar'], true)) {
+            return;
+        }
+
+        $_SESSION['lang'] = $language;
+
+        if (self::check()) {
+            $_SESSION[self::SESSION_KEY]['preferred_language'] = $language;
+        }
     }
 
     public static function logout(): void
     {
-        unset($_SESSION[self::SESSION_KEY]);
+        unset($_SESSION[self::SESSION_KEY], $_SESSION['lang']);
         session_regenerate_id(true);
     }
 

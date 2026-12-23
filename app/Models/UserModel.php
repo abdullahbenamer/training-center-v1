@@ -43,4 +43,20 @@ final class UserModel extends Model
             ['user_id' => $userId]
         );
     }
+
+    /**
+     * Save the user's preferred interface language.
+     */
+    public function updatePreferredLanguage(int $userId, string $language): void
+    {
+        $this->execute(
+            'UPDATE users
+             SET preferred_language = :language
+             WHERE user_id = :user_id',
+            [
+                'language' => $language,
+                'user_id' => $userId,
+            ]
+        );
+    }
 }
