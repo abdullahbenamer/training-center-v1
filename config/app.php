@@ -53,13 +53,13 @@ define('APP_DEBUG', true);
 | This is the URL path to the public folder.
 |
 | Local:
-| http://localhost/training-center/public
+| http://localhost/training-center-v1/public
 |
 */
 
 define(
     'BASE_URL',
-    '/training-center/public'
+    '/training-center-v1/public'
 );
 
 
