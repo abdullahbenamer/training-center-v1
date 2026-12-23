@@ -1,2 +1,2 @@
 # training-center
-Training Center system project
+Training Center System Project
