@@ -178,15 +178,15 @@ $action = $isEdit
                     type="password"
                     class="form-control"
                     name="password"
-                    minlength="10"
+                    minlength="4"
                     <?= $isEdit ? '' : 'required' ?>
                     autocomplete="new-password"
                 >
 
                 <div class="form-text">
                     <?= $isArabic
-                        ? '10 أحرف على الأقل. اتركه فارغاً عند التعديل للاحتفاظ بكلمة المرور الحالية.'
-                        : 'At least 10 characters. Leave blank when editing to keep the current password.' ?>
+                        ? '4 أحرف على الأقل. اتركه فارغاً عند التعديل للاحتفاظ بكلمة المرور الحالية.'
+                        : 'At least 4 characters. Leave blank when editing to keep the current password.' ?>
                 </div>
             </div>
 

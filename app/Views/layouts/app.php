@@ -179,46 +179,55 @@ $footerRights = $isArabic
 
             <div class="topbar-right">
 
-                <!-- LANGUAGE SELECTOR -->
-                <form
-                    method="post"
-                    action="<?= $base ?>/language"
-                    class="language-form"
-                >
+                
+<!-- LANGUAGE SELECTOR -->
+<form
+    method="post"
+    action="<?= $base ?>/language"
+    class="language-form"
+>
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars(
+            Auth::csrfToken(),
+            ENT_QUOTES,
+            'UTF-8'
+        ) ?>"
+    >
 
-                    <input
-                        type="hidden"
-                        name="_csrf_token"
-                        value="<?= htmlspecialchars(
-                            Auth::csrfToken(),
-                            ENT_QUOTES,
-                            'UTF-8'
-                        ) ?>"
-                    >
+    <input
+        type="hidden"
+        name="return_url"
+        value="<?= htmlspecialchars(
+            $_SERVER['REQUEST_URI'] ?? '/',
+            ENT_QUOTES,
+            'UTF-8'
+        ) ?>"
+    >
 
-                    <select
-                        name="language"
-                        class="form-select form-select-sm language-select"
-                        onchange="this.form.submit()"
-                        aria-label="Select language"
-                    >
-                        <option
-                            value="en"
-                            <?= !$isArabic ? 'selected' : '' ?>
-                        >
-                            English
-                        </option>
+    <select
+        name="language"
+        class="form-select form-select-sm language-select"
+        onchange="this.form.submit()"
+        aria-label="Select language"
+    >
+        <option
+            value="en"
+            <?= !$isArabic ? 'selected' : '' ?>
+        >
+            English
+        </option>
 
-                        <option
-                            value="ar"
-                            <?= $isArabic ? 'selected' : '' ?>
-                        >
-                            العربية
-                        </option>
+        <option
+            value="ar"
+            <?= $isArabic ? 'selected' : '' ?>
+        >
+            العربية
+        </option>
+    </select>
+</form>
 
-                    </select>
-
-                </form>
 
 
                 <!-- USER INFORMATION -->
