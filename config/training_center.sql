@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 22, 2026 at 08:15 AM
+-- Generation Time: Dec 24, 2026 at 06:36 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -807,12 +807,21 @@ CREATE TABLE `users` (
   `full_name` varchar(255) NOT NULL,
   `full_name_ar` varchar(255) DEFAULT NULL,
   `mobile` varchar(50) DEFAULT NULL,
+  `avatar` varchar(255) DEFAULT 'public/assets/images/default-avatar.svg',
   `preferred_language` enum('en','ar') NOT NULL DEFAULT 'en',
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `last_login_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `users`
+--
+
+INSERT INTO `users` (`user_id`, `role_id`, `username`, `email`, `password_hash`, `full_name`, `full_name_ar`, `mobile`, `avatar`, `preferred_language`, `is_active`, `last_login_at`, `created_at`, `updated_at`) VALUES
+(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'en', 1, '2026-12-23 21:08:23', '2026-12-23 11:46:03', '2026-12-24 07:36:05'),
+(2, 4, 'usr', NULL, '$2y$10$X3fk2bZe5Wf0FXhh9gefleEdKhUQIuTgsj3PEiIdBpCnL3xt2lgS2', 'Ordinary User', 'مستخدم عادي', NULL, 'public/assets/images/default-avatar.svg', 'ar', 1, '2026-12-23 21:08:02', '2026-12-23 15:40:12', '2026-12-23 21:08:12');
 
 -- --------------------------------------------------------
 
@@ -1364,7 +1373,7 @@ ALTER TABLE `training_groups`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `venues`

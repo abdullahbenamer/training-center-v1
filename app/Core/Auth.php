@@ -161,4 +161,38 @@ final class Auth
 
         return rtrim(BASE_URL, '/') . '/' . $avatar;
     }
+
+
+    /**
+     * Store a one-time flash message in the session.
+     */
+    public static function flash(string $type, string $message): void
+    {
+        $allowedTypes = ['success', 'error', 'warning', 'info'];
+
+        if (!in_array($type, $allowedTypes, true)) {
+            $type = 'info';
+        }
+
+        $_SESSION['_flash'] = [
+            'type' => $type,
+            'message' => $message,
+        ];
+    }
+
+    /**
+     * Retrieve and remove the current flash message.
+     */
+    public static function pullFlash(): ?array
+    {
+        if (!isset($_SESSION['_flash'])) {
+            return null;
+        }
+
+        $flash = $_SESSION['_flash'];
+        unset($_SESSION['_flash']);
+
+        return $flash;
+    }
+
 }
