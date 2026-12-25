@@ -1,30 +1,31 @@
 <?php
 declare(strict_types=1);
 
-final class OrderController extends Controller
+/**
+ * Manage customer quotations.
+ */
+final class QuotationController extends Controller
 {
     /**
-     * Display the orders list.
+     * Display the quotations list.
      */
     public function index(): void
     {
         Auth::requireLogin();
 
-        $model = new OrderModel();
+        $model = new QuotationModel();
 
         $filters = [
-            'search' => trim((string)($_GET['search'] ?? '')),
-            'customer_id' => (int)($_GET['customer_id'] ?? 0),
-            'order_type_id' => (int)($_GET['order_type_id'] ?? 0),
-            'order_status_id' => (int)($_GET['order_status_id'] ?? 0),
+            'search' => trim((string) ($_GET['search'] ?? '')),
+            'customer_id' => (int) ($_GET['customer_id'] ?? 0),
+            'status_id' => (int) ($_GET['status_id'] ?? 0),
         ];
 
-        $this->view('orders/index', [
-            'title' => 'Orders',
-            'orders' => $model->all($filters),
+        $this->view('quotations/index', [
+            'title' => 'Quotations',
+            'quotations' => $model->all($filters),
             'filters' => $filters,
             'customers' => $model->activeCustomers(),
-            'orderTypes' => $model->activeOrderTypes(),
             'statuses' => $model->activeStatuses(),
             'flash' => Auth::pullFlash(),
             'currentUser' => Auth::user(),
@@ -32,201 +33,256 @@ final class OrderController extends Controller
     }
 
     /**
-     * Display the create-order form.
+     * Display the create quotation form.
      */
     public function create(): void
     {
         Auth::requireLogin();
 
-        $model = new OrderModel();
+        $model = new QuotationModel();
 
-        $this->view('orders/form', [
-            'title' => 'Create Order',
-            'order' => [
-                'request_date' => date('Y-m-d'),
+        $statuses = $model->activeStatuses();
+
+        $this->view('quotations/form', [
+            'title' => 'Create Quotation',
+
+            'quotation' => [
                 'customer_id' => '',
                 'contact_id' => '',
-                'order_type_id' => '',
-                'order_status_id' => $this->defaultStatusId(
-                    $model->activeStatuses()
-                ),
-                'assigned_to' => Auth::id(),
-                'source' => '',
-                'subject' => '',
-                'request_details' => '',
+                'order_id' => '',
+                'quotation_date' => date('Y-m-d'),
+                'quotation_status_id' => $this->defaultStatusId($statuses),
+                'valid_until' => '',
                 'notes' => '',
+                'courses' => [
+                    [
+                        'course_id' => '',
+                        'duration' => 1,
+                        'duration_unit' => 'DAYS',
+                    ],
+                ],
             ],
+
             'customers' => $model->activeCustomers(),
             'contacts' => [],
-            'orderTypes' => $model->activeOrderTypes(),
-            'statuses' => $model->activeStatuses(),
-            'users' => $model->activeUsers(),
+            'orders' => [],
+            'courses' => $model->activeCourses(),
+            'statuses' => $statuses,
             'errors' => [],
             'csrfToken' => Auth::csrfToken(),
         ]);
     }
 
     /**
-     * Store a new order.
+     * Store a new quotation.
      */
     public function store(): void
     {
         Auth::requireLogin();
         $this->checkCsrf();
 
-        $model = new OrderModel();
+        $model = new QuotationModel();
+
         $data = $this->validatedInput($model);
 
         if (!empty($data['errors'])) {
             $this->showFormErrors(
-                'Create Order',
+                'Create Quotation',
                 $data['values'],
+                $data['courses'],
                 $data['errors'],
                 $model
             );
+
             return;
         }
 
-        $data['values']['created_by'] = Auth::id();
-
         try {
-            $orderId = $model->create($data['values']);
+            $quotationId = $model->create(
+                $data['values'],
+                $data['courses'],
+                Auth::id()
+            );
 
-            Auth::flash('success', 'Order created successfully.');
-            $this->redirect('/orders/' . $orderId);
+            Auth::flash(
+                'success',
+                'Quotation created successfully.'
+            );
+
+            $this->redirect('/quotations/' . $quotationId);
 
         } catch (PDOException $e) {
             if ($e->getCode() === '23000') {
                 $data['errors'][] =
-                    'The order could not be saved because one of the selected records is invalid or duplicated.';
+                    'The quotation could not be saved because one of the selected records is invalid or duplicated.';
 
                 $this->showFormErrors(
-                    'Create Order',
+                    'Create Quotation',
                     $data['values'],
+                    $data['courses'],
                     $data['errors'],
                     $model
                 );
+
                 return;
             }
 
             throw $e;
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            $data['errors'][] = $e->getMessage();
+
+            $this->showFormErrors(
+                'Create Quotation',
+                $data['values'],
+                $data['courses'],
+                $data['errors'],
+                $model
+            );
+
+            return;
         }
     }
 
     /**
-     * Display an existing order.
+     * Display quotation details.
      */
     public function show(string $id): void
     {
         Auth::requireLogin();
 
-        $model = new OrderModel();
-        $order = $model->find((int)$id);
+        $model = new QuotationModel();
 
-        if (!$order) {
-            $this->abort(404, 'Order not found.');
+        $quotation = $model->find((int) $id);
+
+        if (!$quotation) {
+            $this->abort(404, 'Quotation not found.');
         }
 
-        $this->view('orders/show', [
-            'title' => 'Order Details',
-            'order' => $order,
+        $this->view('quotations/show', [
+            'title' => 'Quotation Details',
+            'quotation' => $quotation,
             'flash' => Auth::pullFlash(),
         ]);
     }
 
     /**
-     * Display the edit-order form.
+     * Display the edit quotation form.
      */
     public function edit(string $id): void
     {
         Auth::requireLogin();
 
-        $model = new OrderModel();
-        $order = $model->find((int)$id);
+        $model = new QuotationModel();
 
-        if (!$order) {
-            $this->abort(404, 'Order not found.');
+        $quotation = $model->find((int) $id);
+
+        if (!$quotation) {
+            $this->abort(404, 'Quotation not found.');
         }
 
-        $contacts = !empty($order['customer_id'])
-            ? $model->contactsByCustomer((int)$order['customer_id'])
-            : [];
+        $customerId = (int) $quotation['customer_id'];
 
-        $this->view('orders/form', [
-            'title' => 'Edit Order',
-            'order' => $order,
+        $this->view('quotations/form', [
+            'title' => 'Edit Quotation',
+            'quotation' => $quotation,
             'customers' => $model->activeCustomers(),
-            'contacts' => $contacts,
-            'orderTypes' => $model->activeOrderTypes(),
+            'contacts' => $model->customerContacts($customerId),
+            'orders' => $model->quotationOrders($customerId),
+            'courses' => $model->activeCourses(),
             'statuses' => $model->activeStatuses(),
-            'users' => $model->activeUsers(),
             'errors' => [],
             'csrfToken' => Auth::csrfToken(),
         ]);
     }
 
     /**
-     * Update an existing order.
+     * Update an existing quotation.
      */
     public function update(string $id): void
     {
         Auth::requireLogin();
         $this->checkCsrf();
 
-        $id = (int)$id;
+        $quotationId = (int) $id;
 
-        $model = new OrderModel();
-        $existing = $model->find($id);
+        $model = new QuotationModel();
+
+        $existing = $model->find($quotationId);
 
         if (!$existing) {
-            $this->abort(404, 'Order not found.');
+            $this->abort(404, 'Quotation not found.');
         }
 
         $data = $this->validatedInput($model);
 
         if (!empty($data['errors'])) {
             $this->showFormErrors(
-                'Edit Order',
+                'Edit Quotation',
                 array_merge($existing, $data['values']),
+                $data['courses'],
                 $data['errors'],
                 $model
             );
+
             return;
         }
 
         try {
-            $model->update($id, $data['values']);
+            $model->update(
+                $quotationId,
+                $data['values'],
+                $data['courses']
+            );
 
-            Auth::flash('success', 'Order updated successfully.');
-            $this->redirect('/orders/' . $id);
+            Auth::flash(
+                'success',
+                'Quotation updated successfully.'
+            );
+
+            $this->redirect('/quotations/' . $quotationId);
 
         } catch (PDOException $e) {
             if ($e->getCode() === '23000') {
                 $data['errors'][] =
-                    'The order could not be updated because one of the selected records is invalid.';
+                    'The quotation could not be updated because one of the selected records is invalid.';
 
                 $this->showFormErrors(
-                    'Edit Order',
+                    'Edit Quotation',
                     array_merge($existing, $data['values']),
+                    $data['courses'],
                     $data['errors'],
                     $model
                 );
+
                 return;
             }
 
             throw $e;
+
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            $data['errors'][] = $e->getMessage();
+
+            $this->showFormErrors(
+                'Edit Quotation',
+                array_merge($existing, $data['values']),
+                $data['courses'],
+                $data['errors'],
+                $model
+            );
+
+            return;
         }
     }
 
     /**
-     * Return contacts belonging to the selected customer.
-     * This action will be called by JavaScript.
+     * Return contacts belonging to a selected customer.
+     * Called by JavaScript.
      */
     public function contacts(string $id): void
     {
         Auth::requireLogin();
 
-        $customerId = (int)$id;
+        $customerId = (int) $id;
 
         if ($customerId <= 0) {
             $this->json([
@@ -234,11 +290,13 @@ final class OrderController extends Controller
                 'message' => 'Invalid customer.',
                 'contacts' => [],
             ], 400);
+
             return;
         }
 
-        $model = new OrderModel();
-        $contacts = $model->contactsByCustomer($customerId);
+        $model = new QuotationModel();
+
+        $contacts = $model->customerContacts($customerId);
 
         $this->json([
             'success' => true,
@@ -247,95 +305,148 @@ final class OrderController extends Controller
     }
 
     /**
-     * Validate and normalize submitted order data.
+     * Return quotation-related orders belonging to a customer.
+     * Called by JavaScript.
      */
-    private function validatedInput(OrderModel $model): array
+    public function orders(string $id): void
+    {
+        Auth::requireLogin();
+
+        $customerId = (int) $id;
+
+        if ($customerId <= 0) {
+            $this->json([
+                'success' => false,
+                'message' => 'Invalid customer.',
+                'orders' => [],
+            ], 400);
+
+            return;
+        }
+
+        $model = new QuotationModel();
+
+        $orders = $model->quotationOrders($customerId);
+
+        $this->json([
+            'success' => true,
+            'orders' => $orders,
+        ]);
+    }
+
+    /**
+     * Validate and normalize submitted quotation data.
+     */
+    private function validatedInput(QuotationModel $model): array
     {
         $values = [
-            'customer_id' => (int)($_POST['customer_id'] ?? 0),
-            'contact_id' => (int)($_POST['contact_id'] ?? 0),
-            'order_type_id' => (int)($_POST['order_type_id'] ?? 0),
-            'order_status_id' => (int)($_POST['order_status_id'] ?? 0),
-            'request_date' => trim((string)($_POST['request_date'] ?? '')),
-            'source' => trim((string)($_POST['source'] ?? '')),
-            'subject' => trim((string)($_POST['subject'] ?? '')),
-            'request_details' => trim((string)($_POST['request_details'] ?? '')),
-            'assigned_to' => (int)($_POST['assigned_to'] ?? 0),
-            'notes' => trim((string)($_POST['notes'] ?? '')),
+            'customer_id' => (int) ($_POST['customer_id'] ?? 0),
+            'contact_id' => (int) ($_POST['contact_id'] ?? 0),
+            'order_id' => (int) ($_POST['order_id'] ?? 0),
+            'quotation_date' => trim(
+                (string) ($_POST['quotation_date'] ?? '')
+            ),
+            'quotation_status_id' => (int) (
+                $_POST['quotation_status_id'] ?? 0
+            ),
+            'valid_until' => trim(
+                (string) ($_POST['valid_until'] ?? '')
+            ),
+            'notes' => trim(
+                (string) ($_POST['notes'] ?? '')
+            ),
         ];
 
         $errors = [];
 
-        // Customer is optional, for example, for internal work.
-        if ($values['customer_id'] > 0) {
-            $customerFound = false;
+        /*
+         * Customer validation.
+         */
+        $customerFound = false;
 
-            foreach ($model->activeCustomers() as $customer) {
-                if (
-                    (int)$customer['customer_id'] ===
-                    $values['customer_id']
-                ) {
-                    $customerFound = true;
-                    break;
-                }
-            }
-
-            if (!$customerFound) {
-                $errors[] = 'Select a valid active customer.';
+        foreach ($model->activeCustomers() as $customer) {
+            if (
+                (int) $customer['customer_id'] ===
+                $values['customer_id']
+            ) {
+                $customerFound = true;
+                break;
             }
         }
 
-        // A contact must belong to the selected customer.
-        if ($values['contact_id'] > 0) {
-            if ($values['customer_id'] <= 0) {
-                $errors[] = 'Select a customer before selecting a contact.';
-            } else {
-                $contactFound = false;
+        if (!$customerFound) {
+            $errors[] = 'Select a valid active customer.';
+        }
 
+        /*
+         * Contact validation.
+         * The contact must belong to the selected customer.
+         */
+        if ($values['contact_id'] > 0) {
+            $contactFound = false;
+
+            if ($values['customer_id'] > 0) {
                 foreach (
-                    $model->contactsByCustomer($values['customer_id'])
+                    $model->customerContacts($values['customer_id'])
                     as $contact
                 ) {
                     if (
-                        (int)$contact['contact_id'] ===
+                        (int) $contact['contact_id'] ===
                         $values['contact_id']
                     ) {
                         $contactFound = true;
                         break;
                     }
                 }
+            }
 
-                if (!$contactFound) {
-                    $errors[] =
-                        'The selected contact does not belong to the selected customer.';
+            if (!$contactFound) {
+                $errors[] =
+                    'The selected contact does not belong to the selected customer.';
+            }
+        } else {
+            $values['contact_id'] = 0;
+        }
+
+        /*
+         * Related order validation.
+         * A quotation may exist without an order.
+         */
+        if ($values['order_id'] > 0) {
+            $orderFound = false;
+
+            if ($values['customer_id'] > 0) {
+                foreach (
+                    $model->quotationOrders($values['customer_id'])
+                    as $order
+                ) {
+                    if (
+                        (int) $order['order_id'] ===
+                        $values['order_id']
+                    ) {
+                        $orderFound = true;
+                        break;
+                    }
                 }
             }
-        }
 
-        // Validate order type.
-        $validType = false;
-
-        foreach ($model->activeOrderTypes() as $type) {
-            if (
-                (int)$type['order_type_id'] ===
-                $values['order_type_id']
-            ) {
-                $validType = true;
-                break;
+            if (!$orderFound) {
+                $errors[] =
+                    'Select a valid quotation order belonging to the selected customer.';
             }
+        } else {
+            $values['order_id'] = 0;
         }
 
-        if (!$validType) {
-            $errors[] = 'Select a valid active order type.';
-        }
-
-        // Validate order status.
+        /*
+         * Quotation status validation.
+         */
         $validStatus = false;
 
         foreach ($model->activeStatuses() as $status) {
             if (
-                (int)$status['order_status_id'] ===
-                $values['order_status_id']
+                (int) $status['quotation_status_id'] ===
+                $values['quotation_status_id']
             ) {
                 $validStatus = true;
                 break;
@@ -343,99 +454,199 @@ final class OrderController extends Controller
         }
 
         if (!$validStatus) {
-            $errors[] = 'Select a valid active order status.';
+            $errors[] = 'Select a valid active quotation status.';
         }
 
-        // Validate request date.
+        /*
+         * Quotation date validation.
+         */
         $date = DateTime::createFromFormat(
             '!Y-m-d',
-            $values['request_date']
+            $values['quotation_date']
         );
 
         if (
             !$date ||
-            $date->format('Y-m-d') !== $values['request_date']
+            $date->format('Y-m-d') !== $values['quotation_date']
         ) {
-            $errors[] = 'Enter a valid request date.';
+            $errors[] = 'Enter a valid quotation date.';
         }
 
-        if (mb_strlen($values['source']) > 50) {
-            $errors[] = 'Source must not exceed 50 characters.';
+        /*
+         * Expiry date validation.
+         */
+        if ($values['valid_until'] !== '') {
+            $validUntil = DateTime::createFromFormat(
+                '!Y-m-d',
+                $values['valid_until']
+            );
+
+            if (
+                !$validUntil ||
+                $validUntil->format('Y-m-d') !== $values['valid_until']
+            ) {
+                $errors[] = 'Enter a valid quotation expiry date.';
+            } elseif (
+                $date &&
+                $validUntil < $date
+            ) {
+                $errors[] =
+                    'The expiry date cannot be earlier than the quotation date.';
+            }
         }
 
-        if (mb_strlen($values['subject']) > 255) {
-            $errors[] = 'Subject must not exceed 255 characters.';
+        /*
+         * Notes validation.
+         */
+        if (mb_strlen($values['notes']) > 65535) {
+            $errors[] = 'Notes are too long.';
         }
 
-        // Validate assigned employee.
-        if ($values['assigned_to'] > 0) {
-            $userFound = false;
+        /*
+         * Course item validation.
+         */
+        $submittedCourses = $_POST['courses'] ?? [];
 
-            foreach ($model->activeUsers() as $user) {
-                if (
-                    (int)$user['user_id'] ===
-                    $values['assigned_to']
-                ) {
-                    $userFound = true;
-                    break;
-                }
+        $courses = [];
+
+        if (!is_array($submittedCourses)) {
+            $submittedCourses = [];
+            $errors[] = 'Invalid course information.';
+        }
+
+        $activeCourses = $model->activeCourses();
+        $activeCourseIds = array_map(
+            static fn(array $course): int =>
+                (int) $course['course_id'],
+            $activeCourses
+        );
+
+        foreach ($submittedCourses as $index => $course) {
+            if (!is_array($course)) {
+                $errors[] =
+                    'Invalid course information at item ' .
+                    ((int) $index + 1) . '.';
+
+                continue;
             }
 
-            if (!$userFound) {
-                $errors[] = 'Select a valid active employee.';
+            $courseId = (int) ($course['course_id'] ?? 0);
+            $duration = (int) ($course['duration'] ?? 0);
+            $durationUnit = strtoupper(trim(
+                (string) ($course['duration_unit'] ?? 'DAYS')
+            ));
+
+            /*
+             * Ignore completely empty rows.
+             */
+            if (
+                $courseId === 0 &&
+                $duration === 0
+            ) {
+                continue;
             }
-        } else {
-            $values['assigned_to'] = 0;
+
+            if (
+                !in_array($courseId, $activeCourseIds, true)
+            ) {
+                $errors[] =
+                    'Select a valid active course at item ' .
+                    ((int) $index + 1) . '.';
+            }
+
+            if ($duration <= 0) {
+                $errors[] =
+                    'Enter a valid duration at item ' .
+                    ((int) $index + 1) . '.';
+            }
+
+            $allowedUnits = [
+                'HOURS',
+                'DAYS',
+                'WEEKS',
+                'MONTHS',
+            ];
+
+            if (!in_array($durationUnit, $allowedUnits, true)) {
+                $errors[] =
+                    'Select a valid duration unit at item ' .
+                    ((int) $index + 1) . '.';
+            }
+
+            if (
+                in_array($courseId, $activeCourseIds, true) &&
+                $duration > 0 &&
+                in_array($durationUnit, $allowedUnits, true)
+            ) {
+                $courses[] = [
+                    'course_id' => $courseId,
+                    'duration' => $duration,
+                    'duration_unit' => $durationUnit,
+                ];
+            }
         }
 
-        if ($values['customer_id'] <= 0) {
-            $values['customer_id'] = 0;
-            $values['contact_id'] = 0;
+        if (empty($courses)) {
+            $errors[] =
+                'Add at least one valid training course to the quotation.';
         }
 
         return [
             'values' => $values,
+            'courses' => $courses,
             'errors' => $errors,
         ];
     }
 
     /**
-     * Find the default NEW status.
+     * Find the default DRAFT status.
      */
     private function defaultStatusId(array $statuses): int
     {
         foreach ($statuses as $status) {
-            if (strtoupper($status['status_code']) === 'NEW') {
-                return (int)$status['order_status_id'];
+            if (
+                strtoupper((string) $status['status_code']) ===
+                'DRAFT'
+            ) {
+                return (int) $status['quotation_status_id'];
             }
         }
 
         return isset($statuses[0])
-            ? (int)$statuses[0]['order_status_id']
+            ? (int) $statuses[0]['quotation_status_id']
             : 0;
     }
 
     /**
-     * Render the order form with validation errors.
+     * Render the quotation form with validation errors.
      */
     private function showFormErrors(
         string $title,
-        array $order,
+        array $quotation,
+        array $submittedCourses,
         array $errors,
-        OrderModel $model
+        QuotationModel $model
     ): void {
-        $customerId = (int)($order['customer_id'] ?? 0);
+        $customerId = (int) ($quotation['customer_id'] ?? 0);
 
-        $this->view('orders/form', [
+        $quotation['courses'] = $submittedCourses;
+
+        $this->view('quotations/form', [
             'title' => $title,
-            'order' => $order,
+            'quotation' => $quotation,
+
             'customers' => $model->activeCustomers(),
+
             'contacts' => $customerId > 0
-                ? $model->contactsByCustomer($customerId)
+                ? $model->customerContacts($customerId)
                 : [],
-            'orderTypes' => $model->activeOrderTypes(),
+
+            'orders' => $customerId > 0
+                ? $model->quotationOrders($customerId)
+                : [],
+
+            'courses' => $model->activeCourses(),
             'statuses' => $model->activeStatuses(),
-            'users' => $model->activeUsers(),
             'errors' => $errors,
             'csrfToken' => Auth::csrfToken(),
         ]);
@@ -443,6 +654,8 @@ final class OrderController extends Controller
 
     /**
      * Verify the submitted CSRF token.
+     *
+     * Uses the same _token field as the Orders module.
      */
     private function checkCsrf(): void
     {
