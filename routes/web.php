@@ -56,6 +56,14 @@ $router->get('/quotations/customer/:id/orders', 'QuotationController@orders');
 // Course content autofill
 $router->get('/quotations/course/:id/details', 'QuotationController@courseDetails');
 
+// Training Events
+$router->get('/training-events', 'TrainingEventController@index');
+$router->get('/training-events/create', 'TrainingEventController@create');
+$router->post('/training-events', 'TrainingEventController@store');
+$router->get('/training-events/:id', 'TrainingEventController@show');
+$router->get('/training-events/:id/edit', 'TrainingEventController@edit');
+$router->post('/training-events/:id/update', 'TrainingEventController@update');
+
 /*
  * RBAC verification route:
  * Only users whose roles.role_code is ADMIN can access this route.
