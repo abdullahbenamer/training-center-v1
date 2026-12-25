@@ -17,6 +17,10 @@
 
     --app-radius: 12px;
     --app-shadow: 0 2px 12px rgba(25, 42, 70, 0.05);
+
+      /* TYPOGRAPHY */
+    --app-font-en: "Inter", sans-serif;
+    --app-font-ar: "Tajawal", sans-serif;
 }
 
 
@@ -39,7 +43,7 @@ body.app-body {
     background: var(--app-page-bg);
     color: var(--app-text);
 
-    font-family: Arial, sans-serif;
+  font-family: var(--app-font-en);
     font-size: 0.94rem;
 }
 
@@ -52,6 +56,62 @@ input,
 select,
 textarea {
     font: inherit;
+}
+
+
+/* --------------------------------------------------
+   GLOBAL TYPOGRAPHY
+-------------------------------------------------- */
+
+/* English interface */
+html[lang="en"],
+html[lang="en"] body,
+html[lang="en"] button,
+html[lang="en"] input,
+html[lang="en"] select,
+html[lang="en"] textarea {
+    font-family: var(--app-font-en);
+}
+
+/* Arabic interface */
+html[lang="ar"],
+html[lang="ar"] body,
+html[lang="ar"] button,
+html[lang="ar"] input,
+html[lang="ar"] select,
+html[lang="ar"] textarea {
+    font-family: var(--app-font-ar);
+}
+
+/* Bootstrap typography integration */
+body.app-body {
+    --bs-body-font-family: var(--app-font-en);
+}
+
+html[lang="ar"] body.app-body {
+    --bs-body-font-family: var(--app-font-ar);
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6,
+.app-content h1,
+.app-content h2,
+.app-content h3,
+.app-content h4,
+.topbar-title {
+    font-weight: 700;
+}
+
+/* Arabic text readability */
+html[lang="ar"] body.app-body {
+    line-height: 1.65;
+}
+
+html[lang="ar"] .form-label,
+html[lang="ar"] .table,
+html[lang="ar"] .btn,
+html[lang="ar"] .nav-link {
+    line-height: 1.6;
 }
 
 
@@ -444,10 +504,6 @@ textarea {
 /* --------------------------------------------------
    RTL SUPPORT
 -------------------------------------------------- */
-
-html[dir="rtl"] body.app-body {
-    font-family: Arial, sans-serif;
-}
 
 html[dir="rtl"] .sidebar-caption {
     letter-spacing: normal;

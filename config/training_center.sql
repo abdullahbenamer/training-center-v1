@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 24, 2026 at 06:36 AM
+-- Generation Time: Dec 25, 2026 at 11:03 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -119,6 +119,25 @@ CREATE TABLE `customers` (
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `customers`
+--
+
+INSERT INTO `customers` (`customer_id`, `customer_name`, `customer_name_ar`, `customer_code`, `address`, `telephone`, `email`, `website`, `is_active`, `notes`, `created_at`, `updated_at`) VALUES
+(1, 'test customer', 'عميل تجريبي', 'TC-01', 'some where address', '09188887776', 'tc@mail.com', 'eample.com', 1, NULL, '2026-12-24 12:10:23', '2026-12-24 15:56:22'),
+(2, 'Libyan Oil Technology Company', 'شركة التقنية النفطية الليبية', 'CUST-LY-001', 'Tripoli Industrial Zone, Tripoli, Libya', '+218-21-444-1200', 'info@lotc.ly', 'https://www.lotc.ly', 1, 'Major client in the oil & gas sector. Prefers Arabic communication for official documents.', '2026-12-25 10:41:13', NULL),
+(3, 'National Bank of Tunisia', 'البنك الوطني التونسي', 'CUST-TN-001', 'Avenue Habib Bourguiba, Tunis 1000, Tunisia', '+216-71-340-000', 'contact@bnt.tn', 'https://www.bnt.tn', 1, 'Corporate training partner. Requires formal contracts in both Arabic and French.', '2026-12-25 10:41:13', NULL),
+(4, 'Algerian Energy Solutions', 'حلول الطاقة الجزائرية', 'CUST-DZ-001', 'Rue Didouche Mourad, Algiers 16000, Algeria', '+213-21-63-45-78', 'info@aes.dz', 'https://www.aes.dz', 1, 'Focuses on renewable energy projects. Active training programs for engineers.', '2026-12-25 10:41:13', NULL),
+(5, 'Egyptian Telecom Services', 'خدمات الاتصالات المصرية', 'CUST-EG-001', 'Smart Village, KM 28 Cairo-Alexandria Desert Road, Giza, Egypt', '+20-2-3535-1000', 'training@ets.com.eg', 'https://www.ets.com.eg', 1, 'Large corporate client. Regular soft skills and technical training requests.', '2026-12-25 10:41:13', NULL),
+(6, 'Misurata Steel Company', 'شركة مصراتة للصلب', 'CUST-LY-002', 'Misurata Industrial Complex, Misurata, Libya', '+218-51-261-0800', 'hr@misuratasteel.ly', 'https://www.misuratasteel.ly', 1, 'Industrial client. Interested in safety and leadership development programs.', '2026-12-25 10:41:13', NULL),
+(7, 'Tunisian Tourism Authority', 'الهيئة التونسية للسياحة', 'CUST-TN-002', '1 Avenue Mohamed V, Tunis 1002, Tunisia', '+216-71-341-077', 'formation@ontt.tn', 'https://www.tourisme.gov.tn', 1, 'Government-related entity. Requests customer service and hospitality training.', '2026-12-25 10:41:13', NULL),
+(8, 'Sonatrach Training Center', 'مركز سوناطراك للتدريب', 'CUST-DZ-002', 'Hydra, Algiers, Algeria', '+213-21-54-70-00', 'formation@sonatrach.dz', 'https://www.sonatrach.dz', 1, 'State-owned energy company. High volume of technical and HSE training needs.', '2026-12-25 10:41:13', NULL),
+(9, 'Cairo Pharmaceutical Industries', 'صناعات الأدوية بالقاهرة', 'CUST-EG-002', '6th of October City, Industrial Zone A1, Giza, Egypt', '+20-2-3833-4500', 'hr@cpi.com.eg', 'https://www.cpi.com.eg', 1, 'Pharmaceutical manufacturer. Focus on compliance, quality, and soft skills training.', '2026-12-25 10:41:13', NULL),
+(10, 'Benghazi Logistics Group', 'مجموعة بنغازي للخدمات اللوجستية', 'CUST-LY-003', 'Port of Benghazi Area, Benghazi, Libya', '+218-61-909-2200', 'ops@blg.ly', NULL, 1, 'Logistics and freight company. Prefers on-site training sessions.', '2026-12-25 10:41:13', NULL),
+(11, 'Sfax Business Center', 'مركز صفاقس للأعمال', 'CUST-TN-003', 'Avenue de la République, Sfax 3000, Tunisia', '+216-74-228-500', 'contact@sbc.tn', 'https://www.sbc.tn', 1, 'SME support organization. Frequently books group courses for member companies.', '2026-12-25 10:41:13', NULL),
+(12, 'Oran Petroleum Services', 'خدمات البترول بوهران', 'CUST-DZ-003', 'Zone Industrielle d\'Arzew, Oran, Algeria', '+213-41-47-21-50', 'info@ops.dz', NULL, 0, 'Currently inactive. Previous training contracts completed in 2024.', '2026-12-25 10:41:13', NULL),
+(13, 'Alexandria Maritime Academy', 'أكاديمية الإسكندرية البحرية', 'CUST-EG-003', 'Abu Qir, Alexandria, Egypt', '+20-3-562-1400', 'training@ama.edu.eg', 'https://www.ama.edu.eg', 1, 'Educational institution. Regular requests for leadership and communication courses.', '2026-12-25 10:41:13', NULL);
+
 -- --------------------------------------------------------
 
 --
@@ -143,6 +162,38 @@ CREATE TABLE `customer_contacts` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ;
+
+--
+-- Dumping data for table `customer_contacts`
+--
+
+INSERT INTO `customer_contacts` (`contact_id`, `customer_id`, `full_name`, `full_name_ar`, `position`, `position_ar`, `department`, `department_ar`, `telephone`, `mobile`, `email`, `is_primary`, `is_active`, `notes`, `created_at`, `updated_at`) VALUES
+(1, 1, 'Ali customer 1', 'علي العميل 1', 'manager', 'مدير', 'operations', 'العمليات', '+218967873542', '+21890000254', 'ali@customer1.com', 1, 1, NULL, '2026-12-24 16:00:26', NULL),
+(2, 1, 'Ahmed El-Mabrouk', 'أحمد المبروك', 'Training Manager', 'مدير التدريب', 'Human Resources', 'الموارد البشرية', '+218-21-444-1210', '+218-91-321-4567', 'a.elmabrouk@lotc.ly', 1, 1, 'Primary contact for all training requests.', '2026-12-25 10:46:08', NULL),
+(3, 1, 'Fatima Al-Zawi', 'فاطمة الزاوي', 'HR Coordinator', 'منسقة الموارد البشرية', 'Human Resources', 'الموارد البشرية', '+218-21-444-1215', '+218-92-765-4321', 'f.alzawi@lotc.ly', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(4, 2, 'Sami Ben Ammar', 'سامي بن عمار', 'Head of Learning & Development', 'رئيس التعلم والتطوير', 'Human Resources', 'الموارد البشرية', '+216-71-340-120', '+216-98-765-432', 's.benammar@bnt.tn', 1, 1, 'Prefers formal communication and dual-language materials.', '2026-12-25 10:46:08', NULL),
+(5, 2, 'Leila Trabelsi', 'ليلى الطرابلسي', 'Training Officer', 'مسؤولة التدريب', 'Human Resources', 'الموارد البشرية', '+216-71-340-125', '+216-22-345-678', 'l.trabelsi@bnt.tn', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(6, 3, 'Karim Bouaziz', 'كريم بوعزيز', 'HR Director', 'مدير الموارد البشرية', 'Human Resources', 'الموارد البشرية', '+213-21-63-45-80', '+213-661-234-567', 'k.bouaziz@aes.dz', 1, 1, 'Main decision maker for training contracts.', '2026-12-25 10:46:08', NULL),
+(7, 3, 'Amina Cherif', 'أمينة شريف', 'Learning Specialist', 'أخصائية التعلم', 'Training Department', 'قسم التدريب', '+213-21-63-45-85', '+213-555-987-654', 'a.cherif@aes.dz', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(8, 4, 'Mohamed Hassan', 'محمد حسن', 'Corporate Training Manager', 'مدير التدريب المؤسسي', 'Learning & Development', 'التعلم والتطوير', '+20-2-3535-1100', '+20-100-123-4567', 'm.hassan@ets.com.eg', 1, 1, 'Primary contact. Handles large group bookings.', '2026-12-25 10:46:08', NULL),
+(9, 4, 'Nour El-Din', 'نور الدين', 'Training Coordinator', 'منسق التدريب', 'Learning & Development', 'التعلم والتطوير', '+20-2-3535-1115', '+20-122-987-6543', 'n.eldin@ets.com.eg', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(10, 4, 'Sara Abdelrahman', 'سارة عبد الرحمن', 'HR Business Partner', 'شريك أعمال الموارد البشرية', 'Human Resources', 'الموارد البشرية', '+20-2-3535-1120', '+20-111-555-7890', 's.abdelrahman@ets.com.eg', 0, 1, 'Involved in leadership development programs.', '2026-12-25 10:46:08', NULL),
+(11, 5, 'Omar Al-Gaddafi', 'عمر القذافي', 'Safety & Training Manager', 'مدير السلامة والتدريب', 'HSE Department', 'قسم الصحة والسلامة والبيئة', '+218-51-261-0810', '+218-91-876-5432', 'o.algaddafi@misuratasteel.ly', 1, 1, 'Focuses on safety and technical training.', '2026-12-25 10:46:08', NULL),
+(12, 5, 'Huda Mansour', 'هدى منصور', 'HR Officer', 'موظفة موارد بشرية', 'Human Resources', 'الموارد البشرية', '+218-51-261-0820', '+218-92-234-5678', 'h.mansour@misuratasteel.ly', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(13, 6, 'Youssef Khelifi', 'يوسف خليفي', 'Director of Training', 'مدير التدريب', 'Human Resources', 'الموارد البشرية', '+216-71-341-100', '+216-98-112-233', 'y.khelifi@ontt.tn', 1, 1, 'Requests hospitality and customer service courses frequently.', '2026-12-25 10:46:08', NULL),
+(14, 6, 'Amira Ben Salah', 'أميرة بن صالح', 'Training Coordinator', 'منسقة التدريب', 'Training Unit', 'وحدة التدريب', '+216-71-341-110', '+216-22-445-566', 'a.bensalah@ontt.tn', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(15, 7, 'Rachid Benali', 'رشيد بن علي', 'Center Director', 'مدير المركز', 'Training Center', 'مركز التدريب', '+213-21-54-70-10', '+213-661-112-233', 'r.benali@sonatrach.dz', 1, 1, 'Key decision maker for large technical training programs.', '2026-12-25 10:46:08', NULL),
+(16, 7, 'Nadia Hamidi', 'نادية حميدي', 'Program Manager', 'مديرة البرامج', 'Training Center', 'مركز التدريب', '+213-21-54-70-20', '+213-555-334-455', 'n.hamidi@sonatrach.dz', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(17, 7, 'Farid Meziane', 'فريد مزيان', 'Technical Training Supervisor', 'مشرف التدريب التقني', 'Technical Training', 'التدريب التقني', '+213-21-54-70-25', '+213-770-998-877', 'f.meziane@sonatrach.dz', 0, 1, 'Handles HSE and technical course coordination.', '2026-12-25 10:46:08', NULL),
+(18, 8, 'Hesham Fouad', 'هشام فؤاد', 'Learning & Development Manager', 'مدير التعلم والتطوير', 'Human Resources', 'الموارد البشرية', '+20-2-3833-4510', '+20-100-987-6543', 'h.fouad@cpi.com.eg', 1, 1, 'Primary contact for compliance and soft skills training.', '2026-12-25 10:46:08', NULL),
+(19, 8, 'Mona El-Sayed', 'منى السيد', 'Training Specialist', 'أخصائية تدريب', 'Learning & Development', 'التعلم والتطوير', '+20-2-3833-4520', '+20-122-345-6789', 'm.elsayed@cpi.com.eg', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(20, 9, 'Khaled Al-Werfalli', 'خالد الورفلي', 'Operations Manager', 'مدير العمليات', 'Operations', 'العمليات', '+218-61-909-2210', '+218-91-543-2109', 'k.alwerfalli@blg.ly', 1, 1, 'Prefers on-site training sessions in Benghazi.', '2026-12-25 10:46:08', NULL),
+(21, 9, 'Salma El-Hassi', 'سلمى الحاسي', 'HR Coordinator', 'منسقة الموارد البشرية', 'Human Resources', 'الموارد البشرية', '+218-61-909-2220', '+218-92-678-9012', 's.elhassi@blg.ly', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(22, 10, 'Mehdi Gharbi', 'مهدي الغربي', 'Director', 'المدير', 'Management', 'الإدارة', '+216-74-228-510', '+216-98-776-655', 'm.gharbi@sbc.tn', 1, 1, 'Coordinates training for member SMEs.', '2026-12-25 10:46:08', NULL),
+(23, 10, 'Ines Bouazizi', 'إيناس بوعزيزي', 'Program Coordinator', 'منسقة البرامج', 'Programs', 'البرامج', '+216-74-228-520', '+216-22-334-455', 'i.bouazizi@sbc.tn', 0, 1, NULL, '2026-12-25 10:46:08', NULL),
+(24, 11, 'Abdelkader Moulay', 'عبد القادر مولاي', 'Former HR Manager', 'مدير الموارد البشرية السابق', 'Human Resources', 'الموارد البشرية', '+213-41-47-21-60', '+213-661-445-566', 'a.moulay@ops.dz', 1, 0, 'Contact is inactive because the customer account is currently inactive.', '2026-12-25 10:46:08', NULL),
+(25, 12, 'Captain Tarek Mahmoud', 'الكابتن طارق محمود', 'Dean of Training', 'عميد التدريب', 'Academic Affairs', 'الشؤون الأكاديمية', '+20-3-562-1410', '+20-100-222-3333', 't.mahmoud@ama.edu.eg', 1, 1, 'Main contact for leadership and communication courses.', '2026-12-25 10:46:08', NULL),
+(26, 12, 'Dr. Rania Kamal', 'د. رانيا كمال', 'Training Programs Coordinator', 'منسقة برامج التدريب', 'Training Department', 'قسم التدريب', '+20-3-562-1420', '+20-122-444-5555', 'r.kamal@ama.edu.eg', 0, 1, NULL, '2026-12-25 10:46:08', NULL);
 
 -- --------------------------------------------------------
 
@@ -458,6 +509,14 @@ CREATE TABLE `orders` (
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `orders`
+--
+
+INSERT INTO `orders` (`order_id`, `order_number`, `customer_id`, `contact_id`, `order_type_id`, `order_status_id`, `request_date`, `source`, `subject`, `request_details`, `assigned_to`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 'ORD-26-0001', NULL, NULL, 1, 1, '2026-12-24', 'email', 'ADVANCED EXCEL', 'ADVANCED EXCEL ADVANCED EXCEL', 4, 'some notes ...............', 1, '2026-12-24 11:58:05', NULL),
+(2, 'ORD-26-0002', 1, 1, 1, 1, '2026-12-24', NULL, NULL, NULL, NULL, NULL, 1, '2026-12-24 16:01:26', NULL);
+
 -- --------------------------------------------------------
 
 --
@@ -618,6 +677,15 @@ CREATE TABLE `quotations` (
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `quotations`
+--
+
+INSERT INTO `quotations` (`quotation_id`, `quotation_number`, `order_id`, `customer_id`, `contact_id`, `quotation_date`, `quotation_status_id`, `valid_until`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 'QUO-26-0001', NULL, 2, 4, '2026-12-25', 1, '2027-03-25', 'بعض الملاحظات عن العرض والزبون', 1, '2026-12-25 10:52:35', NULL),
+(2, 'QUO-26-0002', NULL, 6, 13, '2026-12-25', 1, '2027-03-25', 'بعض الملاحظات توضع هنا', 1, '2026-12-25 10:53:56', NULL),
+(3, 'QUO-26-0003', NULL, 1, 1, '2026-12-25', 1, '2027-06-25', NULL, 1, '2026-12-25 10:58:47', NULL);
+
 -- --------------------------------------------------------
 
 --
@@ -629,8 +697,28 @@ CREATE TABLE `quotation_courses` (
   `quotation_id` int(11) NOT NULL,
   `course_id` int(11) NOT NULL,
   `duration` int(11) NOT NULL,
-  `duration_unit` enum('HOURS','DAYS','WEEKS','MONTHS') NOT NULL DEFAULT 'DAYS'
+  `duration_unit` enum('HOURS','DAYS','WEEKS','MONTHS') NOT NULL DEFAULT 'DAYS',
+  `number_of_trainees` int(10) UNSIGNED DEFAULT NULL,
+  `venue_id` int(11) DEFAULT NULL,
+  `course_introduction` text DEFAULT NULL,
+  `course_introduction_ar` text DEFAULT NULL,
+  `objectives` text DEFAULT NULL,
+  `objectives_ar` text DEFAULT NULL,
+  `target_audience` text DEFAULT NULL,
+  `target_audience_ar` text DEFAULT NULL,
+  `course_outlines` text DEFAULT NULL,
+  `course_outlines_ar` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `quotation_courses`
+--
+
+INSERT INTO `quotation_courses` (`quotation_course_id`, `quotation_id`, `course_id`, `duration`, `duration_unit`, `number_of_trainees`, `venue_id`, `course_introduction`, `course_introduction_ar`, `objectives`, `objectives_ar`, `target_audience`, `target_audience_ar`, `course_outlines`, `course_outlines_ar`) VALUES
+(2, 2, 5, 3, 'DAYS', 7, 3, 'Develop powerful verbal, non-verbal, and written communication skills to improve workplace collaboration, presentations, and professional relationships.', 'طور مهارات التواصل اللفظي وغير اللفظي والكتابي القوية لتحسين التعاون في مكان العمل والعروض التقديمية والعلاقات المهنية.', '1. Master active listening techniques\r\n2. Improve verbal and non-verbal communication\r\n3. Deliver clear and persuasive presentations\r\n4. Write professional emails and reports\r\n5. Handle difficult conversations constructively', '1. إتقان تقنيات الاستماع النشط\r\n2. تحسين التواصل اللفظي وغير اللفظي\r\n3. تقديم عروض تقديمية واضحة ومقنعة\r\n4. كتابة رسائل بريد إلكتروني وتقارير مهنية\r\n5. التعامل مع المحادثات الصعبة بشكل بناء', 'Employees at all levels who want to enhance their interpersonal and professional communication skills.', 'الموظفون على جميع المستويات الذين يرغبون في تعزيز مهارات التواصل الشخصية والمهنية.', 'Module 1: Principles of Effective Communication\r\nModule 2: Active Listening\r\nModule 3: Verbal & Non-verbal Skills\r\nModule 4: Presentation Skills\r\nModule 5: Business Writing\r\nModule 6: Difficult Conversations', 'الوحدة 1: مبادئ التواصل الفعال\r\nالوحدة 2: الاستماع النشط\r\nالوحدة 3: المهارات اللفظية وغير اللفظية\r\nالوحدة 4: مهارات العرض التقديمي\r\nالوحدة 5: الكتابة التجارية\r\nالوحدة 6: المحادثات الصعبة'),
+(3, 3, 7, 1, 'DAYS', NULL, NULL, 'A practical course focused on delivering outstanding customer experiences, handling complaints professionally, and building long-term customer loyalty.', 'دورة عملية تركز على تقديم تجارب عملاء متميزة والتعامل مع الشكاوى بشكل احترافي وبناء ولاء العملاء على المدى الطويل.', '1. Understand customer expectations\r\n2. Apply effective service techniques\r\n3. Handle complaints and difficult customers\r\n4. Use positive language and empathy\r\n5. Measure and improve service quality', '1. فهم توقعات العملاء\r\n2. تطبيق تقنيات الخدمة الفعالة\r\n3. التعامل مع الشكاوى والعملاء الصعبين\r\n4. استخدام اللغة الإيجابية والتعاطف\r\n5. قياس وتحسين جودة الخدمة', 'Customer service representatives, front-line staff, call center agents, and anyone in a client-facing role.', 'مندوبو خدمة العملاء، وموظفو الخطوط الأمامية، ووكلاء مراكز الاتصال، وأي شخص في دور يواجه العملاء.', 'Module 1: The Customer Experience Mindset\r\nModule 2: Communication in Service\r\nModule 3: Handling Complaints\r\nModule 4: Empathy & Emotional Intelligence\r\nModule 5: Service Recovery\r\nModule 6: Measuring Customer Satisfaction', 'الوحدة 1: عقلية تجربة العميل\r\nالوحدة 2: التواصل في الخدمة\r\nالوحدة 3: التعامل مع الشكاوى\r\nالوحدة 4: التعاطف والذكاء العاطفي\r\nالوحدة 5: استعادة الخدمة\r\nالوحدة 6: قياس رضا العملاء'),
+(4, 3, 2, 5, 'DAYS', 5, 2, 'This course introduces the core principles of project management based on PMI standards. Participants will learn how to initiate, plan, execute, monitor, and close projects successfully.', 'تقدم هذه الدورة المبادئ الأساسية لإدارة المشاريع وفقًا لمعايير PMI. سيتعلم المشاركون كيفية بدء المشاريع وتخطيطها وتنفيذها ومراقبتها وإغلاقها بنجاح.', '1. Define project scope, goals, and deliverables\r\n2. Create realistic project schedules and budgets\r\n3. Identify and manage project risks\r\n4. Apply stakeholder communication techniques\r\n5. Use basic project management tools', '1. تحديد نطاق المشروع وأهدافه ومخرجاته\r\n2. إنشاء جداول زمنية وميزانيات واقعية للمشروع\r\n3. تحديد وإدارة مخاطر المشروع\r\n4. تطبيق تقنيات التواصل مع أصحاب المصلحة\r\n5. استخدام أدوات إدارة المشاريع الأساسية', 'Project coordinators, junior project managers, team members involved in projects, and professionals seeking PMP foundation knowledge.', 'منسقو المشاريع، ومديرو المشاريع المبتدئون، وأعضاء الفرق المشاركون في المشاريع، والمهنيون الراغبون في اكتساب المعرفة الأساسية لـ PMP.', 'Module 1: Introduction to Project Management\r\nModule 2: Project Initiation & Charter\r\nModule 3: Scope Management\r\nModule 4: Time & Cost Management\r\nModule 5: Risk Management\r\nModule 6: Closing the Project', 'الوحدة 1: مقدمة في إدارة المشاريع\r\nالوحدة 2: بدء المشروع وميثاقه\r\nالوحدة 3: إدارة النطاق\r\nالوحدة 4: إدارة الوقت والتكلفة\r\nالوحدة 5: إدارة المخاطر\r\nالوحدة 6: إغلاق المشروع'),
+(5, 1, 6, 3, 'DAYS', 6, 12, 'Learn how to use MS Excel for data cleaning, analysis, visualization, and reporting. Ideal for professionals who work with data on a daily basis.', 'تعلم كيفية استخدام MS Excel لتنظيف البيانات وتحليلها وتصورها وإعداد التقارير. مثالي للمهنيين الذين يعملون مع البيانات يوميًا.', '1. Clean and prepare raw data\r\n2. Use formulas and functions effectively\r\n3. Create pivot tables and charts\r\n4. Apply conditional formatting and filters\r\n5. Build basic dashboards and reports', '1. تنظيف وإعداد البيانات الخام\r\n2. استخدام الصيغ والدوال بفعالية\r\n3. إنشاء جداول محورية ورسوم بيانية\r\n4. تطبيق التنسيق الشرطي والفلاتر\r\n5. بناء لوحات معلومات وتقارير أساسية', 'Analysts, accountants, administrators, and any professional who regularly works with spreadsheets and data.', 'المحللون، والمحاسبون، والإداريون، وأي مهني يعمل بانتظام مع جداول البيانات والبيانات.', 'Module 1: Excel Essentials Review\r\nModule 2: Data Cleaning Techniques\r\nModule 3: Formulas & Functions\r\nModule 4: Pivot Tables & Charts\r\nModule 5: Conditional Formatting\r\nModule 6: Building Simple Dashboards', 'الوحدة 1: مراجعة أساسيات Excel\r\nالوحدة 2: تقنيات تنظيف البيانات\r\nالوحدة 3: الصيغ والدوال\r\nالوحدة 4: الجداول المحورية والرسوم البيانية\r\nالوحدة 5: التنسيق الشرطي\r\nالوحدة 6: بناء لوحات معلومات بسيطة');
 
 -- --------------------------------------------------------
 
@@ -746,10 +834,30 @@ CREATE TABLE `training_courses` (
   `course_title_ar` varchar(255) DEFAULT NULL,
   `description` text DEFAULT NULL,
   `description_ar` text DEFAULT NULL,
+  `objectives` text DEFAULT NULL,
+  `objectives_ar` text DEFAULT NULL,
+  `target_audience` text DEFAULT NULL,
+  `target_audience_ar` text DEFAULT NULL,
+  `course_outlines` text DEFAULT NULL,
+  `course_outlines_ar` text DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ;
+
+--
+-- Dumping data for table `training_courses`
+--
+
+INSERT INTO `training_courses` (`course_id`, `course_title`, `course_title_ar`, `description`, `description_ar`, `objectives`, `objectives_ar`, `target_audience`, `target_audience_ar`, `course_outlines`, `course_outlines_ar`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'Leadership Skills Development', 'تطوير مهارات القيادة', 'A comprehensive course designed to build essential leadership competencies for managers and team leaders. Participants will learn how to inspire teams, make effective decisions, and drive organizational performance.', 'دورة شاملة مصممة لبناء الكفاءات القيادية الأساسية للمديرين وقادة الفرق. سيتعلم المشاركون كيفية إلهام الفرق واتخاذ قرارات فعالة ودفع أداء المؤسسة.', '1. Understand different leadership styles\n2. Develop emotional intelligence\n3. Improve decision-making skills\n4. Learn effective team motivation techniques\n5. Master conflict resolution strategies', '1. فهم أنماط القيادة المختلفة\n2. تطوير الذكاء العاطفي\n3. تحسين مهارات اتخاذ القرار\n4. تعلم تقنيات تحفيز الفريق الفعالة\n5. إتقان استراتيجيات حل النزاعات', 'Mid-level managers, team leaders, supervisors, and high-potential employees preparing for leadership roles.', 'المديرون من المستوى المتوسط، وقادة الفرق، والمشرفون، والموظفون ذوو الإمكانات العالية المستعدون لأدوار قيادية.', 'Module 1: Foundations of Leadership\nModule 2: Emotional Intelligence\nModule 3: Decision Making & Problem Solving\nModule 4: Motivating & Coaching Teams\nModule 5: Conflict Management\nModule 6: Leading Change', 'الوحدة 1: أسس القيادة\nالوحدة 2: الذكاء العاطفي\nالوحدة 3: اتخاذ القرار وحل المشكلات\nالوحدة 4: تحفيز الفرق وتدريبها\nالوحدة 5: إدارة النزاعات\nالوحدة 6: قيادة التغيير', 1, '2026-12-25 10:29:20', NULL),
+(2, 'Project Management Fundamentals', 'أساسيات إدارة المشاريع', 'This course introduces the core principles of project management based on PMI standards. Participants will learn how to initiate, plan, execute, monitor, and close projects successfully.', 'تقدم هذه الدورة المبادئ الأساسية لإدارة المشاريع وفقًا لمعايير PMI. سيتعلم المشاركون كيفية بدء المشاريع وتخطيطها وتنفيذها ومراقبتها وإغلاقها بنجاح.', '1. Define project scope, goals, and deliverables\n2. Create realistic project schedules and budgets\n3. Identify and manage project risks\n4. Apply stakeholder communication techniques\n5. Use basic project management tools', '1. تحديد نطاق المشروع وأهدافه ومخرجاته\n2. إنشاء جداول زمنية وميزانيات واقعية للمشروع\n3. تحديد وإدارة مخاطر المشروع\n4. تطبيق تقنيات التواصل مع أصحاب المصلحة\n5. استخدام أدوات إدارة المشاريع الأساسية', 'Project coordinators, junior project managers, team members involved in projects, and professionals seeking PMP foundation knowledge.', 'منسقو المشاريع، ومديرو المشاريع المبتدئون، وأعضاء الفرق المشاركون في المشاريع، والمهنيون الراغبون في اكتساب المعرفة الأساسية لـ PMP.', 'Module 1: Introduction to Project Management\nModule 2: Project Initiation & Charter\nModule 3: Scope Management\nModule 4: Time & Cost Management\nModule 5: Risk Management\nModule 6: Closing the Project', 'الوحدة 1: مقدمة في إدارة المشاريع\nالوحدة 2: بدء المشروع وميثاقه\nالوحدة 3: إدارة النطاق\nالوحدة 4: إدارة الوقت والتكلفة\nالوحدة 5: إدارة المخاطر\nالوحدة 6: إغلاق المشروع', 1, '2026-12-25 10:29:20', NULL),
+(3, 'Digital Marketing Essentials', 'أساسيات التسويق الرقمي', 'Learn the fundamentals of digital marketing including social media, SEO, content marketing, email campaigns, and performance analytics to grow brand presence online.', 'تعلم أساسيات التسويق الرقمي بما في ذلك وسائل التواصل الاجتماعي وتحسين محركات البحث وتسويق المحتوى وحملات البريد الإلكتروني وتحليلات الأداء لتنمية حضور العلامة التجارية عبر الإنترنت.', '1. Understand digital marketing channels\n2. Create effective social media strategies\n3. Apply basic SEO techniques\n4. Design engaging content and email campaigns\n5. Measure and analyze campaign performance', '1. فهم قنوات التسويق الرقمي\n2. إنشاء استراتيجيات فعالة لوسائل التواصل الاجتماعي\n3. تطبيق تقنيات SEO الأساسية\n4. تصميم محتوى جذاب وحملات بريد إلكتروني\n5. قياس وتحليل أداء الحملات', 'Marketing professionals, business owners, entrepreneurs, and anyone looking to build or improve their online marketing skills.', 'محترفو التسويق، وأصحاب الأعمال، ورواد الأعمال، وأي شخص يرغب في بناء أو تحسين مهارات التسويق عبر الإنترنت.', 'Module 1: Digital Marketing Landscape\nModule 2: Social Media Marketing\nModule 3: Search Engine Optimization (SEO)\nModule 4: Content Marketing\nModule 5: Email Marketing\nModule 6: Analytics & Optimization', 'الوحدة 1: مشهد التسويق الرقمي\nالوحدة 2: التسويق عبر وسائل التواصل الاجتماعي\nالوحدة 3: تحسين محركات البحث (SEO)\nالوحدة 4: تسويق المحتوى\nالوحدة 5: التسويق عبر البريد الإلكتروني\nالوحدة 6: التحليلات والتحسين', 1, '2026-12-25 10:29:20', NULL),
+(4, 'Cybersecurity Awareness', 'التوعية بالأمن السيبراني', 'An essential course that equips employees with the knowledge to recognize and respond to common cybersecurity threats such as phishing, malware, and social engineering.', 'دورة أساسية تزود الموظفين بالمعرفة اللازمة للتعرف على التهديدات السيبرانية الشائعة مثل التصيد والبرمجيات الخبيثة والهندسة الاجتماعية والاستجابة لها.', '1. Identify common cyber threats\n2. Practice safe email and internet habits\n3. Protect sensitive company data\n4. Understand password best practices\n5. Know how to report security incidents', '1. التعرف على التهديدات السيبرانية الشائعة\n2. ممارسة عادات البريد الإلكتروني والإنترنت الآمنة\n3. حماية بيانات الشركة الحساسة\n4. فهم أفضل ممارسات كلمات المرور\n5. معرفة كيفية الإبلاغ عن حوادث الأمن', 'All employees across the organization, especially those handling sensitive data or customer information.', 'جميع الموظفين في المؤسسة، وخاصة أولئك الذين يتعاملون مع بيانات حساسة أو معلومات العملاء.', 'Module 1: Introduction to Cybersecurity\nModule 2: Phishing & Social Engineering\nModule 3: Password Security & Authentication\nModule 4: Safe Browsing & Email Practices\nModule 5: Data Protection & Privacy\nModule 6: Incident Reporting', 'الوحدة 1: مقدمة في الأمن السيبراني\nالوحدة 2: التصيد والهندسة الاجتماعية\nالوحدة 3: أمان كلمات المرور والمصادقة\nالوحدة 4: ممارسات التصفح والبريد الإلكتروني الآمنة\nالوحدة 5: حماية البيانات والخصوصية\nالوحدة 6: الإبلاغ عن الحوادث', 1, '2026-12-25 10:29:20', NULL),
+(5, 'Effective Communication Skills', 'مهارات التواصل الفعال', 'Develop powerful verbal, non-verbal, and written communication skills to improve workplace collaboration, presentations, and professional relationships.', 'طور مهارات التواصل اللفظي وغير اللفظي والكتابي القوية لتحسين التعاون في مكان العمل والعروض التقديمية والعلاقات المهنية.', '1. Master active listening techniques\n2. Improve verbal and non-verbal communication\n3. Deliver clear and persuasive presentations\n4. Write professional emails and reports\n5. Handle difficult conversations constructively', '1. إتقان تقنيات الاستماع النشط\n2. تحسين التواصل اللفظي وغير اللفظي\n3. تقديم عروض تقديمية واضحة ومقنعة\n4. كتابة رسائل بريد إلكتروني وتقارير مهنية\n5. التعامل مع المحادثات الصعبة بشكل بناء', 'Employees at all levels who want to enhance their interpersonal and professional communication skills.', 'الموظفون على جميع المستويات الذين يرغبون في تعزيز مهارات التواصل الشخصية والمهنية.', 'Module 1: Principles of Effective Communication\nModule 2: Active Listening\nModule 3: Verbal & Non-verbal Skills\nModule 4: Presentation Skills\nModule 5: Business Writing\nModule 6: Difficult Conversations', 'الوحدة 1: مبادئ التواصل الفعال\nالوحدة 2: الاستماع النشط\nالوحدة 3: المهارات اللفظية وغير اللفظية\nالوحدة 4: مهارات العرض التقديمي\nالوحدة 5: الكتابة التجارية\nالوحدة 6: المحادثات الصعبة', 1, '2026-12-25 10:29:20', NULL),
+(6, 'Data Analysis with Excel', 'تحليل البيانات باستخدام Excel', 'Learn how to use Excel for data cleaning, analysis, visualization, and reporting. Ideal for professionals who work with data on a daily basis.', 'تعلم كيفية استخدام Excel لتنظيف البيانات وتحليلها وتصورها وإعداد التقارير. مثالي للمهنيين الذين يعملون مع البيانات يوميًا.', '1. Clean and prepare raw data\n2. Use formulas and functions effectively\n3. Create pivot tables and charts\n4. Apply conditional formatting and filters\n5. Build basic dashboards and reports', '1. تنظيف وإعداد البيانات الخام\n2. استخدام الصيغ والدوال بفعالية\n3. إنشاء جداول محورية ورسوم بيانية\n4. تطبيق التنسيق الشرطي والفلاتر\n5. بناء لوحات معلومات وتقارير أساسية', 'Analysts, accountants, administrators, and any professional who regularly works with spreadsheets and data.', 'المحللون، والمحاسبون، والإداريون، وأي مهني يعمل بانتظام مع جداول البيانات والبيانات.', 'Module 1: Excel Essentials Review\nModule 2: Data Cleaning Techniques\nModule 3: Formulas & Functions\nModule 4: Pivot Tables & Charts\nModule 5: Conditional Formatting\nModule 6: Building Simple Dashboards', 'الوحدة 1: مراجعة أساسيات Excel\nالوحدة 2: تقنيات تنظيف البيانات\nالوحدة 3: الصيغ والدوال\nالوحدة 4: الجداول المحورية والرسوم البيانية\nالوحدة 5: التنسيق الشرطي\nالوحدة 6: بناء لوحات معلومات بسيطة', 1, '2026-12-25 10:29:20', '2026-12-25 11:02:55'),
+(7, 'Customer Service Excellence', 'التميز في خدمة العملاء', 'A practical course focused on delivering outstanding customer experiences, handling complaints professionally, and building long-term customer loyalty.', 'دورة عملية تركز على تقديم تجارب عملاء متميزة والتعامل مع الشكاوى بشكل احترافي وبناء ولاء العملاء على المدى الطويل.', '1. Understand customer expectations\n2. Apply effective service techniques\n3. Handle complaints and difficult customers\n4. Use positive language and empathy\n5. Measure and improve service quality', '1. فهم توقعات العملاء\n2. تطبيق تقنيات الخدمة الفعالة\n3. التعامل مع الشكاوى والعملاء الصعبين\n4. استخدام اللغة الإيجابية والتعاطف\n5. قياس وتحسين جودة الخدمة', 'Customer service representatives, front-line staff, call center agents, and anyone in a client-facing role.', 'مندوبو خدمة العملاء، وموظفو الخطوط الأمامية، ووكلاء مراكز الاتصال، وأي شخص في دور يواجه العملاء.', 'Module 1: The Customer Experience Mindset\nModule 2: Communication in Service\nModule 3: Handling Complaints\nModule 4: Empathy & Emotional Intelligence\nModule 5: Service Recovery\nModule 6: Measuring Customer Satisfaction', 'الوحدة 1: عقلية تجربة العميل\nالوحدة 2: التواصل في الخدمة\nالوحدة 3: التعامل مع الشكاوى\nالوحدة 4: التعاطف والذكاء العاطفي\nالوحدة 5: استعادة الخدمة\nالوحدة 6: قياس رضا العملاء', 1, '2026-12-25 10:29:20', NULL),
+(8, 'Time Management & Productivity', 'إدارة الوقت والإنتاجية', 'Discover proven techniques to prioritize tasks, eliminate time wasters, and increase personal and professional productivity.', 'اكتشف تقنيات مثبتة لتحديد أولويات المهام والقضاء على مضيعات الوقت وزيادة الإنتاجية الشخصية والمهنية.', '1. Identify personal time wasters\n2. Apply prioritization frameworks (Eisenhower Matrix)\n3. Use goal-setting techniques (SMART)\n4. Manage interruptions and distractions\n5. Build sustainable productivity habits', '1. تحديد مضيعات الوقت الشخصية\n2. تطبيق أطر تحديد الأولويات (مصفوفة أيزنهاور)\n3. استخدام تقنيات تحديد الأهداف (SMART)\n4. إدارة المقاطعات والمشتتات\n5. بناء عادات إنتاجية مستدامة', 'Professionals at all levels who want to improve their efficiency and work-life balance.', 'المهنيون على جميع المستويات الذين يرغبون في تحسين كفاءتهم وتحقيق التوازن بين العمل والحياة.', 'Module 1: Understanding Time Management\nModule 2: Prioritization Techniques\nModule 3: Goal Setting & Planning\nModule 4: Overcoming Procrastination\nModule 5: Managing Interruptions\nModule 6: Building Productive Habits', 'الوحدة 1: فهم إدارة الوقت\nالوحدة 2: تقنيات تحديد الأولويات\nالوحدة 3: تحديد الأهداف والتخطيط\nالوحدة 4: التغلب على المماطلة\nالوحدة 5: إدارة المقاطعات\nالوحدة 6: بناء عادات إنتاجية', 1, '2026-12-25 10:29:20', NULL);
 
 -- --------------------------------------------------------
 
@@ -820,8 +928,10 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `role_id`, `username`, `email`, `password_hash`, `full_name`, `full_name_ar`, `mobile`, `avatar`, `preferred_language`, `is_active`, `last_login_at`, `created_at`, `updated_at`) VALUES
-(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'en', 1, '2026-12-23 21:08:23', '2026-12-23 11:46:03', '2026-12-24 07:36:05'),
-(2, 4, 'usr', NULL, '$2y$10$X3fk2bZe5Wf0FXhh9gefleEdKhUQIuTgsj3PEiIdBpCnL3xt2lgS2', 'Ordinary User', 'مستخدم عادي', NULL, 'public/assets/images/default-avatar.svg', 'ar', 1, '2026-12-23 21:08:02', '2026-12-23 15:40:12', '2026-12-23 21:08:12');
+(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'ar', 1, '2026-12-25 09:40:27', '2026-12-23 11:46:03', '2026-12-25 11:23:28'),
+(2, 4, 'usr', NULL, '$2y$10$X3fk2bZe5Wf0FXhh9gefleEdKhUQIuTgsj3PEiIdBpCnL3xt2lgS2', 'Test User', 'مستخدم تجريبي', 'anymail@mail.com', 'public/assets/images/default-avatar.svg', 'ar', 0, '2026-12-23 21:08:02', '2026-12-23 15:40:12', '2026-12-24 09:26:05'),
+(3, 1, 'abdullah', 'benamer@gmail.com', '$2y$10$wEYj/390zUPfkbdxi/qQq.kB9peumjxafGHPeS1/HbeT/VBcfsBay', 'Abdullah Saleh', 'عبدالله صالح', '+905349216965', 'uploads/avatars/7931fcf2fbb3a9f2df3b0f8ded622983.png', 'en', 1, '2026-12-24 09:07:33', '2026-12-24 09:01:56', '2026-12-24 09:27:03'),
+(4, 3, 'account', 'sameer@mail.com', '$2y$10$5lrzW91Z21v6RLgmVk21S.U//VkSGrBoLbMjCpV.tQd1sR4NDiAHO', 'Sameer Rami', 'سمير رامي', '+21897652348', 'uploads/avatars/74d1db47f2c9a11c9f5cbeab73f290ef.jpg', 'ar', 1, '2026-12-24 09:07:04', '2026-12-24 09:06:47', '2026-12-24 09:07:04');
 
 -- --------------------------------------------------------
 
@@ -845,6 +955,26 @@ CREATE TABLE `venues` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `venues`
+--
+
+INSERT INTO `venues` (`venue_id`, `venue_name`, `venue_name_ar`, `venue_type`, `address`, `city`, `country`, `contact_person`, `telephone`, `email`, `notes`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'Tripoli International Conference Center', 'مركز طرابلس الدولي للمؤتمرات', 'Conference Center', 'Airport Road, Near Tripoli International Airport', 'Tripoli', 'Libya', 'Mr. Khaled Mansour', '+218-21-360-1200', 'info@ticc.ly', 'Large capacity halls suitable for corporate training and conferences. AV equipment available.', 1, '2026-12-25 10:50:35', NULL),
+(2, 'Radisson Blu Hotel Tripoli', 'فندق راديسون بلو طرابلس', 'Hotel', 'Al Fatah Street, Tripoli', 'Tripoli', 'Libya', 'Ms. Amina El-Sharif', '+218-21-340-1800', 'events.tripoli@radissonblu.com', 'Multiple meeting rooms. Popular for executive training programs.', 1, '2026-12-25 10:50:35', NULL),
+(3, 'Misurata Business Training Hall', 'قاعة مصراتة للتدريب التجاري', 'Training Hall', 'Industrial Zone, Misurata', 'Misurata', 'Libya', 'Mr. Omar Al-Gaddafi', '+218-51-262-3400', 'training@misuratabiz.ly', 'Suitable for technical and safety training. On-site parking available.', 1, '2026-12-25 10:50:35', NULL),
+(4, 'Tunis Convention Centre', 'مركز تونس للمؤتمرات', 'Conference Center', 'Avenue Mohamed V, Tunis', 'Tunis', 'Tunisia', 'Mr. Sami Ben Ammar', '+216-71-841-000', 'info@tuniscc.tn', 'Modern facilities with simultaneous interpretation equipment.', 1, '2026-12-25 10:50:35', NULL),
+(5, 'Mövenpick Hotel du Lac Tunis', 'فندق موفنبيك بحيرة تونس', 'Hotel', 'Avenue de la Bourse, Les Berges du Lac, Tunis', 'Tunis', 'Tunisia', 'Ms. Leila Trabelsi', '+216-71-104-100', 'events.tunis@movenpick.com', 'Preferred venue for leadership and soft-skills programs.', 1, '2026-12-25 10:50:35', NULL),
+(6, 'Sfax Business Training Center', 'مركز صفاقس للتدريب التجاري', 'Training Center', 'Avenue de la République, Sfax', 'Sfax', 'Tunisia', 'Mr. Mehdi Gharbi', '+216-74-228-600', 'venues@sbc.tn', 'Ideal for SME group training sessions.', 1, '2026-12-25 10:50:35', NULL),
+(7, 'Smart Village Conference Center', 'مركز سمارت فيلدج للمؤتمرات', 'Conference Center', 'Smart Village, KM 28 Cairo-Alexandria Desert Road', 'Giza', 'Egypt', 'Mr. Mohamed Hassan', '+20-2-3535-2000', 'events@smartvillage.com.eg', 'Modern tech-enabled halls. Frequently used by telecom and IT companies.', 1, '2026-12-25 10:50:35', NULL),
+(8, 'InterContinental Cairo Citystars', 'إنتركونتيننتال القاهرة سيتي ستارز', 'Hotel', 'Omar Ibn El Khattab Street, Heliopolis, Cairo', 'Cairo', 'Egypt', 'Ms. Sara Abdelrahman', '+20-2-2480-0100', 'events.cairo@ihg.com', 'Large ballrooms and breakout rooms suitable for multi-day training programs.', 1, '2026-12-25 10:50:35', NULL),
+(9, 'Alexandria Maritime Training Facility', 'منشأة الإسكندرية للتدريب البحري', 'Training Center', 'Abu Qir, Alexandria', 'Alexandria', 'Egypt', 'Captain Tarek Mahmoud', '+20-3-562-1500', 'venues@ama.edu.eg', 'Specialized facility for maritime and leadership training.', 1, '2026-12-25 10:50:35', NULL),
+(10, 'Steigenberger Hotel El Tahrir', 'فندق شتايجنبرجر التحرير', 'Hotel', 'Tahrir Square, Downtown Cairo', 'Cairo', 'Egypt', 'Mr. Hesham Fouad', '+20-2-2575-0000', 'events.eltahrir@steigenberger.com', 'Central location. Good for short executive workshops.', 1, '2026-12-25 10:50:35', NULL),
+(11, 'Istanbul Congress Center', 'مركز إسطنبول للمؤتمرات', 'Conference Center', 'Harbiye, Şişli, Istanbul', 'Istanbul', 'Turkey', 'Mr. Emre Yılmaz', '+90-212-373-1100', 'info@iccistanbul.com', 'Large international venue. Suitable for regional training events.', 1, '2026-12-25 10:50:35', NULL),
+(12, 'Hilton Istanbul Bosphorus', 'هيلتون إسطنبول البوسفور', 'Hotel', 'Cumhuriyet Caddesi, Harbiye, Istanbul', 'Istanbul', 'Turkey', 'Ms. Ayşe Demir', '+90-212-315-6000', 'events.istanbul@hilton.com', 'Premium venue for executive leadership programs.', 1, '2026-12-25 10:50:35', NULL),
+(13, 'Ankara Training & Development Center', 'مركز أنقرة للتدريب والتطوير', 'Training Center', 'Çankaya, Ankara', 'Ankara', 'Turkey', 'Mr. Mehmet Kaya', '+90-312-440-2500', 'info@ankaratdc.com.tr', 'Dedicated training facility with multiple classrooms and simulation rooms.', 1, '2026-12-25 10:50:35', NULL),
+(14, 'Swissotel The Bosphorus Istanbul', 'سويسوتيل البوسفور إسطنبول', 'Hotel', 'Bayanıldır Sokak, Maçka, Istanbul', 'Istanbul', 'Turkey', 'Ms. Zeynep Arslan', '+90-212-326-1100', 'events.istanbul@swissotel.com', 'High-end venue preferred for senior management programs.', 1, '2026-12-25 10:50:35', NULL);
 
 --
 -- Indexes for dumped tables
@@ -1087,8 +1217,9 @@ ALTER TABLE `quotations`
 --
 ALTER TABLE `quotation_courses`
   ADD PRIMARY KEY (`quotation_course_id`),
-  ADD UNIQUE KEY `uq_quotation_course` (`quotation_id`,`course_id`),
-  ADD KEY `fk_quotation_courses_course` (`course_id`);
+  ADD KEY `fk_quotation_courses_course` (`course_id`),
+  ADD KEY `idx_quotation_course` (`quotation_id`,`course_id`),
+  ADD KEY `idx_quotation_course_venue` (`venue_id`);
 
 --
 -- Indexes for table `quotation_documents`
@@ -1187,7 +1318,7 @@ ALTER TABLE `currencies`
 -- AUTO_INCREMENT for table `customers`
 --
 ALTER TABLE `customers`
-  MODIFY `customer_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `customer_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT for table `customer_contacts`
@@ -1277,7 +1408,7 @@ ALTER TABLE `invoice_payments`
 -- AUTO_INCREMENT for table `orders`
 --
 ALTER TABLE `orders`
-  MODIFY `order_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `order_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `order_statuses`
@@ -1319,13 +1450,13 @@ ALTER TABLE `payment_allocations`
 -- AUTO_INCREMENT for table `quotations`
 --
 ALTER TABLE `quotations`
-  MODIFY `quotation_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `quotation_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `quotation_courses`
 --
 ALTER TABLE `quotation_courses`
-  MODIFY `quotation_course_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `quotation_course_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `quotation_documents`
@@ -1373,13 +1504,13 @@ ALTER TABLE `training_groups`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `venues`
 --
 ALTER TABLE `venues`
-  MODIFY `venue_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `venue_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- Constraints for dumped tables
@@ -1526,7 +1657,8 @@ ALTER TABLE `quotations`
 --
 ALTER TABLE `quotation_courses`
   ADD CONSTRAINT `fk_quotation_courses_course` FOREIGN KEY (`course_id`) REFERENCES `training_courses` (`course_id`),
-  ADD CONSTRAINT `fk_quotation_courses_quotation` FOREIGN KEY (`quotation_id`) REFERENCES `quotations` (`quotation_id`) ON DELETE CASCADE;
+  ADD CONSTRAINT `fk_quotation_courses_quotation` FOREIGN KEY (`quotation_id`) REFERENCES `quotations` (`quotation_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_quotation_courses_venue` FOREIGN KEY (`venue_id`) REFERENCES `venues` (`venue_id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Constraints for table `quotation_documents`

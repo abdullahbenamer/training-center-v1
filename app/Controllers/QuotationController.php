@@ -212,79 +212,89 @@ final class QuotationController extends Controller
         ]);
     }
 
-    /**
-     * Update an existing quotation.
-     */
-    public function update(string $id): void
-    {
-        Auth::requireLogin();
-        $this->checkCsrf();
+/**
+ * Update an existing quotation.
+ */
+public function update(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
 
-        $quotationId = (int) $id;
+    $quotationId = (int) $id;
 
-        if ($quotationId <= 0) {
-            $this->abort(404, 'Quotation not found.');
-        }
+    if ($quotationId <= 0) {
+        $this->abort(404, 'Quotation not found.');
+    }
 
-        $model = new QuotationModel();
+    $model = new QuotationModel();
 
-        $existing = $model->find($quotationId);
+    $existing = $model->find($quotationId);
 
-        if (!$existing) {
-            $this->abort(404, 'Quotation not found.');
-        }
+    if (!$existing) {
+        $this->abort(404, 'Quotation not found.');
+    }
 
-        $result = $this->validatedInput($model);
+    $result = $this->validatedInput($model);
 
-        if (!empty($result['errors'])) {
+    // Preserve the quotation ID when redisplaying the edit form.
+    $formValues = array_merge(
+        $result['values'],
+        ['quotation_id' => $quotationId]
+    );
+
+    if (!empty($result['errors'])) {
+        $this->showFormErrors(
+            $model,
+            $formValues,
+            $result['courses'],
+            $result['errors'],
+            'Edit Quotation'
+        );
+        return;
+    }
+
+    try {
+        $model->update(
+            $quotationId,
+            $result['values'],
+            $result['courses']
+        );
+
+        Auth::flash(
+            'success',
+            'Quotation updated successfully.'
+        );
+
+        $this->redirect('/quotations/' . $quotationId);
+
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
             $this->showFormErrors(
                 $model,
-                $result['values'],
+                $formValues,
                 $result['courses'],
-                $result['errors'],
+                [
+                    'general' =>
+                        'One of the selected records is invalid. Please check your selections.'
+                ],
                 'Edit Quotation'
             );
             return;
         }
 
-        try {
-            $model->update(
-                $quotationId,
-                $result['values'],
-                $result['courses']
-            );
+        throw $e;
 
-            Auth::flash(
-                'success',
-                'Quotation updated successfully.'
-            );
-
-            $this->redirect('/quotations/' . $quotationId);
-
-        } catch (PDOException $e) {
-            if ($e->getCode() === '23000') {
-                $this->showFormErrors(
-                    $model,
-                    $result['values'],
-                    $result['courses'],
-                    ['general' => 'One of the selected records is invalid. Please check your selections.'],
-                    'Edit Quotation'
-                );
-                return;
-            }
-
-            throw $e;
-
-        } catch (InvalidArgumentException | RuntimeException $e) {
-            $this->showFormErrors(
-                $model,
-                $result['values'],
-                $result['courses'],
-                ['general' => $e->getMessage()],
-                'Edit Quotation'
-            );
-        }
+    } catch (InvalidArgumentException | RuntimeException $e) {
+        $this->showFormErrors(
+            $model,
+            $formValues,
+            $result['courses'],
+            ['general' => $e->getMessage()],
+            'Edit Quotation'
+        );
     }
+}
+
 
     /**
      * Return contacts belonging to a customer.

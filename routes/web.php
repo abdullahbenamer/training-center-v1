@@ -36,6 +36,25 @@ $router->get(
     'OrderController@contacts'
 );
 
+// =====================================================
+// QUOTATIONS
+// =====================================================
+
+$router->get('/quotations', 'QuotationController@index');
+
+$router->get('/quotations/create', 'QuotationController@create');
+$router->post('/quotations', 'QuotationController@store');
+
+$router->get('/quotations/:id', 'QuotationController@show');
+$router->get('/quotations/:id/edit', 'QuotationController@edit');
+$router->post('/quotations/:id/update', 'QuotationController@update');
+
+// Customer-dependent dropdowns
+$router->get('/quotations/customer/:id/contacts', 'QuotationController@contacts');
+$router->get('/quotations/customer/:id/orders', 'QuotationController@orders');
+// Course content autofill
+$router->get('/quotations/course/:id/details', 'QuotationController@courseDetails');
+
 /*
  * RBAC verification route:
  * Only users whose roles.role_code is ADMIN can access this route.
