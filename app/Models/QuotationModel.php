@@ -132,25 +132,27 @@ class QuotationModel extends Model
 
     /**
      * Return course items belonging to a quotation.
+     *
+     * Returns the saved quotation-specific content,
+     * not the current master course descriptions.
      */
     public function coursesForQuotation(int $quotationId): array
     {
         $sql = "
             SELECT
-                qc.quotation_course_id,
-                qc.quotation_id,
-                qc.course_id,
-                qc.duration,
-                qc.duration_unit,
+                qc.*,
                 tc.course_title,
                 tc.course_title_ar,
-                tc.description,
-                tc.description_ar
+                v.venue_name,
+                v.venue_name_ar
 
             FROM quotation_courses qc
 
             INNER JOIN training_courses tc
                 ON tc.course_id = qc.course_id
+
+            LEFT JOIN venues v
+                ON v.venue_id = qc.venue_id
 
             WHERE qc.quotation_id = :quotation_id
 
@@ -206,7 +208,8 @@ class QuotationModel extends Model
     }
 
     /**
-     * Return active training courses.
+     * Return active training courses, including all
+     * bilingual master course content.
      */
     public function activeCourses(): array
     {
@@ -216,10 +219,69 @@ class QuotationModel extends Model
                 course_title,
                 course_title_ar,
                 description,
-                description_ar
+                description_ar,
+                objectives,
+                objectives_ar,
+                target_audience,
+                target_audience_ar,
+                course_outlines,
+                course_outlines_ar
             FROM training_courses
             WHERE is_active = 1
             ORDER BY course_title ASC
+        ");
+    }
+
+    /**
+     * Return one active course with its complete details.
+     *
+     * Used by the quotation form when a course is selected.
+     */
+    public function courseDetails(int $courseId): ?array
+    {
+        if ($courseId <= 0) {
+            return null;
+        }
+
+        return $this->fetchOne("
+            SELECT
+                course_id,
+                course_title,
+                course_title_ar,
+                description,
+                description_ar,
+                objectives,
+                objectives_ar,
+                target_audience,
+                target_audience_ar,
+                course_outlines,
+                course_outlines_ar
+            FROM training_courses
+            WHERE course_id = :course_id
+              AND is_active = 1
+            LIMIT 1
+        ", [
+            'course_id' => $courseId
+        ]);
+    }
+
+    /**
+     * Return active venues.
+     */
+    public function activeVenues(): array
+    {
+        return $this->fetchAll("
+            SELECT
+                venue_id,
+                venue_name,
+                venue_name_ar,
+                venue_type,
+                address,
+                city,
+                country
+            FROM venues
+            WHERE is_active = 1
+            ORDER BY venue_name ASC
         ");
     }
 
@@ -277,20 +339,6 @@ class QuotationModel extends Model
 
     /**
      * Create a quotation and its course items.
-     *
-     * Expected quotation data:
-     * customer_id
-     * contact_id (optional)
-     * order_id (optional)
-     * quotation_date
-     * quotation_status_id
-     * valid_until (optional)
-     * notes (optional)
-     *
-     * Expected course item:
-     * course_id
-     * duration
-     * duration_unit
      */
     public function create(
         array $data,
@@ -500,6 +548,8 @@ class QuotationModel extends Model
 
     /**
      * Insert course items for a quotation.
+     *
+     * Each item stores a snapshot of the master course content.
      */
     private function insertCourseItems(
         int $quotationId,
@@ -510,12 +560,32 @@ class QuotationModel extends Model
                 quotation_id,
                 course_id,
                 duration,
-                duration_unit
+                duration_unit,
+                number_of_trainees,
+                venue_id,
+                course_introduction,
+                course_introduction_ar,
+                objectives,
+                objectives_ar,
+                target_audience,
+                target_audience_ar,
+                course_outlines,
+                course_outlines_ar
             ) VALUES (
                 :quotation_id,
                 :course_id,
                 :duration,
-                :duration_unit
+                :duration_unit,
+                :number_of_trainees,
+                :venue_id,
+                :course_introduction,
+                :course_introduction_ar,
+                :objectives,
+                :objectives_ar,
+                :target_audience,
+                :target_audience_ar,
+                :course_outlines,
+                :course_outlines_ar
             )
         ";
 
@@ -526,7 +596,49 @@ class QuotationModel extends Model
                 'quotation_id' => $quotationId,
                 'course_id' => (int) $course['course_id'],
                 'duration' => (int) $course['duration'],
-                'duration_unit' => $course['duration_unit']
+                'duration_unit' => strtoupper(
+                    trim((string) $course['duration_unit'])
+                ),
+
+                'number_of_trainees' => $this->nullableInt(
+                    $course['number_of_trainees'] ?? null
+                ),
+
+                'venue_id' => $this->nullableInt(
+                    $course['venue_id'] ?? null
+                ),
+
+                'course_introduction' => $this->nullableValue(
+                    $course['course_introduction'] ?? null
+                ),
+
+                'course_introduction_ar' => $this->nullableValue(
+                    $course['course_introduction_ar'] ?? null
+                ),
+
+                'objectives' => $this->nullableValue(
+                    $course['objectives'] ?? null
+                ),
+
+                'objectives_ar' => $this->nullableValue(
+                    $course['objectives_ar'] ?? null
+                ),
+
+                'target_audience' => $this->nullableValue(
+                    $course['target_audience'] ?? null
+                ),
+
+                'target_audience_ar' => $this->nullableValue(
+                    $course['target_audience_ar'] ?? null
+                ),
+
+                'course_outlines' => $this->nullableValue(
+                    $course['course_outlines'] ?? null
+                ),
+
+                'course_outlines_ar' => $this->nullableValue(
+                    $course['course_outlines_ar'] ?? null
+                )
             ]);
         }
     }
@@ -536,25 +648,16 @@ class QuotationModel extends Model
      */
     private function validateQuotationData(array $data): void
     {
-        $required = [
-            'customer_id',
-            'quotation_date',
-            'quotation_status_id'
-        ];
+        if ((int) ($data['customer_id'] ?? 0) <= 0) {
+            throw new InvalidArgumentException(
+                'A valid customer is required.'
+            );
+        }
 
-        foreach ($required as $field) {
-            if (
-                !isset($data[$field]) ||
-                $data[$field] === '' ||
-                (int) $data[$field] <= 0
-                    && $field !== 'quotation_date'
-            ) {
-                if ($field !== 'quotation_date') {
-                    throw new InvalidArgumentException(
-                        "Missing or invalid field: {$field}"
-                    );
-                }
-            }
+        if ((int) ($data['quotation_status_id'] ?? 0) <= 0) {
+            throw new InvalidArgumentException(
+                'A valid quotation status is required.'
+            );
         }
 
         if (empty($data['quotation_date'])) {
@@ -564,11 +667,14 @@ class QuotationModel extends Model
         }
 
         $date = \DateTime::createFromFormat(
-            'Y-m-d',
+            '!Y-m-d',
             (string) $data['quotation_date']
         );
 
-        if (!$date || $date->format('Y-m-d') !== $data['quotation_date']) {
+        if (
+            !$date ||
+            $date->format('Y-m-d') !== $data['quotation_date']
+        ) {
             throw new InvalidArgumentException(
                 'Invalid quotation date.'
             );
@@ -576,7 +682,7 @@ class QuotationModel extends Model
 
         if (!empty($data['valid_until'])) {
             $validUntil = \DateTime::createFromFormat(
-                'Y-m-d',
+                '!Y-m-d',
                 (string) $data['valid_until']
             );
 
@@ -586,6 +692,12 @@ class QuotationModel extends Model
             ) {
                 throw new InvalidArgumentException(
                     'Invalid quotation expiry date.'
+                );
+            }
+
+            if ($validUntil < $date) {
+                throw new InvalidArgumentException(
+                    'Quotation expiry date cannot be earlier than the quotation date.'
                 );
             }
         }
@@ -604,29 +716,57 @@ class QuotationModel extends Model
         ];
 
         foreach ($courses as $index => $course) {
+            $itemNumber = $index + 1;
+
             $courseId = (int) ($course['course_id'] ?? 0);
             $duration = (int) ($course['duration'] ?? 0);
+
             $unit = strtoupper(trim(
                 (string) ($course['duration_unit'] ?? 'DAYS')
             ));
 
             if ($courseId <= 0) {
                 throw new InvalidArgumentException(
-                    'Invalid course ID at item ' . ($index + 1) . '.'
+                    "Invalid course ID at item {$itemNumber}."
                 );
             }
 
             if ($duration <= 0) {
                 throw new InvalidArgumentException(
-                    'Course duration must be greater than zero at item ' .
-                    ($index + 1) . '.'
+                    "Course duration must be greater than zero at item {$itemNumber}."
                 );
             }
 
             if (!in_array($unit, $allowedUnits, true)) {
                 throw new InvalidArgumentException(
-                    'Invalid duration unit at item ' . ($index + 1) . '.'
+                    "Invalid duration unit at item {$itemNumber}."
                 );
+            }
+
+            $trainees = $course['number_of_trainees'] ?? '';
+
+            if ($trainees !== '' && $trainees !== null) {
+                if (
+                    !is_numeric($trainees) ||
+                    (int) $trainees <= 0
+                ) {
+                    throw new InvalidArgumentException(
+                        "Number of trainees must be greater than zero at item {$itemNumber}."
+                    );
+                }
+            }
+
+            $venueId = $course['venue_id'] ?? '';
+
+            if ($venueId !== '' && $venueId !== null) {
+                if (
+                    !is_numeric($venueId) ||
+                    (int) $venueId <= 0
+                ) {
+                    throw new InvalidArgumentException(
+                        "Invalid venue at item {$itemNumber}."
+                    );
+                }
             }
         }
     }
@@ -645,7 +785,7 @@ class QuotationModel extends Model
         $row = $this->fetchOne("
             SELECT MAX(
                 CAST(
-                    SUBSTRING(quotation_number, 9) AS UNSIGNED
+                    SUBSTRING(quotation_number, 8) AS UNSIGNED
                 )
             ) AS last_number
             FROM quotations
