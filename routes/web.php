@@ -48,6 +48,7 @@ $router->post('/quotations', 'QuotationController@store');
 $router->get('/quotations/:id', 'QuotationController@show');
 $router->get('/quotations/:id/edit', 'QuotationController@edit');
 $router->post('/quotations/:id/update', 'QuotationController@update');
+$router->post('/quotations/:id/acceptance', 'QuotationController@recordAcceptance');
 
 // Customer-dependent dropdowns
 $router->get('/quotations/customer/:id/contacts', 'QuotationController@contacts');

@@ -12,6 +12,17 @@ $e = static fn($value): string => htmlspecialchars(
 
 $quotationId = (int) ($quotation['quotation_id'] ?? 0);
 
+// Index the latest acceptance decision by quotation course item.
+$acceptanceByCourse = [];
+
+foreach ($courseAcceptanceStatus ?? [] as $acceptanceStatus) {
+    $acceptanceByCourse[
+        (int) $acceptanceStatus['quotation_course_id']
+    ] = $acceptanceStatus;
+}
+
+$acceptanceHistory = $acceptanceHistory ?? [];
+
 $customerName = $isArabic
     ? (
         $quotation['customer_name_ar']
@@ -382,5 +393,414 @@ $courseFields = [
             <?= $isArabic ? 'تعديل العرض' : 'Edit Quotation' ?>
         </a>
     </div>
+
+
+    <!-- CUSTOMER ACCEPTANCE -->
+    <div class="card mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <?= $isArabic
+                    ? 'تسجيل موافقة العميل'
+                    : 'Record Customer Acceptance' ?>
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <p class="text-muted">
+                <?= $isArabic
+                    ? 'حدد الدورات التي تريد تسجيل قرار العميل بشأنها. يمكنك تسجيل قرار لكل دورة بشكل مستقل.'
+                    : 'Select the courses for which you want to record a customer decision. Each course can have an independent decision.' ?>
+            </p>
+
+            <form
+                method="POST"
+                action="<?= $e($baseUrl) ?>/quotations/<?= $quotationId ?>/acceptance"
+            >
+
+                <input
+                    type="hidden"
+                    name="_token"
+                    value="<?= $e(Auth::csrfToken()) ?>"
+                >
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-4">
+                        <label class="form-label">
+                            <?= $isArabic ? 'تاريخ الموافقة' : 'Acceptance Date' ?>
+                        </label>
+
+                        <input
+                            type="date"
+                            name="acceptance_date"
+                            class="form-control"
+                            value="<?= $e(date('Y-m-d')) ?>"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">
+                            <?= $isArabic ? 'قناة الموافقة' : 'Acceptance Channel' ?>
+                        </label>
+
+                        <select
+                            name="acceptance_channel"
+                            id="acceptanceChannel"
+                            class="form-select"
+                            required
+                        >
+                            <option value="MANUAL">
+                                <?= $isArabic ? 'تسجيل يدوي' : 'Manual Recording' ?>
+                            </option>
+
+                            <option value="PORTAL">
+                                <?= $isArabic ? 'بوابة العميل' : 'Customer Portal' ?>
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">
+                            <?= $isArabic ? 'طريقة الموافقة' : 'Acceptance Method' ?>
+                        </label>
+
+                        <select
+                            name="acceptance_method"
+                            id="acceptanceMethod"
+                            class="form-select"
+                            required
+                        >
+                            <option value="EMAIL">Email</option>
+                            <option value="SIGNED_DOCUMENT">
+                                <?= $isArabic ? 'مستند موقع' : 'Signed Document' ?>
+                            </option>
+                            <option value="PURCHASE_ORDER">
+                                <?= $isArabic ? 'أمر شراء' : 'Purchase Order' ?>
+                            </option>
+                            <option value="PORTAL">
+                                <?= $isArabic ? 'بوابة العميل' : 'Customer Portal' ?>
+                            </option>
+                            <option value="OTHER">
+                                <?= $isArabic ? 'أخرى' : 'Other' ?>
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            <?= $isArabic ? 'اسم الشخص الذي وافق' : 'Accepted By' ?>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="accepted_by_name"
+                            class="form-control"
+                            maxlength="150"
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            <?= $isArabic ? 'البريد الإلكتروني' : 'Email Address' ?>
+                        </label>
+
+                        <input
+                            type="email"
+                            name="accepted_by_email"
+                            class="form-control"
+                            maxlength="150"
+                        >
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">
+                            <?= $isArabic ? 'مرجع العميل' : 'Customer Reference' ?>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="customer_reference"
+                            class="form-control"
+                            maxlength="150"
+                            placeholder="<?= $isArabic
+                                ? 'مثال: رقم أمر الشراء'
+                                : 'e.g. Purchase Order Number' ?>"
+                        >
+                    </div>
+
+                </div>
+
+                <h6 class="fw-bold mb-3">
+                    <?= $isArabic
+                        ? 'قرارات الدورات التدريبية'
+                        : 'Course Decisions' ?>
+                </h6>
+
+                <div class="table-responsive mb-4">
+
+                    <table class="table table-bordered align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>
+                                    <?= $isArabic ? 'الدورة' : 'Course' ?>
+                                </th>
+
+                                <th style="width: 220px;">
+                                    <?= $isArabic ? 'القرار' : 'Decision' ?>
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <?php foreach ($quotation['courses'] as $index => $course): ?>
+
+                            <?php
+                            $courseItemId = (int) $course['quotation_course_id'];
+
+                            $latestDecision = $acceptanceByCourse[$courseItemId]['decision']
+                                ?? null;
+
+                            $courseTitle = $isArabic
+                                ? (
+                                    $course['course_title_ar']
+                                    ?? $course['course_title']
+                                    ?? ''
+                                )
+                                : (
+                                    $course['course_title']
+                                    ?? $course['course_title_ar']
+                                    ?? ''
+                                );
+                            ?>
+
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">
+                                        <?= $e($courseTitle) ?>
+                                    </div>
+
+                                    <?php if ($latestDecision): ?>
+                                        <small class="text-muted">
+                                            <?= $isArabic
+                                                ? 'القرار السابق: '
+                                                : 'Latest decision: ' ?>
+
+                                            <?= $e($latestDecision) ?>
+                                        </small>
+                                    <?php endif; ?>
+                                </td>
+
+                                <td>
+
+                                    <input
+                                        type="hidden"
+                                        name="items[<?= $index ?>][quotation_course_id]"
+                                        value="<?= $courseItemId ?>"
+                                    >
+
+                                    <?php if ($latestDecision === 'ACCEPTED'): ?>
+
+                                        <span class="badge bg-success">
+                                            <?= $isArabic ? 'مقبولة' : 'Accepted' ?>
+                                        </span>
+
+                                    <?php else: ?>
+
+                                        <select
+                                            name="items[<?= $index ?>][decision]"
+                                            class="form-select acceptance-decision"
+                                        >
+                                            <option value="">
+                                                <?= $isArabic
+                                                    ? '— اختر القرار —'
+                                                    : '— Select Decision —' ?>
+                                            </option>
+
+                                            <option value="ACCEPTED">
+                                                <?= $isArabic ? 'مقبولة' : 'Accepted' ?>
+                                            </option>
+
+                                            <option value="REJECTED">
+                                                <?= $isArabic ? 'مرفوضة' : 'Rejected' ?>
+                                            </option>
+
+                                            <option value="POSTPONED">
+                                                <?= $isArabic ? 'مؤجلة' : 'Postponed' ?>
+                                            </option>
+                                        </select>
+
+                                    <?php endif; ?>
+
+                                </td>
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+                    </label>
+
+                    <textarea
+                        name="notes"
+                        class="form-control"
+                        rows="3"
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    <?= $isArabic
+                        ? 'حفظ قرارات العميل'
+                        : 'Save Customer Decisions' ?>
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- ACCEPTANCE HISTORY -->
+    <div class="card mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <?= $isArabic
+                    ? 'سجل موافقات العميل'
+                    : 'Customer Acceptance History' ?>
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <?php if (empty($acceptanceHistory)): ?>
+
+                <div class="alert alert-info mb-0">
+                    <?= $isArabic
+                        ? 'لم يتم تسجيل أي موافقات حتى الآن.'
+                        : 'No acceptance records have been recorded yet.' ?>
+                </div>
+
+            <?php else: ?>
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th><?= $isArabic ? 'التاريخ' : 'Date' ?></th>
+                                <th><?= $isArabic ? 'الدورة' : 'Course' ?></th>
+                                <th><?= $isArabic ? 'القرار' : 'Decision' ?></th>
+                                <th><?= $isArabic ? 'الطريقة' : 'Method' ?></th>
+                                <th><?= $isArabic ? 'الشخص المسؤول' : 'Accepted By' ?></th>
+                                <th><?= $isArabic ? 'مرجع العميل' : 'Customer Reference' ?></th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <?php foreach ($acceptanceHistory as $history): ?>
+
+                            <?php
+                            $historyCourseTitle = $isArabic
+                                ? (
+                                    $history['course_title_ar']
+                                    ?? $history['course_title']
+                                    ?? ''
+                                )
+                                : (
+                                    $history['course_title']
+                                    ?? $history['course_title_ar']
+                                    ?? ''
+                                );
+
+                            $decisionClass = match ($history['decision']) {
+                                'ACCEPTED' => 'success',
+                                'REJECTED' => 'danger',
+                                'POSTPONED' => 'warning',
+                                default => 'secondary'
+                            };
+                            ?>
+
+                            <tr>
+                                <td>
+                                    <?= $e($history['acceptance_date']) ?>
+                                </td>
+
+                                <td>
+                                    <?= $e($historyCourseTitle) ?>
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-<?= $decisionClass ?>">
+                                        <?= $e($history['decision']) ?>
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <?= $e($history['acceptance_method']) ?>
+                                </td>
+
+                                <td>
+                                    <?= $e($history['accepted_by_name'] ?: '—') ?>
+                                </td>
+
+                                <td>
+                                    <?= $e($history['customer_reference'] ?: '—') ?>
+                                </td>
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+    </div>
+
+    <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const channel = document.getElementById('acceptanceChannel');
+    const method = document.getElementById('acceptanceMethod');
+
+    if (!channel || !method) {
+        return;
+    }
+
+    function synchronizeMethod() {
+        if (channel.value === 'PORTAL') {
+            method.value = 'PORTAL';
+            method.disabled = true;
+        } else {
+            method.disabled = false;
+
+            if (method.value === 'PORTAL') {
+                method.value = 'EMAIL';
+            }
+        }
+    }
+
+    channel.addEventListener('change', synchronizeMethod);
+
+    synchronizeMethod();
+});
+</script>
 
 </div>

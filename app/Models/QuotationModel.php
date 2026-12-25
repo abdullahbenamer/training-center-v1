@@ -430,121 +430,150 @@ class QuotationModel extends Model
         }
     }
 
-    /**
-     * Update a quotation and replace its course items.
-     *
-     * Existing quotation course item IDs are recreated.
-     * This method should only be used while editing a quotation
-     * whose items have not yet been used to create training events.
-     */
-    public function update(
-        int $quotationId,
-        array $data,
-        array $courses
-    ): bool {
-        if ($quotationId <= 0) {
-            throw new InvalidArgumentException(
-                'Invalid quotation ID.'
-            );
-        }
 
-        if (empty($courses)) {
-            throw new InvalidArgumentException(
-                'A quotation must contain at least one course.'
-            );
-        }
-
-        $this->validateQuotationData($data);
-        $this->validateCourseItems($courses);
-
-        $this->db->beginTransaction();
-
-        try {
-            $existing = $this->fetchOne("
-                SELECT quotation_id
-                FROM quotations
-                WHERE quotation_id = :quotation_id
-                FOR UPDATE
-            ", [
-                'quotation_id' => $quotationId
-            ]);
-
-            if (!$existing) {
-                throw new RuntimeException(
-                    'Quotation not found.'
-                );
-            }
-
-            $sql = "
-                UPDATE quotations
-                SET
-                    order_id = :order_id,
-                    customer_id = :customer_id,
-                    contact_id = :contact_id,
-                    quotation_date = :quotation_date,
-                    quotation_status_id = :quotation_status_id,
-                    valid_until = :valid_until,
-                    notes = :notes
-                WHERE quotation_id = :quotation_id
-            ";
-
-            $stmt = $this->db->prepare($sql);
-
-            $stmt->execute([
-                'order_id' => $this->nullableInt($data['order_id'] ?? null),
-                'customer_id' => (int) $data['customer_id'],
-                'contact_id' => $this->nullableInt($data['contact_id'] ?? null),
-                'quotation_date' => $data['quotation_date'],
-                'quotation_status_id' => (int) $data['quotation_status_id'],
-                'valid_until' => $this->nullableValue($data['valid_until'] ?? null),
-                'notes' => $this->nullableValue($data['notes'] ?? null),
-                'quotation_id' => $quotationId
-            ]);
-
-            /*
-             * Do not silently remove quotation items that are
-             * already referenced by training events.
-             */
-            $usedItems = $this->fetchOne("
-                SELECT COUNT(*) AS total
-                FROM quotation_courses qc
-                INNER JOIN training_events te
-                    ON te.quotation_course_id = qc.quotation_course_id
-                WHERE qc.quotation_id = :quotation_id
-            ", [
-                'quotation_id' => $quotationId
-            ]);
-
-            if ((int) ($usedItems['total'] ?? 0) > 0) {
-                throw new RuntimeException(
-                    'This quotation already has training events. ' .
-                    'Its course items cannot be replaced.'
-                );
-            }
-
-            $delete = $this->db->prepare("
-                DELETE FROM quotation_courses
-                WHERE quotation_id = :quotation_id
-            ");
-
-            $delete->execute([
-                'quotation_id' => $quotationId
-            ]);
-
-            $this->insertCourseItems($quotationId, $courses);
-
-            $this->db->commit();
-
-            return true;
-
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
-        }
+/**
+ * Update a quotation and replace its course items.
+ *
+ * Existing quotation course item IDs are recreated only
+ * when they have no acceptance history or training events.
+ */
+public function update(
+    int $quotationId,
+    array $data,
+    array $courses
+): bool {
+    if ($quotationId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid quotation ID.'
+        );
     }
+
+    if (empty($courses)) {
+        throw new InvalidArgumentException(
+            'A quotation must contain at least one course.'
+        );
+    }
+
+    $this->validateQuotationData($data);
+    $this->validateCourseItems($courses);
+
+    $this->db->beginTransaction();
+
+    try {
+        // Lock the quotation while updating it.
+        $existing = $this->fetchOne("
+            SELECT quotation_id
+            FROM quotations
+            WHERE quotation_id = :quotation_id
+            FOR UPDATE
+        ", [
+            'quotation_id' => $quotationId
+        ]);
+
+        if (!$existing) {
+            throw new RuntimeException(
+                'Quotation not found.'
+            );
+        }
+
+        // Prevent replacing course items that have
+        // already been used in an acceptance record.
+        $acceptedItems = $this->fetchOne("
+            SELECT COUNT(*) AS total
+            FROM quotation_courses qc
+            INNER JOIN quotation_acceptance_items qai
+                ON qai.quotation_course_id = qc.quotation_course_id
+            WHERE qc.quotation_id = :quotation_id
+        ", [
+            'quotation_id' => $quotationId
+        ]);
+
+        if ((int) ($acceptedItems['total'] ?? 0) > 0) {
+            throw new RuntimeException(
+                'This quotation has acceptance history. ' .
+                'Its course items cannot be replaced.'
+            );
+        }
+
+        // Prevent replacing course items already linked
+        // to training events.
+        $usedItems = $this->fetchOne("
+            SELECT COUNT(*) AS total
+            FROM quotation_courses qc
+            INNER JOIN training_events te
+                ON te.quotation_course_id = qc.quotation_course_id
+            WHERE qc.quotation_id = :quotation_id
+        ", [
+            'quotation_id' => $quotationId
+        ]);
+
+        if ((int) ($usedItems['total'] ?? 0) > 0) {
+            throw new RuntimeException(
+                'This quotation already has training events. ' .
+                'Its course items cannot be replaced.'
+            );
+        }
+
+        // Update quotation header.
+        $sql = "
+            UPDATE quotations
+            SET
+                order_id = :order_id,
+                customer_id = :customer_id,
+                contact_id = :contact_id,
+                quotation_date = :quotation_date,
+                quotation_status_id = :quotation_status_id,
+                valid_until = :valid_until,
+                notes = :notes
+            WHERE quotation_id = :quotation_id
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            'order_id' => $this->nullableInt(
+                $data['order_id'] ?? null
+            ),
+            'customer_id' => (int) $data['customer_id'],
+            'contact_id' => $this->nullableInt(
+                $data['contact_id'] ?? null
+            ),
+            'quotation_date' => $data['quotation_date'],
+            'quotation_status_id' => (int) $data['quotation_status_id'],
+            'valid_until' => $this->nullableValue(
+                $data['valid_until'] ?? null
+            ),
+            'notes' => $this->nullableValue(
+                $data['notes'] ?? null
+            ),
+            'quotation_id' => $quotationId
+        ]);
+
+        // Replace quotation course items.
+        $delete = $this->db->prepare("
+            DELETE FROM quotation_courses
+            WHERE quotation_id = :quotation_id
+        ");
+
+        $delete->execute([
+            'quotation_id' => $quotationId
+        ]);
+
+        $this->insertCourseItems($quotationId, $courses);
+
+        $this->db->commit();
+
+        return true;
+
+    } catch (Throwable $e) {
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
+    }
+}
+
 
     /**
      * Insert course items for a quotation.
@@ -855,4 +884,473 @@ class QuotationModel extends Model
 
         return trim((string) $value);
     }
+
+
+/**
+ * Record a customer acceptance response.
+ *
+ * Each response can contain decisions for multiple
+ * quotation course items.
+ *
+ * Decisions: ACCEPTED, REJECTED, POSTPONED.
+ */
+public function recordAcceptance(
+    int $quotationId,
+    array $header,
+    array $items,
+    ?int $recordedBy = null
+): int {
+    if ($quotationId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid quotation ID.'
+        );
+    }
+
+    if (empty($items)) {
+        throw new InvalidArgumentException(
+            'At least one course decision is required.'
+        );
+    }
+
+    $acceptanceDate = trim(
+        (string) ($header['acceptance_date'] ?? '')
+    );
+
+    $date = \DateTime::createFromFormat(
+        '!Y-m-d',
+        $acceptanceDate
+    );
+
+    if (
+        !$date ||
+        $date->format('Y-m-d') !== $acceptanceDate
+    ) {
+        throw new InvalidArgumentException(
+            'Invalid acceptance date.'
+        );
+    }
+
+    $allowedChannels = ['MANUAL', 'PORTAL'];
+
+    $allowedMethods = [
+        'EMAIL',
+        'SIGNED_DOCUMENT',
+        'PURCHASE_ORDER',
+        'PORTAL',
+        'OTHER'
+    ];
+
+    $channel = strtoupper(trim(
+        (string) ($header['acceptance_channel'] ?? 'MANUAL')
+    ));
+
+    $method = strtoupper(trim(
+        (string) ($header['acceptance_method'] ?? 'EMAIL')
+    ));
+
+    if (!in_array($channel, $allowedChannels, true)) {
+        throw new InvalidArgumentException(
+            'Invalid acceptance channel.'
+        );
+    }
+
+    if (!in_array($method, $allowedMethods, true)) {
+        throw new InvalidArgumentException(
+            'Invalid acceptance method.'
+        );
+    }
+
+    if ($channel === 'PORTAL' && $method !== 'PORTAL') {
+        throw new InvalidArgumentException(
+            'Portal acceptance must use the PORTAL method.'
+        );
+    }
+
+    $allowedDecisions = [
+        'ACCEPTED',
+        'REJECTED',
+        'POSTPONED'
+    ];
+
+    $normalizedItems = [];
+    $seenCourseIds = [];
+
+    foreach ($items as $index => $item) {
+        $courseItemId = (int) (
+            $item['quotation_course_id'] ?? 0
+        );
+
+        $decision = strtoupper(trim(
+            (string) ($item['decision'] ?? '')
+        ));
+
+        if ($courseItemId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid quotation course item at row ' .
+                ($index + 1) . '.'
+            );
+        }
+
+        if (!in_array($decision, $allowedDecisions, true)) {
+            throw new InvalidArgumentException(
+                'Invalid decision at row ' .
+                ($index + 1) . '.'
+            );
+        }
+
+        if (isset($seenCourseIds[$courseItemId])) {
+            throw new InvalidArgumentException(
+                'A course item cannot appear more than once ' .
+                'in the same acceptance.'
+            );
+        }
+
+        $seenCourseIds[$courseItemId] = true;
+
+        $normalizedItems[] = [
+            'quotation_course_id' => $courseItemId,
+            'decision' => $decision,
+            'decision_notes' => $this->nullableValue(
+                $item['decision_notes'] ?? null
+            )
+        ];
+    }
+
+    $this->db->beginTransaction();
+
+    try {
+        // Lock quotation to prevent concurrent acceptance
+        // submissions from changing its decisions simultaneously.
+        $quotation = $this->fetchOne("
+            SELECT
+                q.quotation_id,
+                qs.status_code
+            FROM quotations q
+            INNER JOIN quotation_statuses qs
+                ON qs.quotation_status_id = q.quotation_status_id
+            WHERE q.quotation_id = :quotation_id
+            FOR UPDATE
+        ", [
+            'quotation_id' => $quotationId
+        ]);
+
+        if (!$quotation) {
+            throw new RuntimeException(
+                'Quotation not found.'
+            );
+        }
+
+        $statusCode = strtoupper(
+            (string) $quotation['status_code']
+        );
+
+        if (in_array(
+            $statusCode,
+            ['DRAFT', 'EXPIRED', 'CANCELLED', 'REJECTED'],
+            true
+        )) {
+            throw new RuntimeException(
+                'This quotation cannot receive acceptance decisions ' .
+                'while its current status is ' . $statusCode . '.'
+            );
+        }
+
+        // Verify that every submitted course item belongs
+        // to this quotation.
+        $courseItemIds = array_column(
+            $normalizedItems,
+            'quotation_course_id'
+        );
+
+        $placeholders = implode(
+            ',',
+            array_fill(0, count($courseItemIds), '?')
+        );
+
+        $stmt = $this->db->prepare("
+            SELECT quotation_course_id
+            FROM quotation_courses
+            WHERE quotation_id = ?
+              AND quotation_course_id IN ($placeholders)
+            FOR UPDATE
+        ");
+
+        $stmt->execute(array_merge(
+            [$quotationId],
+            $courseItemIds
+        ));
+
+        $validIds = array_map(
+            'intval',
+            array_column($stmt->fetchAll(PDO::FETCH_ASSOC), 'quotation_course_id')
+        );
+
+        if (count($validIds) !== count($courseItemIds)) {
+            throw new InvalidArgumentException(
+                'One or more course items do not belong to this quotation.'
+            );
+        }
+
+        // Do not allow an already accepted course item
+        // to be changed to another decision.
+        foreach ($normalizedItems as $item) {
+            $latest = $this->fetchOne("
+                SELECT qai.decision
+                FROM quotation_acceptance_items qai
+                INNER JOIN quotation_acceptances qa
+                    ON qa.acceptance_id = qai.acceptance_id
+                WHERE qai.quotation_course_id = :course_item_id
+                ORDER BY
+                    qa.acceptance_date DESC,
+                    qa.acceptance_id DESC,
+                    qai.acceptance_item_id DESC
+                LIMIT 1
+            ", [
+                'course_item_id' => $item['quotation_course_id']
+            ]);
+
+            if (
+                $latest &&
+                $latest['decision'] === 'ACCEPTED'
+            ) {
+                throw new RuntimeException(
+                    'An accepted course item cannot be changed. ' .
+                    'Course item ID: ' .
+                    $item['quotation_course_id']
+                );
+            }
+        }
+
+        // Insert acceptance header.
+        $stmt = $this->db->prepare("
+            INSERT INTO quotation_acceptances (
+                quotation_id,
+                acceptance_date,
+                acceptance_channel,
+                acceptance_method,
+                customer_reference,
+                accepted_by_name,
+                accepted_by_email,
+                document_path,
+                notes,
+                recorded_by
+            ) VALUES (
+                :quotation_id,
+                :acceptance_date,
+                :acceptance_channel,
+                :acceptance_method,
+                :customer_reference,
+                :accepted_by_name,
+                :accepted_by_email,
+                :document_path,
+                :notes,
+                :recorded_by
+            )
+        ");
+
+        $stmt->execute([
+            'quotation_id' => $quotationId,
+            'acceptance_date' => $acceptanceDate,
+            'acceptance_channel' => $channel,
+            'acceptance_method' => $method,
+            'customer_reference' => $this->nullableValue(
+                $header['customer_reference'] ?? null
+            ),
+            'accepted_by_name' => $this->nullableValue(
+                $header['accepted_by_name'] ?? null
+            ),
+            'accepted_by_email' => $this->nullableValue(
+                $header['accepted_by_email'] ?? null
+            ),
+            'document_path' => $this->nullableValue(
+                $header['document_path'] ?? null
+            ),
+            'notes' => $this->nullableValue(
+                $header['notes'] ?? null
+            ),
+            'recorded_by' => $recordedBy
+        ]);
+
+        $acceptanceId = (int) $this->db->lastInsertId();
+
+        // Insert individual course decisions.
+        $stmt = $this->db->prepare("
+            INSERT INTO quotation_acceptance_items (
+                acceptance_id,
+                quotation_course_id,
+                decision,
+                decision_notes
+            ) VALUES (
+                :acceptance_id,
+                :quotation_course_id,
+                :decision,
+                :decision_notes
+            )
+        ");
+
+        foreach ($normalizedItems as $item) {
+            $stmt->execute([
+                'acceptance_id' => $acceptanceId,
+                'quotation_course_id' => $item['quotation_course_id'],
+                'decision' => $item['decision'],
+                'decision_notes' => $item['decision_notes']
+            ]);
+        }
+
+        // Recalculate the overall quotation status.
+        $this->refreshAcceptanceQuotationStatus($quotationId);
+
+        $this->db->commit();
+
+        return $acceptanceId;
+
+    } catch (Throwable $e) {
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
+    }
 }
+
+/**
+ * Return the full acceptance history for a quotation.
+ */
+public function acceptanceHistory(int $quotationId): array
+{
+    return $this->fetchAll("
+        SELECT
+            qa.*,
+            qai.acceptance_item_id,
+            qai.quotation_course_id,
+            qai.decision,
+            qai.decision_notes,
+            qc.course_id,
+            tc.course_title,
+            tc.course_title_ar
+        FROM quotation_acceptances qa
+        INNER JOIN quotation_acceptance_items qai
+            ON qai.acceptance_id = qa.acceptance_id
+        INNER JOIN quotation_courses qc
+            ON qc.quotation_course_id = qai.quotation_course_id
+        INNER JOIN training_courses tc
+            ON tc.course_id = qc.course_id
+        WHERE qa.quotation_id = :quotation_id
+        ORDER BY
+            qa.acceptance_date DESC,
+            qa.acceptance_id DESC,
+            qai.acceptance_item_id DESC
+    ", [
+        'quotation_id' => $quotationId
+    ]);
+}
+
+/**
+ * Return the latest acceptance decision for each
+ * quotation course item.
+ */
+public function courseAcceptanceStatus(int $quotationId): array
+{
+    return $this->fetchAll("
+        SELECT
+            qc.quotation_course_id,
+            qc.course_id,
+            tc.course_title,
+            tc.course_title_ar,
+            latest.decision,
+            latest.acceptance_date,
+            latest.acceptance_id
+        FROM quotation_courses qc
+        INNER JOIN training_courses tc
+            ON tc.course_id = qc.course_id
+        LEFT JOIN (
+            SELECT
+                qai.quotation_course_id,
+                qai.decision,
+                qa.acceptance_date,
+                qa.acceptance_id
+            FROM quotation_acceptance_items qai
+            INNER JOIN quotation_acceptances qa
+                ON qa.acceptance_id = qai.acceptance_id
+            INNER JOIN (
+                SELECT
+                    qai2.quotation_course_id,
+                    MAX(qa2.acceptance_id) AS latest_acceptance_id
+                FROM quotation_acceptance_items qai2
+                INNER JOIN quotation_acceptances qa2
+                    ON qa2.acceptance_id = qai2.acceptance_id
+                GROUP BY qai2.quotation_course_id
+            ) latest_ids
+                ON latest_ids.quotation_course_id =
+                   qai.quotation_course_id
+               AND latest_ids.latest_acceptance_id =
+                   qa.acceptance_id
+        ) latest
+            ON latest.quotation_course_id =
+               qc.quotation_course_id
+        WHERE qc.quotation_id = :quotation_id
+        ORDER BY qc.quotation_course_id ASC
+    ", [
+        'quotation_id' => $quotationId
+    ]);
+}
+
+/**
+ * Recalculate the overall quotation status based on
+ * the latest decision for every course item.
+ */
+private function refreshAcceptanceQuotationStatus(
+    int $quotationId
+): void {
+    $rows = $this->courseAcceptanceStatus($quotationId);
+
+    if (empty($rows)) {
+        return;
+    }
+
+    $total = count($rows);
+    $accepted = 0;
+    $rejected = 0;
+
+    foreach ($rows as $row) {
+        if ($row['decision'] === 'ACCEPTED') {
+            $accepted++;
+        } elseif ($row['decision'] === 'REJECTED') {
+            $rejected++;
+        }
+    }
+
+    $newStatusCode = null;
+
+    if ($accepted === $total) {
+        $newStatusCode = 'ACCEPTED';
+    } elseif ($rejected === $total) {
+        $newStatusCode = 'REJECTED';
+    } elseif ($accepted > 0) {
+        $newStatusCode = 'PARTIALLY_ACCEPTED';
+    }
+
+    // Keep the current status if no final decision
+    // or partial acceptance has been recorded.
+    if ($newStatusCode === null) {
+        return;
+    }
+
+    $this->db->prepare("
+        UPDATE quotations
+        SET quotation_status_id = (
+            SELECT quotation_status_id
+            FROM quotation_statuses
+            WHERE status_code = :status_code
+              AND is_active = 1
+            LIMIT 1
+        )
+        WHERE quotation_id = :quotation_id
+    ")->execute([
+        'status_code' => $newStatusCode,
+        'quotation_id' => $quotationId
+    ]);
+}
+
+
+    }

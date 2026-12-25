@@ -166,12 +166,146 @@ final class QuotationController extends Controller
             $this->abort(404, 'Quotation not found.');
         }
 
-        $this->view('quotations/show', [
-            'quotation' => $quotation,
-            'flash' => Auth::pullFlash(),
-            'currentUser' => Auth::user()
-        ]);
+      $this->view('quotations/show', [
+    'quotation' => $quotation,
+
+    // Acceptance information
+    'acceptanceHistory' => $model->acceptanceHistory($quotationId),
+    'courseAcceptanceStatus' => $model->courseAcceptanceStatus($quotationId),
+
+    'flash' => Auth::pullFlash(),
+    'currentUser' => Auth::user()
+]);
+
     }
+
+
+/**
+ * Record customer acceptance decisions for a quotation.
+ */
+public function recordAcceptance(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $quotationId = (int) $id;
+
+    if ($quotationId <= 0) {
+        $this->abort(404, 'Quotation not found.');
+    }
+
+    $model = new QuotationModel();
+
+    // Confirm that the quotation exists.
+    $quotation = $model->find($quotationId);
+
+    if (!$quotation) {
+        $this->abort(404, 'Quotation not found.');
+    }
+
+    // Read acceptance header information.
+    $header = [
+        'acceptance_date' => trim(
+            (string) ($_POST['acceptance_date'] ?? '')
+        ),
+
+        'acceptance_channel' => strtoupper(trim(
+            (string) ($_POST['acceptance_channel'] ?? 'MANUAL')
+        )),
+
+        'acceptance_method' => strtoupper(trim(
+            (string) ($_POST['acceptance_method'] ?? 'EMAIL')
+        )),
+
+        'customer_reference' => trim(
+            (string) ($_POST['customer_reference'] ?? '')
+        ),
+
+        'accepted_by_name' => trim(
+            (string) ($_POST['accepted_by_name'] ?? '')
+        ),
+
+        'accepted_by_email' => trim(
+            (string) ($_POST['accepted_by_email'] ?? '')
+        ),
+
+        'document_path' => null,
+
+        'notes' => trim(
+            (string) ($_POST['notes'] ?? '')
+        )
+    ];
+
+    // Read individual course decisions.
+   $submittedItems = $_POST['items'] ?? [];
+
+if (!is_array($submittedItems)) {
+    $submittedItems = [];
+}
+
+$items = [];
+
+foreach ($submittedItems as $item) {
+    if (!is_array($item)) {
+        continue;
+    }
+
+    $decision = strtoupper(trim(
+        (string) ($item['decision'] ?? '')
+    ));
+
+    // Ignore course rows without a selected decision.
+    if ($decision === '') {
+        continue;
+    }
+
+    $items[] = $item;
+}
+
+    if (!is_array($items)) {
+        Auth::flash(
+            'error',
+            'Invalid course acceptance information.'
+        );
+
+        $this->redirect('/quotations/' . $quotationId);
+    }
+
+    try {
+        $acceptanceId = $model->recordAcceptance(
+            $quotationId,
+            $header,
+            $items,
+            Auth::id()
+        );
+
+        Auth::flash(
+            'success',
+            'Customer acceptance recorded successfully. ' .
+            'Reference: #' . $acceptanceId
+        );
+
+        $this->redirect('/quotations/' . $quotationId);
+
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
+            Auth::flash(
+                'error',
+                'The acceptance could not be recorded because ' .
+                'one of the submitted records is invalid.'
+            );
+
+            $this->redirect('/quotations/' . $quotationId);
+        }
+
+        throw $e;
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+        Auth::flash('error', $e->getMessage());
+
+        $this->redirect('/quotations/' . $quotationId);
+    }
+}
 
     /**
      * Display the quotation editing form.
