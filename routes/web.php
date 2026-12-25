@@ -64,6 +64,15 @@ $router->get('/training-events/:id', 'TrainingEventController@show');
 $router->get('/training-events/:id/edit', 'TrainingEventController@edit');
 $router->post('/training-events/:id/update', 'TrainingEventController@update');
 
+
+// Training Groups
+$router->get('/training-groups', 'TrainingGroupController@index');
+$router->get('/training-groups/create', 'TrainingGroupController@create');
+$router->post('/training-groups', 'TrainingGroupController@store');
+$router->get('/training-groups/:id', 'TrainingGroupController@show');
+$router->get('/training-groups/:id/edit', 'TrainingGroupController@edit');
+$router->post('/training-groups/:id/update', 'TrainingGroupController@update');
+
 /*
  * RBAC verification route:
  * Only users whose roles.role_code is ADMIN can access this route.

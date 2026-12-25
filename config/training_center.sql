@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 25, 2026 at 11:03 AM
+-- Generation Time: Dec 25, 2026 at 08:44 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -97,6 +97,14 @@ CREATE TABLE `currencies` (
   `is_base_currency` tinyint(1) NOT NULL DEFAULT 0,
   `is_active` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `currencies`
+--
+
+INSERT INTO `currencies` (`currency_id`, `currency_code`, `currency_name`, `currency_name_ar`, `currency_symbol`, `decimal_places`, `is_base_currency`, `is_active`) VALUES
+(1, 'USD', 'US Dollar', 'دولار امريكي', '$', 2, 0, 1),
+(2, 'LYD', 'Libyan Dinar', 'دينار ليبي', 'LD', 2, 0, 1);
 
 -- --------------------------------------------------------
 
@@ -635,6 +643,8 @@ CREATE TABLE `participant_enrollments` (
   `position` varchar(255) DEFAULT NULL,
   `department` varchar(255) DEFAULT NULL,
   `enrollment_date` date DEFAULT NULL,
+  `agreed_fee` decimal(12,2) DEFAULT NULL,
+  `currency_code` varchar(10) DEFAULT NULL,
   `status` varchar(50) NOT NULL DEFAULT 'ENROLLED',
   `notes` text DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
@@ -684,7 +694,59 @@ CREATE TABLE `quotations` (
 INSERT INTO `quotations` (`quotation_id`, `quotation_number`, `order_id`, `customer_id`, `contact_id`, `quotation_date`, `quotation_status_id`, `valid_until`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
 (1, 'QUO-26-0001', NULL, 2, 4, '2026-12-25', 1, '2027-03-25', 'بعض الملاحظات عن العرض والزبون', 1, '2026-12-25 10:52:35', NULL),
 (2, 'QUO-26-0002', NULL, 6, 13, '2026-12-25', 1, '2027-03-25', 'بعض الملاحظات توضع هنا', 1, '2026-12-25 10:53:56', NULL),
-(3, 'QUO-26-0003', NULL, 1, 1, '2026-12-25', 1, '2027-06-25', NULL, 1, '2026-12-25 10:58:47', NULL);
+(3, 'QUO-26-0003', NULL, 1, 1, '2026-12-25', 4, '2027-06-25', NULL, 1, '2026-12-25 10:58:47', '2026-12-25 18:45:03');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `quotation_acceptances`
+--
+
+CREATE TABLE `quotation_acceptances` (
+  `acceptance_id` int(11) NOT NULL,
+  `quotation_id` int(11) NOT NULL,
+  `acceptance_date` date NOT NULL,
+  `acceptance_channel` enum('MANUAL','PORTAL') NOT NULL DEFAULT 'MANUAL',
+  `acceptance_method` enum('EMAIL','SIGNED_DOCUMENT','PURCHASE_ORDER','PORTAL','OTHER') NOT NULL DEFAULT 'EMAIL',
+  `customer_reference` varchar(100) DEFAULT NULL,
+  `accepted_by_name` varchar(255) DEFAULT NULL,
+  `accepted_by_email` varchar(255) DEFAULT NULL,
+  `document_path` varchar(255) DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `recorded_by` int(11) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `quotation_acceptances`
+--
+
+INSERT INTO `quotation_acceptances` (`acceptance_id`, `quotation_id`, `acceptance_date`, `acceptance_channel`, `acceptance_method`, `customer_reference`, `accepted_by_name`, `accepted_by_email`, `document_path`, `notes`, `recorded_by`, `created_at`) VALUES
+(1, 3, '2026-12-25', 'MANUAL', 'EMAIL', 'email received', 'abdullah', 'ben@mail.com', NULL, 'only Project Management Fundamentals accepted', 1, '2026-12-25 18:24:21'),
+(2, 3, '2026-12-25', 'MANUAL', 'EMAIL', 'email only', 'Ali Shami', 'ali@mail.com', NULL, NULL, 1, '2026-12-25 18:45:03');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `quotation_acceptance_items`
+--
+
+CREATE TABLE `quotation_acceptance_items` (
+  `acceptance_item_id` int(11) NOT NULL,
+  `acceptance_id` int(11) NOT NULL,
+  `quotation_course_id` int(11) NOT NULL,
+  `decision` enum('ACCEPTED','REJECTED','POSTPONED') NOT NULL,
+  `decision_notes` text DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `quotation_acceptance_items`
+--
+
+INSERT INTO `quotation_acceptance_items` (`acceptance_item_id`, `acceptance_id`, `quotation_course_id`, `decision`, `decision_notes`, `created_at`) VALUES
+(1, 1, 7, 'ACCEPTED', NULL, '2026-12-25 18:24:21'),
+(2, 2, 6, 'ACCEPTED', NULL, '2026-12-25 18:45:03');
 
 -- --------------------------------------------------------
 
@@ -716,9 +778,9 @@ CREATE TABLE `quotation_courses` (
 
 INSERT INTO `quotation_courses` (`quotation_course_id`, `quotation_id`, `course_id`, `duration`, `duration_unit`, `number_of_trainees`, `venue_id`, `course_introduction`, `course_introduction_ar`, `objectives`, `objectives_ar`, `target_audience`, `target_audience_ar`, `course_outlines`, `course_outlines_ar`) VALUES
 (2, 2, 5, 3, 'DAYS', 7, 3, 'Develop powerful verbal, non-verbal, and written communication skills to improve workplace collaboration, presentations, and professional relationships.', 'طور مهارات التواصل اللفظي وغير اللفظي والكتابي القوية لتحسين التعاون في مكان العمل والعروض التقديمية والعلاقات المهنية.', '1. Master active listening techniques\r\n2. Improve verbal and non-verbal communication\r\n3. Deliver clear and persuasive presentations\r\n4. Write professional emails and reports\r\n5. Handle difficult conversations constructively', '1. إتقان تقنيات الاستماع النشط\r\n2. تحسين التواصل اللفظي وغير اللفظي\r\n3. تقديم عروض تقديمية واضحة ومقنعة\r\n4. كتابة رسائل بريد إلكتروني وتقارير مهنية\r\n5. التعامل مع المحادثات الصعبة بشكل بناء', 'Employees at all levels who want to enhance their interpersonal and professional communication skills.', 'الموظفون على جميع المستويات الذين يرغبون في تعزيز مهارات التواصل الشخصية والمهنية.', 'Module 1: Principles of Effective Communication\r\nModule 2: Active Listening\r\nModule 3: Verbal & Non-verbal Skills\r\nModule 4: Presentation Skills\r\nModule 5: Business Writing\r\nModule 6: Difficult Conversations', 'الوحدة 1: مبادئ التواصل الفعال\r\nالوحدة 2: الاستماع النشط\r\nالوحدة 3: المهارات اللفظية وغير اللفظية\r\nالوحدة 4: مهارات العرض التقديمي\r\nالوحدة 5: الكتابة التجارية\r\nالوحدة 6: المحادثات الصعبة'),
-(3, 3, 7, 1, 'DAYS', NULL, NULL, 'A practical course focused on delivering outstanding customer experiences, handling complaints professionally, and building long-term customer loyalty.', 'دورة عملية تركز على تقديم تجارب عملاء متميزة والتعامل مع الشكاوى بشكل احترافي وبناء ولاء العملاء على المدى الطويل.', '1. Understand customer expectations\r\n2. Apply effective service techniques\r\n3. Handle complaints and difficult customers\r\n4. Use positive language and empathy\r\n5. Measure and improve service quality', '1. فهم توقعات العملاء\r\n2. تطبيق تقنيات الخدمة الفعالة\r\n3. التعامل مع الشكاوى والعملاء الصعبين\r\n4. استخدام اللغة الإيجابية والتعاطف\r\n5. قياس وتحسين جودة الخدمة', 'Customer service representatives, front-line staff, call center agents, and anyone in a client-facing role.', 'مندوبو خدمة العملاء، وموظفو الخطوط الأمامية، ووكلاء مراكز الاتصال، وأي شخص في دور يواجه العملاء.', 'Module 1: The Customer Experience Mindset\r\nModule 2: Communication in Service\r\nModule 3: Handling Complaints\r\nModule 4: Empathy & Emotional Intelligence\r\nModule 5: Service Recovery\r\nModule 6: Measuring Customer Satisfaction', 'الوحدة 1: عقلية تجربة العميل\r\nالوحدة 2: التواصل في الخدمة\r\nالوحدة 3: التعامل مع الشكاوى\r\nالوحدة 4: التعاطف والذكاء العاطفي\r\nالوحدة 5: استعادة الخدمة\r\nالوحدة 6: قياس رضا العملاء'),
-(4, 3, 2, 5, 'DAYS', 5, 2, 'This course introduces the core principles of project management based on PMI standards. Participants will learn how to initiate, plan, execute, monitor, and close projects successfully.', 'تقدم هذه الدورة المبادئ الأساسية لإدارة المشاريع وفقًا لمعايير PMI. سيتعلم المشاركون كيفية بدء المشاريع وتخطيطها وتنفيذها ومراقبتها وإغلاقها بنجاح.', '1. Define project scope, goals, and deliverables\r\n2. Create realistic project schedules and budgets\r\n3. Identify and manage project risks\r\n4. Apply stakeholder communication techniques\r\n5. Use basic project management tools', '1. تحديد نطاق المشروع وأهدافه ومخرجاته\r\n2. إنشاء جداول زمنية وميزانيات واقعية للمشروع\r\n3. تحديد وإدارة مخاطر المشروع\r\n4. تطبيق تقنيات التواصل مع أصحاب المصلحة\r\n5. استخدام أدوات إدارة المشاريع الأساسية', 'Project coordinators, junior project managers, team members involved in projects, and professionals seeking PMP foundation knowledge.', 'منسقو المشاريع، ومديرو المشاريع المبتدئون، وأعضاء الفرق المشاركون في المشاريع، والمهنيون الراغبون في اكتساب المعرفة الأساسية لـ PMP.', 'Module 1: Introduction to Project Management\r\nModule 2: Project Initiation & Charter\r\nModule 3: Scope Management\r\nModule 4: Time & Cost Management\r\nModule 5: Risk Management\r\nModule 6: Closing the Project', 'الوحدة 1: مقدمة في إدارة المشاريع\r\nالوحدة 2: بدء المشروع وميثاقه\r\nالوحدة 3: إدارة النطاق\r\nالوحدة 4: إدارة الوقت والتكلفة\r\nالوحدة 5: إدارة المخاطر\r\nالوحدة 6: إغلاق المشروع'),
-(5, 1, 6, 3, 'DAYS', 6, 12, 'Learn how to use MS Excel for data cleaning, analysis, visualization, and reporting. Ideal for professionals who work with data on a daily basis.', 'تعلم كيفية استخدام MS Excel لتنظيف البيانات وتحليلها وتصورها وإعداد التقارير. مثالي للمهنيين الذين يعملون مع البيانات يوميًا.', '1. Clean and prepare raw data\r\n2. Use formulas and functions effectively\r\n3. Create pivot tables and charts\r\n4. Apply conditional formatting and filters\r\n5. Build basic dashboards and reports', '1. تنظيف وإعداد البيانات الخام\r\n2. استخدام الصيغ والدوال بفعالية\r\n3. إنشاء جداول محورية ورسوم بيانية\r\n4. تطبيق التنسيق الشرطي والفلاتر\r\n5. بناء لوحات معلومات وتقارير أساسية', 'Analysts, accountants, administrators, and any professional who regularly works with spreadsheets and data.', 'المحللون، والمحاسبون، والإداريون، وأي مهني يعمل بانتظام مع جداول البيانات والبيانات.', 'Module 1: Excel Essentials Review\r\nModule 2: Data Cleaning Techniques\r\nModule 3: Formulas & Functions\r\nModule 4: Pivot Tables & Charts\r\nModule 5: Conditional Formatting\r\nModule 6: Building Simple Dashboards', 'الوحدة 1: مراجعة أساسيات Excel\r\nالوحدة 2: تقنيات تنظيف البيانات\r\nالوحدة 3: الصيغ والدوال\r\nالوحدة 4: الجداول المحورية والرسوم البيانية\r\nالوحدة 5: التنسيق الشرطي\r\nالوحدة 6: بناء لوحات معلومات بسيطة');
+(5, 1, 6, 3, 'DAYS', 6, 12, 'Learn how to use MS Excel for data cleaning, analysis, visualization, and reporting. Ideal for professionals who work with data on a daily basis.', 'تعلم كيفية استخدام MS Excel لتنظيف البيانات وتحليلها وتصورها وإعداد التقارير. مثالي للمهنيين الذين يعملون مع البيانات يوميًا.', '1. Clean and prepare raw data\r\n2. Use formulas and functions effectively\r\n3. Create pivot tables and charts\r\n4. Apply conditional formatting and filters\r\n5. Build basic dashboards and reports', '1. تنظيف وإعداد البيانات الخام\r\n2. استخدام الصيغ والدوال بفعالية\r\n3. إنشاء جداول محورية ورسوم بيانية\r\n4. تطبيق التنسيق الشرطي والفلاتر\r\n5. بناء لوحات معلومات وتقارير أساسية', 'Analysts, accountants, administrators, and any professional who regularly works with spreadsheets and data.', 'المحللون، والمحاسبون، والإداريون، وأي مهني يعمل بانتظام مع جداول البيانات والبيانات.', 'Module 1: Excel Essentials Review\r\nModule 2: Data Cleaning Techniques\r\nModule 3: Formulas & Functions\r\nModule 4: Pivot Tables & Charts\r\nModule 5: Conditional Formatting\r\nModule 6: Building Simple Dashboards', 'الوحدة 1: مراجعة أساسيات Excel\r\nالوحدة 2: تقنيات تنظيف البيانات\r\nالوحدة 3: الصيغ والدوال\r\nالوحدة 4: الجداول المحورية والرسوم البيانية\r\nالوحدة 5: التنسيق الشرطي\r\nالوحدة 6: بناء لوحات معلومات بسيطة'),
+(6, 3, 7, 1, 'DAYS', NULL, NULL, 'A practical course focused on delivering outstanding customer experiences, handling complaints professionally, and building long-term customer loyalty.', 'دورة عملية تركز على تقديم تجارب عملاء متميزة والتعامل مع الشكاوى بشكل احترافي وبناء ولاء العملاء على المدى الطويل.', '1. Understand customer expectations\r\n2. Apply effective service techniques\r\n3. Handle complaints and difficult customers\r\n4. Use positive language and empathy\r\n5. Measure and improve service quality', '1. فهم توقعات العملاء\r\n2. تطبيق تقنيات الخدمة الفعالة\r\n3. التعامل مع الشكاوى والعملاء الصعبين\r\n4. استخدام اللغة الإيجابية والتعاطف\r\n5. قياس وتحسين جودة الخدمة', 'Customer service representatives, front-line staff, call center agents, and anyone in a client-facing role.', 'مندوبو خدمة العملاء، وموظفو الخطوط الأمامية، ووكلاء مراكز الاتصال، وأي شخص في دور يواجه العملاء.', 'Module 1: The Customer Experience Mindset\r\nModule 2: Communication in Service\r\nModule 3: Handling Complaints\r\nModule 4: Empathy & Emotional Intelligence\r\nModule 5: Service Recovery\r\nModule 6: Measuring Customer Satisfaction', 'الوحدة 1: عقلية تجربة العميل\r\nالوحدة 2: التواصل في الخدمة\r\nالوحدة 3: التعامل مع الشكاوى\r\nالوحدة 4: التعاطف والذكاء العاطفي\r\nالوحدة 5: استعادة الخدمة\r\nالوحدة 6: قياس رضا العملاء'),
+(7, 3, 2, 5, 'DAYS', 5, 2, 'This course introduces the core principles of project management based on PMI standards. Participants will learn how to initiate, plan, execute, monitor, and close projects successfully.', 'تقدم هذه الدورة المبادئ الأساسية لإدارة المشاريع وفقًا لمعايير PMI. سيتعلم المشاركون كيفية بدء المشاريع وتخطيطها وتنفيذها ومراقبتها وإغلاقها بنجاح.', '1. Define project scope, goals, and deliverables\r\n2. Create realistic project schedules and budgets\r\n3. Identify and manage project risks\r\n4. Apply stakeholder communication techniques\r\n5. Use basic project management tools', '1. تحديد نطاق المشروع وأهدافه ومخرجاته\r\n2. إنشاء جداول زمنية وميزانيات واقعية للمشروع\r\n3. تحديد وإدارة مخاطر المشروع\r\n4. تطبيق تقنيات التواصل مع أصحاب المصلحة\r\n5. استخدام أدوات إدارة المشاريع الأساسية', 'Project coordinators, junior project managers, team members involved in projects, and professionals seeking PMP foundation knowledge.', 'منسقو المشاريع، ومديرو المشاريع المبتدئون، وأعضاء الفرق المشاركون في المشاريع، والمهنيون الراغبون في اكتساب المعرفة الأساسية لـ PMP.', 'Module 1: Introduction to Project Management\r\nModule 2: Project Initiation & Charter\r\nModule 3: Scope Management\r\nModule 4: Time & Cost Management\r\nModule 5: Risk Management\r\nModule 6: Closing the Project', 'الوحدة 1: مقدمة في إدارة المشاريع\r\nالوحدة 2: بدء المشروع وميثاقه\r\nالوحدة 3: إدارة النطاق\r\nالوحدة 4: إدارة الوقت والتكلفة\r\nالوحدة 5: إدارة المخاطر\r\nالوحدة 6: إغلاق المشروع');
 
 -- --------------------------------------------------------
 
@@ -764,7 +826,8 @@ INSERT INTO `quotation_statuses` (`quotation_status_id`, `status_name`, `status_
 (4, 'ACCEPTED', 'مقبول', 'ACCEPTED', 4, 1),
 (5, 'REJECTED', 'مرفوض', 'REJECTED', 5, 1),
 (6, 'EXPIRED', 'منتهي الصلاحية', 'EXPIRED', 6, 1),
-(7, 'CANCELLED', 'ملغي', 'CANCELLED', 7, 1);
+(7, 'CANCELLED', 'ملغي', 'CANCELLED', 7, 1),
+(8, 'PARTIALLY ACCEPTED', 'مقبول جزئياً', 'PARTIALLY_ACCEPTED', 8, 1);
 
 -- --------------------------------------------------------
 
@@ -867,17 +930,28 @@ INSERT INTO `training_courses` (`course_id`, `course_title`, `course_title_ar`, 
 
 CREATE TABLE `training_events` (
   `event_id` int(11) NOT NULL,
-  `quotation_course_id` int(11) NOT NULL,
+  `course_id` int(11) NOT NULL,
+  `quotation_course_id` int(11) DEFAULT NULL,
   `event_number` varchar(50) NOT NULL,
   `start_date` date DEFAULT NULL,
   `end_date` date DEFAULT NULL,
   `venue_id` int(11) DEFAULT NULL,
+  `public_fee_per_participant` decimal(12,2) DEFAULT NULL,
+  `public_currency_code` varchar(10) DEFAULT NULL,
   `status` varchar(50) NOT NULL DEFAULT 'PLANNED',
   `notes` text DEFAULT NULL,
   `created_by` int(11) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `training_events`
+--
+
+INSERT INTO `training_events` (`event_id`, `course_id`, `quotation_course_id`, `event_number`, `start_date`, `end_date`, `venue_id`, `public_fee_per_participant`, `public_currency_code`, `status`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 2, 7, 'EVT-26-0001', '2027-01-03', '2027-01-07', 6, 1650.00, 'USD', 'CONFIRMED', 'يتم استقبال المشاركين في المطار حسب التذاكر', 1, '2026-12-25 19:45:58', NULL),
+(2, 3, NULL, 'EVT-26-0002', '2027-01-17', '2027-01-19', 2, 500.00, 'LYD', 'CONFIRMED', 'تتضمن غداء', 1, '2026-12-25 20:06:18', '2026-12-25 20:08:24');
 
 -- --------------------------------------------------------
 
@@ -893,12 +967,22 @@ CREATE TABLE `training_groups` (
   `group_name` varchar(255) DEFAULT NULL,
   `group_name_ar` varchar(255) DEFAULT NULL,
   `expected_participants` int(11) DEFAULT NULL,
+  `agreed_fee_per_participant` decimal(12,2) DEFAULT NULL,
+  `currency_code` varchar(10) DEFAULT NULL,
   `status` varchar(50) NOT NULL DEFAULT 'ACTIVE',
   `notes` text DEFAULT NULL,
   `created_by` int(11) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
+  `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  `public_group_event_id` int(11) GENERATED ALWAYS AS (case when `customer_id` is null then `event_id` else NULL end) STORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `training_groups`
+--
+
+INSERT INTO `training_groups` (`group_id`, `event_id`, `customer_id`, `group_number`, `group_name`, `group_name_ar`, `expected_participants`, `agreed_fee_per_participant`, `currency_code`, `status`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 'GRP-26-0001', 'Project Management Fundamentals for Test Customer', 'اساسيات إدارة المشروعات لعميل تجريبي', 5, 1650.00, 'USD', 'ACTIVE', NULL, 1, '2026-12-25 20:58:22', NULL);
 
 -- --------------------------------------------------------
 
@@ -928,7 +1012,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `role_id`, `username`, `email`, `password_hash`, `full_name`, `full_name_ar`, `mobile`, `avatar`, `preferred_language`, `is_active`, `last_login_at`, `created_at`, `updated_at`) VALUES
-(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'ar', 1, '2026-12-25 09:40:27', '2026-12-23 11:46:03', '2026-12-25 11:23:28'),
+(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'en', 1, '2026-12-25 09:40:27', '2026-12-23 11:46:03', '2026-12-25 20:00:20'),
 (2, 4, 'usr', NULL, '$2y$10$X3fk2bZe5Wf0FXhh9gefleEdKhUQIuTgsj3PEiIdBpCnL3xt2lgS2', 'Test User', 'مستخدم تجريبي', 'anymail@mail.com', 'public/assets/images/default-avatar.svg', 'ar', 0, '2026-12-23 21:08:02', '2026-12-23 15:40:12', '2026-12-24 09:26:05'),
 (3, 1, 'abdullah', 'benamer@gmail.com', '$2y$10$wEYj/390zUPfkbdxi/qQq.kB9peumjxafGHPeS1/HbeT/VBcfsBay', 'Abdullah Saleh', 'عبدالله صالح', '+905349216965', 'uploads/avatars/7931fcf2fbb3a9f2df3b0f8ded622983.png', 'en', 1, '2026-12-24 09:07:33', '2026-12-24 09:01:56', '2026-12-24 09:27:03'),
 (4, 3, 'account', 'sameer@mail.com', '$2y$10$5lrzW91Z21v6RLgmVk21S.U//VkSGrBoLbMjCpV.tQd1sR4NDiAHO', 'Sameer Rami', 'سمير رامي', '+21897652348', 'uploads/avatars/74d1db47f2c9a11c9f5cbeab73f290ef.jpg', 'ar', 1, '2026-12-24 09:07:04', '2026-12-24 09:06:47', '2026-12-24 09:07:04');
@@ -1213,6 +1297,21 @@ ALTER TABLE `quotations`
   ADD KEY `fk_quotation_status_id` (`quotation_status_id`);
 
 --
+-- Indexes for table `quotation_acceptances`
+--
+ALTER TABLE `quotation_acceptances`
+  ADD PRIMARY KEY (`acceptance_id`),
+  ADD KEY `idx_acceptances_quotation` (`quotation_id`);
+
+--
+-- Indexes for table `quotation_acceptance_items`
+--
+ALTER TABLE `quotation_acceptance_items`
+  ADD PRIMARY KEY (`acceptance_item_id`),
+  ADD UNIQUE KEY `uq_acceptance_course` (`acceptance_id`,`quotation_course_id`),
+  ADD KEY `idx_acceptance_items_course` (`quotation_course_id`);
+
+--
 -- Indexes for table `quotation_courses`
 --
 ALTER TABLE `quotation_courses`
@@ -1262,9 +1361,10 @@ ALTER TABLE `training_courses`
 ALTER TABLE `training_events`
   ADD PRIMARY KEY (`event_id`),
   ADD UNIQUE KEY `uq_training_event_number` (`event_number`),
-  ADD KEY `idx_events_quotation_course` (`quotation_course_id`),
   ADD KEY `idx_events_dates` (`start_date`,`end_date`),
-  ADD KEY `idx_training_events_venue` (`venue_id`);
+  ADD KEY `idx_training_events_venue` (`venue_id`),
+  ADD KEY `idx_events_course` (`course_id`),
+  ADD KEY `idx_events_quotation_course` (`quotation_course_id`);
 
 --
 -- Indexes for table `training_groups`
@@ -1273,6 +1373,7 @@ ALTER TABLE `training_groups`
   ADD PRIMARY KEY (`group_id`),
   ADD UNIQUE KEY `uq_group_number` (`group_number`),
   ADD UNIQUE KEY `uq_event_customer` (`event_id`,`customer_id`),
+  ADD UNIQUE KEY `uq_one_public_group_per_event` (`public_group_event_id`),
   ADD KEY `idx_groups_event` (`event_id`),
   ADD KEY `idx_groups_customer` (`customer_id`);
 
@@ -1312,7 +1413,7 @@ ALTER TABLE `certificates`
 -- AUTO_INCREMENT for table `currencies`
 --
 ALTER TABLE `currencies`
-  MODIFY `currency_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `currency_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `customers`
@@ -1453,10 +1554,22 @@ ALTER TABLE `quotations`
   MODIFY `quotation_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
+-- AUTO_INCREMENT for table `quotation_acceptances`
+--
+ALTER TABLE `quotation_acceptances`
+  MODIFY `acceptance_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `quotation_acceptance_items`
+--
+ALTER TABLE `quotation_acceptance_items`
+  MODIFY `acceptance_item_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
 -- AUTO_INCREMENT for table `quotation_courses`
 --
 ALTER TABLE `quotation_courses`
-  MODIFY `quotation_course_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `quotation_course_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `quotation_documents`
@@ -1468,7 +1581,7 @@ ALTER TABLE `quotation_documents`
 -- AUTO_INCREMENT for table `quotation_statuses`
 --
 ALTER TABLE `quotation_statuses`
-  MODIFY `quotation_status_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `quotation_status_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `roles`
@@ -1492,13 +1605,13 @@ ALTER TABLE `training_courses`
 -- AUTO_INCREMENT for table `training_events`
 --
 ALTER TABLE `training_events`
-  MODIFY `event_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `event_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `training_groups`
 --
 ALTER TABLE `training_groups`
-  MODIFY `group_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `group_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `users`
@@ -1653,6 +1766,19 @@ ALTER TABLE `quotations`
   ADD CONSTRAINT `fk_quotations_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`order_id`) ON DELETE SET NULL;
 
 --
+-- Constraints for table `quotation_acceptances`
+--
+ALTER TABLE `quotation_acceptances`
+  ADD CONSTRAINT `fk_acceptances_quotation` FOREIGN KEY (`quotation_id`) REFERENCES `quotations` (`quotation_id`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `quotation_acceptance_items`
+--
+ALTER TABLE `quotation_acceptance_items`
+  ADD CONSTRAINT `fk_acceptance_items_course` FOREIGN KEY (`quotation_course_id`) REFERENCES `quotation_courses` (`quotation_course_id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_acceptance_items_header` FOREIGN KEY (`acceptance_id`) REFERENCES `quotation_acceptances` (`acceptance_id`) ON UPDATE CASCADE;
+
+--
 -- Constraints for table `quotation_courses`
 --
 ALTER TABLE `quotation_courses`
@@ -1670,7 +1796,8 @@ ALTER TABLE `quotation_documents`
 -- Constraints for table `training_events`
 --
 ALTER TABLE `training_events`
-  ADD CONSTRAINT `fk_training_events_quotation_course` FOREIGN KEY (`quotation_course_id`) REFERENCES `quotation_courses` (`quotation_course_id`),
+  ADD CONSTRAINT `fk_training_events_course` FOREIGN KEY (`course_id`) REFERENCES `training_courses` (`course_id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_training_events_quotation_course` FOREIGN KEY (`quotation_course_id`) REFERENCES `quotation_courses` (`quotation_course_id`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_training_events_venue` FOREIGN KEY (`venue_id`) REFERENCES `venues` (`venue_id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
