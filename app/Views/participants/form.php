@@ -127,31 +127,27 @@ $gender = strtoupper(
                 <!-- PARTICIPANT CODE -->
                 <div class="row g-3 mb-3">
 
-                    <div class="col-md-6">
+                  <div class="mb-3">
+    <label class="form-label">
+        <?= $isArabic ? 'رقم المشارك' : 'Participant Number' ?>
+    </label>
 
-                        <label for="participant_code" class="form-label">
-                            <?= $isArabic ? 'رقم المشارك' : 'Participant Code' ?>
-                            <small class="text-muted">
-                                (<?= $isArabic ? 'اختياري' : 'Optional' ?>)
-                            </small>
-                        </label>
-
-                        <input type="text"
-                               id="participant_code"
-                               name="participant_code"
-                               class="form-control <?= isset($errors['participant_code']) ? 'is-invalid' : '' ?>"
-                               value="<?= $e($participant['participant_code'] ?? '') ?>"
-                               maxlength="50">
-
-                        <?php if (isset($errors['participant_code'])): ?>
-
-                            <div class="invalid-feedback">
-                                <?= $e($errors['participant_code']) ?>
-                            </div>
-
-                        <?php endif; ?>
-
-                    </div>
+    <?php if ($isEdit): ?>
+        <input
+            type="text"
+            class="form-control"
+            value="<?= e($participant['participant_code'] ?? '') ?>"
+            readonly
+        >
+    <?php else: ?>
+        <div class="form-control bg-light text-muted">
+            <?= $isArabic
+                ? 'سيتم إنشاء رقم المشارك تلقائياً بعد الحفظ'
+                : 'Automatically generated after saving'
+            ?>
+        </div>
+    <?php endif; ?>
+</div>
 
                 </div>
 
