@@ -1,0 +1,1004 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Training Group Enrollment Management
+ *
+ * Expected variables:
+ * $group
+ * $participants
+ * $csrfToken
+ * $message
+ * $errors
+ * $postedRows
+ */
+
+$lang = $_SESSION['lang'] ?? 'en';
+$isArabic = $lang === 'ar';
+$dir = $isArabic ? 'rtl' : 'ltr';
+
+/*
+|--------------------------------------------------------------------------
+| TRANSLATIONS
+|--------------------------------------------------------------------------
+*/
+
+$tr = [
+    'page_title' => 'GROUP ENROLLMENTS',
+    'page_description' => 'Manage participants enrolled in this training group.',
+    'back_group' => 'Back to Group',
+
+    'group_information' => 'TRAINING GROUP INFORMATION',
+    'group_number' => 'Group Number',
+    'event_number' => 'Event Number',
+    'course' => 'Training Course',
+    'customer' => 'Customer',
+    'individual_public' => 'Individual / Public',
+    'agreed_fee' => 'Agreed Fee / Participant',
+    'group_status' => 'Group Status',
+    'enrolled_count' => 'Enrolled Participants',
+
+    'current_participants' => 'CURRENT PARTICIPANTS',
+    'no_participants' => 'No participants have been enrolled in this group yet.',
+
+    'add_participants' => 'ADD PARTICIPANTS TO THIS GROUP',
+
+    'select_existing' => '1. SELECT AN EXISTING PARTICIPANT',
+    'search_label' => 'Search by name, code, ID, passport, email or mobile',
+    'search_placeholder' => 'Enter at least 2 characters...',
+    'search_help' => 'Select a matching participant to add them to the enrollment list.',
+    'searching' => 'Searching...',
+    'no_matches' => 'No matching participants found.',
+    'search_error' => 'Unable to search participants. Please try again.',
+    'selected' => 'SELECTED PARTICIPANTS',
+
+    'paste_names' => '2. PASTE MULTIPLE PARTICIPANT NAMES',
+    'paste_label' => 'Paste names separated by new lines, commas or semicolons.',
+    'paste_placeholder' => "Ahmed Ali\nMohamed Omar\nSalem Ibrahim",
+    'paste_help' => 'Each name will be treated as a new participant. Existing participants should be selected using the search above.',
+
+    'manual_entry' => '3. ENTER PARTICIPANTS MANUALLY',
+    'add_row' => '+ Add Row',
+    'participant_name' => 'Participant Name',
+    'full_name_placeholder' => 'Full name',
+    'employee_number' => 'Employee Number',
+    'position' => 'Position',
+    'department' => 'Department',
+    'action' => 'Action',
+    'remove' => 'Remove',
+
+    'save' => 'Save Enrollments',
+    'cancel' => 'Cancel',
+
+    'participant_code' => 'Participant Code',
+    'status' => 'Status',
+    'code' => 'Code',
+    'national_id' => 'National ID',
+    'mobile' => 'Mobile',
+
+    'please_review' => 'Please review the following:',
+    'enrollment_success' => 'Enrollment completed.',
+    'new_participants' => 'New participants',
+    'existing_reused' => 'Existing participants reused',
+    'successful_enrollments' => 'Successful enrollments',
+    'not_specified' => 'Not specified',
+];
+
+if ($isArabic) {
+    $tr = array_replace($tr, [
+
+        'page_title' => 'تسجيل المشاركين في المجموعات',
+        'page_description' => 'إدارة المشاركين المسجلين في هذه المجموعة التدريبية.',
+        'back_group' => 'العودة إلى المجموعة',
+
+        'group_information' => 'معلومات المجموعة التدريبية',
+        'group_number' => 'رقم المجموعة',
+        'event_number' => 'رقم الحدث التدريبي',
+        'course' => 'الدورة التدريبية',
+        'customer' => 'العميل',
+        'individual_public' => 'أفراد / تسجيل عام',
+        'agreed_fee' => 'الرسوم المتفق عليها لكل مشارك',
+        'group_status' => 'حالة المجموعة',
+        'enrolled_count' => 'عدد المشاركين المسجلين',
+
+        'current_participants' => 'المشاركون المسجلون حالياً',
+        'no_participants' => 'لا يوجد مشاركون مسجلون في هذه المجموعة حتى الآن.',
+
+        'add_participants' => 'إضافة مشاركين إلى هذه المجموعة',
+
+        'select_existing' => '1. اختيار مشارك موجود',
+        'search_label' => 'البحث بالاسم أو الرمز أو الرقم الوطني أو جواز السفر أو البريد الإلكتروني أو الهاتف',
+        'search_placeholder' => 'أدخل حرفين على الأقل...',
+        'search_help' => 'اختر المشارك المطابق لإضافته إلى قائمة التسجيل.',
+        'searching' => 'جارٍ البحث...',
+        'no_matches' => 'لم يتم العثور على مشاركين مطابقين.',
+        'search_error' => 'تعذر البحث عن المشاركين. يرجى المحاولة مرة أخرى.',
+        'selected' => 'المشاركون الذين تم اختيارهم',
+
+        'paste_names' => '2. لصق أسماء عدة مشاركين',
+        'paste_label' => 'الصق الأسماء وافصل بينها بأسطر جديدة أو فواصل أو فواصل منقوطة.',
+        'paste_placeholder' => "أحمد علي\nمحمد عمر\nسالم إبراهيم",
+        'paste_help' => 'سيتم التعامل مع كل اسم باعتباره مشاركاً جديداً. لاختيار مشارك موجود، استخدم خاصية البحث أعلاه.',
+
+        'manual_entry' => '3. إدخال بيانات المشاركين يدوياً',
+        'add_row' => '+ إضافة صف',
+        'participant_name' => 'اسم المشارك',
+        'full_name_placeholder' => 'الاسم الكامل',
+        'employee_number' => 'الرقم الوظيفي',
+        'position' => 'المسمى الوظيفي',
+        'department' => 'القسم',
+        'action' => 'الإجراء',
+        'remove' => 'حذف',
+
+        'save' => 'حفظ التسجيلات',
+        'cancel' => 'إلغاء',
+
+        'participant_code' => 'رمز المشارك',
+        'status' => 'الحالة',
+        'code' => 'الرمز',
+        'national_id' => 'الرقم الوطني',
+        'mobile' => 'الهاتف',
+
+        'please_review' => 'يرجى مراجعة الأخطاء التالية:',
+        'enrollment_success' => 'تمت عملية التسجيل بنجاح.',
+        'new_participants' => 'المشاركون الجدد',
+        'existing_reused' => 'المشاركون الموجودون الذين تمت إعادة استخدام سجلاتهم',
+        'successful_enrollments' => 'التسجيلات الناجحة',
+        'not_specified' => 'غير محدد',
+    ]);
+}
+
+/*
+|--------------------------------------------------------------------------
+| HELPERS AND GROUP DATA
+|--------------------------------------------------------------------------
+*/
+
+$e = static function ($value): string {
+    return htmlspecialchars(
+        (string) ($value ?? ''),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+};
+
+$groupId = (int) ($group['group_id'] ?? 0);
+
+$groupNumber = $group['group_number'] ?? '';
+$eventNumber = $group['event_number'] ?? '';
+
+$courseName = $group['course_title']
+    ?? $group['course_name']
+    ?? '';
+
+$customerName = $group['customer_name']
+    ?? $tr['individual_public'];
+
+$fee = $group['agreed_fee'] ?? '';
+$currency = $group['currency_code'] ?? '';
+
+$groupStatus = $group['group_status']
+    ?? $group['status']
+    ?? '';
+
+$participants = $participants ?? [];
+$errors = $errors ?? [];
+
+$baseUrl = rtrim(BASE_URL, '/');
+
+$searchUrl = $baseUrl . '/participants/search';
+$groupUrl = $baseUrl . '/training-groups/' . $groupId;
+$enrollmentUrl = $groupUrl . '/enrollments';
+
+?>
+
+<div class="container-fluid py-3"
+     dir="<?= $dir ?>"
+     lang="<?= $isArabic ? 'ar' : 'en' ?>">
+
+    <!-- PAGE HEADER -->
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+
+        <div>
+            <h3 class="mb-1">
+                <?= $e($tr['page_title']) ?>
+            </h3>
+
+            <div class="text-muted">
+                <?= $e($tr['page_description']) ?>
+            </div>
+        </div>
+
+        <a href="<?= $e($groupUrl) ?>"
+           class="btn btn-outline-secondary">
+
+            <?= $e($tr['back_group']) ?>
+
+        </a>
+
+    </div>
+
+
+    <!-- GROUP INFORMATION -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header fw-semibold">
+            <?= $e($tr['group_information']) ?>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['group_number']) ?>
+                    </div>
+
+                    <div class="fw-semibold">
+                        <?= $e($groupNumber) ?>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['event_number']) ?>
+                    </div>
+
+                    <div class="fw-semibold">
+                        <?= $e($eventNumber) ?>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['course']) ?>
+                    </div>
+
+                    <div class="fw-semibold">
+                        <?= $e($courseName) ?>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['customer']) ?>
+                    </div>
+
+                    <div class="fw-semibold">
+                        <?= $e($customerName) ?>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['agreed_fee']) ?>
+                    </div>
+
+                    <div class="fw-semibold">
+
+                        <?php if ($fee !== ''): ?>
+
+                            <?= $e(number_format((float) $fee, 2) . ' ' . $currency) ?>
+
+                        <?php else: ?>
+
+                            <?= $e($tr['not_specified']) ?>
+
+                        <?php endif; ?>
+
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['group_status']) ?>
+                    </div>
+
+                    <div class="fw-semibold">
+                        <?= $e($groupStatus) ?>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['enrolled_count']) ?>
+                    </div>
+
+                    <div class="fw-semibold">
+                        <?= count($participants) ?>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- SUCCESS MESSAGE -->
+
+    <?php if (!empty($message)): ?>
+
+        <div class="alert alert-success alert-dismissible fade show">
+
+            <?= $e($message) ?>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+
+        </div>
+
+    <?php endif; ?>
+
+
+    <!-- VALIDATION ERRORS -->
+
+    <?php if (!empty($errors)): ?>
+
+        <div class="alert alert-danger">
+
+            <strong>
+                <?= $e($tr['please_review']) ?>
+            </strong>
+
+            <ul class="mb-0 mt-2">
+
+                <?php foreach ($errors as $error): ?>
+
+                    <li><?= $e($error) ?></li>
+
+                <?php endforeach; ?>
+
+            </ul>
+
+        </div>
+
+    <?php endif; ?>
+
+
+    <!-- CURRENT PARTICIPANTS -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header d-flex justify-content-between align-items-center">
+
+            <span class="fw-semibold">
+                <?= $e($tr['current_participants']) ?>
+            </span>
+
+            <span class="badge bg-primary">
+                <?= count($participants) ?>
+            </span>
+
+        </div>
+
+        <div class="card-body p-0">
+
+            <?php if (empty($participants)): ?>
+
+                <div class="text-center text-muted py-4">
+                    <?= $e($tr['no_participants']) ?>
+                </div>
+
+            <?php else: ?>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover table-striped mb-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>#</th>
+                                <th><?= $e($tr['participant_code']) ?></th>
+                                <th><?= $e($tr['participant_name']) ?></th>
+                                <th><?= $e($tr['employee_number']) ?></th>
+                                <th><?= $e($tr['position']) ?></th>
+                                <th><?= $e($tr['department']) ?></th>
+                                <th><?= $e($tr['status']) ?></th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <?php foreach ($participants as $index => $participant): ?>
+
+                                <tr>
+
+                                    <td><?= $index + 1 ?></td>
+
+                                    <td>
+                                        <?= $e($participant['participant_code'] ?? '') ?>
+                                    </td>
+
+                                    <td>
+
+                                        <div class="fw-semibold">
+                                            <?= $e($participant['full_name'] ?? '') ?>
+                                        </div>
+
+                                        <?php if (!empty($participant['full_name_ar'])): ?>
+
+                                            <div class="text-muted small">
+                                                <?= $e($participant['full_name_ar']) ?>
+                                            </div>
+
+                                        <?php endif; ?>
+
+                                    </td>
+
+                                    <td>
+                                        <?= $e($participant['employee_number'] ?? '') ?>
+                                    </td>
+
+                                    <td>
+                                        <?= $e($participant['position'] ?? '') ?>
+                                    </td>
+
+                                    <td>
+                                        <?= $e($participant['department'] ?? '') ?>
+                                    </td>
+
+                                    <td>
+                                        <?= $e(
+                                            $participant['enrollment_status']
+                                            ?? $participant['status']
+                                            ?? ''
+                                        ) ?>
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+    </div>
+
+
+    <!-- ADD PARTICIPANTS -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-header fw-semibold">
+            <?= $e($tr['add_participants']) ?>
+        </div>
+
+        <div class="card-body">
+
+            <form method="POST"
+                  action="<?= $e($enrollmentUrl) ?>"
+                  id="enrollmentForm">
+
+                <input type="hidden"
+                       name="_token"
+                       value="<?= $e($csrfToken) ?>">
+
+
+                <!-- EXISTING PARTICIPANT SEARCH -->
+
+                <section class="mb-4">
+
+                    <h5 class="mb-3">
+                        <?= $e($tr['select_existing']) ?>
+                    </h5>
+
+                    <div class="row g-2 align-items-end">
+
+                        <div class="col-md-8">
+
+                            <label for="participantSearch"
+                                   class="form-label">
+
+                                <?= $e($tr['search_label']) ?>
+
+                            </label>
+
+                            <input type="search"
+                                   id="participantSearch"
+                                   class="form-control"
+                                   placeholder="<?= $e($tr['search_placeholder']) ?>"
+                                   autocomplete="off">
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="form-text">
+                                <?= $e($tr['search_help']) ?>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div id="participantSearchResults"
+                         class="list-group mt-2">
+                    </div>
+
+                    <div id="selectedParticipants"
+                         class="mt-3">
+                    </div>
+
+                </section>
+
+
+                <hr>
+
+
+                <!-- PASTE NAMES -->
+
+                <section class="mb-4">
+
+                    <h5 class="mb-3">
+                        <?= $e($tr['paste_names']) ?>
+                    </h5>
+
+                    <label for="pastedNames"
+                           class="form-label">
+
+                        <?= $e($tr['paste_label']) ?>
+
+                    </label>
+
+                    <textarea name="pasted_names"
+                              id="pastedNames"
+                              class="form-control"
+                              rows="5"
+                              placeholder="<?= $e($tr['paste_placeholder']) ?>"></textarea>
+
+                    <div class="form-text">
+                        <?= $e($tr['paste_help']) ?>
+                    </div>
+
+                </section>
+
+
+                <hr>
+
+
+                <!-- MANUAL GRID -->
+
+                <section class="mb-4">
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+
+                        <h5 class="mb-0">
+                            <?= $e($tr['manual_entry']) ?>
+                        </h5>
+
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary"
+                                id="addParticipantRow">
+
+                            <?= $e($tr['add_row']) ?>
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered align-middle"
+                               id="participantGrid">
+
+                            <thead class="table-light">
+
+                                <tr>
+
+                                    <th style="min-width: 200px;">
+                                        <?= $e($tr['participant_name']) ?>
+                                    </th>
+
+                                    <th style="min-width: 150px;">
+                                        <?= $e($tr['employee_number']) ?>
+                                    </th>
+
+                                    <th style="min-width: 150px;">
+                                        <?= $e($tr['position']) ?>
+                                    </th>
+
+                                    <th style="min-width: 150px;">
+                                        <?= $e($tr['department']) ?>
+                                    </th>
+
+                                    <th style="width: 90px;">
+                                        <?= $e($tr['action']) ?>
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="participantGridBody">
+
+                                <tr>
+
+                                    <td>
+                                        <input type="text"
+                                               name="participants[0][full_name]"
+                                               class="form-control"
+                                               placeholder="<?= $e($tr['full_name_placeholder']) ?>">
+                                    </td>
+
+                                    <td>
+                                        <input type="text"
+                                               name="participants[0][employee_number]"
+                                               class="form-control">
+                                    </td>
+
+                                    <td>
+                                        <input type="text"
+                                               name="participants[0][position]"
+                                               class="form-control">
+                                    </td>
+
+                                    <td>
+                                        <input type="text"
+                                               name="participants[0][department]"
+                                               class="form-control">
+                                    </td>
+
+                                    <td class="text-center">
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger remove-row">
+
+                                            <?= $e($tr['remove']) ?>
+
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- FORM ACTIONS -->
+
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+
+                    <a href="<?= $e($groupUrl) ?>"
+                       class="btn btn-outline-secondary">
+
+                        <?= $e($tr['cancel']) ?>
+
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            id="saveEnrollments">
+
+                        <?= $e($tr['save']) ?>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const searchInput = document.getElementById('participantSearch');
+    const searchResults = document.getElementById('participantSearchResults');
+    const selectedContainer = document.getElementById('selectedParticipants');
+
+    const gridBody = document.getElementById('participantGridBody');
+    const addRowButton = document.getElementById('addParticipantRow');
+
+    const searchUrl = <?= json_encode($searchUrl) ?>;
+
+    const tr = <?= json_encode([
+        'searching' => $tr['searching'],
+        'no_matches' => $tr['no_matches'],
+        'search_error' => $tr['search_error'],
+        'remove' => $tr['remove'],
+        'selected' => $tr['selected'],
+        'code' => $tr['code'],
+        'national_id' => $tr['national_id'],
+        'mobile' => $tr['mobile'],
+        'full_name_placeholder' => $tr['full_name_placeholder'],
+    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+
+    let rowIndex = 1;
+    let searchTimer = null;
+
+    const selectedIds = new Set();
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | HTML ESCAPING
+    |--------------------------------------------------------------------------
+    */
+
+    function escapeHtml(value) {
+
+        return String(value ?? '').replace(/[&<>"']/g, function (character) {
+
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[character];
+
+        });
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SELECT EXISTING PARTICIPANT
+    |--------------------------------------------------------------------------
+    */
+
+    function addExistingParticipant(participant) {
+
+        const participantId = Number(participant.participant_id);
+
+        if (!participantId || selectedIds.has(participantId)) {
+            return;
+        }
+
+        selectedIds.add(participantId);
+
+        const row = document.createElement('div');
+
+        row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
+
+        row.innerHTML = `
+            <div>
+                <strong>${escapeHtml(participant.full_name)}</strong>
+
+                <div class="small text-muted">
+                    ${escapeHtml(tr.code)}:
+                    ${escapeHtml(participant.participant_code)}
+                </div>
+            </div>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline-danger remove-selected">
+
+                ${escapeHtml(tr.remove)}
+
+            </button>
+
+            <input type="hidden"
+                   name="participants[${rowIndex}][participant_id]"
+                   value="${participantId}">
+        `;
+
+        row.querySelector('.remove-selected').addEventListener('click', function () {
+
+            selectedIds.delete(participantId);
+
+            row.remove();
+
+        });
+
+        selectedContainer.appendChild(row);
+
+        rowIndex++;
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SEARCH EXISTING PARTICIPANTS
+    |--------------------------------------------------------------------------
+    */
+
+    searchInput.addEventListener('input', function () {
+
+        clearTimeout(searchTimer);
+
+        const query = searchInput.value.trim();
+
+        searchResults.innerHTML = '';
+
+        if (query.length < 2) {
+            return;
+        }
+
+        searchResults.innerHTML = `
+            <div class="list-group-item text-muted">
+                ${escapeHtml(tr.searching)}
+            </div>
+        `;
+
+        searchTimer = setTimeout(async function () {
+
+            try {
+
+                const response = await fetch(
+                    searchUrl + '?q=' + encodeURIComponent(query),
+                    {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error('Search request failed.');
+                }
+
+                const result = await response.json();
+
+                searchResults.innerHTML = '';
+
+                if (!result.success || !result.data || !result.data.length) {
+
+                    searchResults.innerHTML = `
+                        <div class="list-group-item text-muted">
+                            ${escapeHtml(tr.no_matches)}
+                        </div>
+                    `;
+
+                    return;
+                }
+
+                result.data.forEach(function (participant) {
+
+                    const item = document.createElement('button');
+
+                    item.type = 'button';
+                    item.className = 'list-group-item list-group-item-action';
+
+                    item.innerHTML = `
+                        <strong>${escapeHtml(participant.full_name)}</strong>
+
+                        <div class="small text-muted">
+
+                            ${escapeHtml(tr.code)}:
+                            ${escapeHtml(participant.participant_code)}
+
+                            | ${escapeHtml(tr.national_id)}:
+                            ${escapeHtml(participant.national_id)}
+
+                            | ${escapeHtml(tr.mobile)}:
+                            ${escapeHtml(participant.mobile)}
+
+                        </div>
+                    `;
+
+                    item.addEventListener('click', function () {
+
+                        addExistingParticipant(participant);
+
+                        searchInput.value = '';
+                        searchResults.innerHTML = '';
+
+                    });
+
+                    searchResults.appendChild(item);
+
+                });
+
+            } catch (error) {
+
+                searchResults.innerHTML = `
+                    <div class="list-group-item text-danger">
+                        ${escapeHtml(tr.search_error)}
+                    </div>
+                `;
+
+            }
+
+        }, 350);
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | ADD MANUAL GRID ROW
+    |--------------------------------------------------------------------------
+    */
+
+    addRowButton.addEventListener('click', function () {
+
+        const row = document.createElement('tr');
+
+        row.innerHTML = `
+
+            <td>
+                <input type="text"
+                       name="participants[${rowIndex}][full_name]"
+                       class="form-control"
+                       placeholder="${escapeHtml(tr.full_name_placeholder)}">
+            </td>
+
+            <td>
+                <input type="text"
+                       name="participants[${rowIndex}][employee_number]"
+                       class="form-control">
+            </td>
+
+            <td>
+                <input type="text"
+                       name="participants[${rowIndex}][position]"
+                       class="form-control">
+            </td>
+
+            <td>
+                <input type="text"
+                       name="participants[${rowIndex}][department]"
+                       class="form-control">
+            </td>
+
+            <td class="text-center">
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger remove-row">
+
+                    ${escapeHtml(tr.remove)}
+
+                </button>
+
+            </td>
+
+        `;
+
+        gridBody.appendChild(row);
+
+        rowIndex++;
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE GRID ROW
+    |--------------------------------------------------------------------------
+    */
+
+    gridBody.addEventListener('click', function (event) {
+
+        const button = event.target.closest('.remove-row');
+
+        if (!button) {
+            return;
+        }
+
+        button.closest('tr').remove();
+
+    });
+
+});
+</script>

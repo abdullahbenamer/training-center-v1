@@ -73,6 +73,22 @@ $router->get('/training-groups/:id', 'TrainingGroupController@show');
 $router->get('/training-groups/:id/edit', 'TrainingGroupController@edit');
 $router->post('/training-groups/:id/update', 'TrainingGroupController@update');
 
+// Group Enrollments
+$router->get(
+    '/training-groups/:id/enrollments',
+    'EnrollmentController@index'
+);
+
+$router->post(
+    '/training-groups/:id/enrollments',
+    'EnrollmentController@store'
+);
+
+$router->get(
+    '/participants/search',
+    'EnrollmentController@searchParticipants'
+);
+
 // Participants
 $router->get('/participants', 'ParticipantController@index');
 $router->get('/participants/create', 'ParticipantController@create');

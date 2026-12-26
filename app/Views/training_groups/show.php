@@ -1,4 +1,3 @@
-
 <?php
 declare(strict_types=1);
 
@@ -128,7 +127,15 @@ $dateFormat = static function ($date): string {
                class="btn btn-primary">
                 <?= $isArabic ? 'تعديل المجموعة' : 'Edit Group' ?>
             </a>
-
+<a
+    href="<?= BASE_URL ?>/training-groups/<?= (int) $group['group_id'] ?>/enrollments"
+    class="btn btn-primary"
+>
+    <?= ($_SESSION['lang'] ?? 'en') === 'ar'
+        ? 'إضافة المشاركين'
+        : 'ADD PARTICIPANTS'
+    ?>
+</a>
         </div>
     </div>
 

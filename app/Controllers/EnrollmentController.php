@@ -232,6 +232,45 @@ final class EnrollmentController extends Controller
     }
 
     /**
+ * Search existing participants for enrollment.
+ *
+ * Returns matching active participants as JSON.
+ */
+public function searchParticipants(): void
+{
+    Auth::requireLogin();
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        $this->abort(405, 'Method not allowed.');
+    }
+
+    $search = trim((string) ($_GET['q'] ?? ''));
+
+    if (mb_strlen($search) < 2) {
+        $this->json([
+            'success' => true,
+            'data' => [],
+        ]);
+        return;
+    }
+
+    try {
+        $participants = $this->enrollmentModel->searchParticipants($search);
+
+        $this->json([
+            'success' => true,
+            'data' => $participants,
+        ]);
+
+    } catch (Throwable $e) {
+        $this->json([
+            'success' => false,
+            'message' => 'Unable to search participants.',
+        ], 500);
+    }
+}
+
+    /**
      * Render the enrollment page again with validation errors.
      */
     private function renderEnrollmentPage(
