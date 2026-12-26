@@ -13,26 +13,20 @@ $e = static function ($value): string {
 
 $baseUrl = rtrim(BASE_URL, '/');
 
-$filters = $filters ?? [];
 $participants = $participants ?? [];
+$filters = $filters ?? [];
+$flash = $flash ?? null;
 
 $search = (string) ($filters['search'] ?? '');
-$selectedStatus = (string) ($filters['status'] ?? '');
+$status = (string) ($filters['status'] ?? '');
 
-$flashMessage = '';
-$flashType = 'info';
-
-if (is_array($flash ?? null)) {
-    $flashMessage = (string) ($flash['message'] ?? '');
-    $flashType = (string) ($flash['type'] ?? 'info');
-}
 ?>
 
 <div class="container-fluid py-3"
      dir="<?= $isArabic ? 'rtl' : 'ltr' ?>">
 
     <!-- PAGE HEADER -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
         <div>
             <h3 class="mb-1">
@@ -41,15 +35,17 @@ if (is_array($flash ?? null)) {
 
             <p class="text-muted mb-0">
                 <?= $isArabic
-                    ? 'إدارة البيانات الشخصية للمشاركين في الدورات التدريبية'
-                    : 'Manage participant personal information.' ?>
+                    ? 'إدارة بيانات المشاركين وسجلاتهم'
+                    : 'Manage participant records and personal information.' ?>
             </p>
         </div>
 
         <a href="<?= $e($baseUrl) ?>/participants/create"
            class="btn btn-primary">
 
-            <?= $isArabic ? 'إضافة مشارك جديد' : 'Add New Participant' ?>
+            <span class="me-1">+</span>
+
+            <?= $isArabic ? 'إضافة مشارك جديد' : 'Add Participant' ?>
 
         </a>
 
@@ -57,12 +53,20 @@ if (is_array($flash ?? null)) {
 
 
     <!-- FLASH MESSAGE -->
-    <?php if ($flashMessage !== ''): ?>
+    <?php if (is_array($flash) && !empty($flash['message'])): ?>
 
-        <div class="alert alert-<?= $e($flashType) ?> alert-dismissible fade show"
+        <?php
+        $flashType = $flash['type'] ?? 'info';
+
+        $alertType = $flashType === 'error'
+            ? 'danger'
+            : $flashType;
+        ?>
+
+        <div class="alert alert-<?= $e($alertType) ?> alert-dismissible fade show"
              role="alert">
 
-            <?= $e($flashMessage) ?>
+            <?= $e($flash['message']) ?>
 
             <button type="button"
                     class="btn-close"
@@ -75,7 +79,7 @@ if (is_array($flash ?? null)) {
     <?php endif; ?>
 
 
-    <!-- SEARCH AND FILTERS -->
+    <!-- SEARCH AND FILTER -->
     <div class="card mb-4">
 
         <div class="card-body">
@@ -85,47 +89,48 @@ if (is_array($flash ?? null)) {
 
                 <div class="row g-3 align-items-end">
 
-                    <div class="col-lg-9 col-md-8">
+                    <div class="col-lg-7">
 
-                        <label class="form-label">
-                            <?= $isArabic ? 'بحث' : 'Search' ?>
+                        <label for="search" class="form-label">
+                            <?= $isArabic ? 'البحث عن مشارك' : 'Search Participants' ?>
                         </label>
 
-                        <input type="text"
-                               name="search"
-                               class="form-control"
-                               value="<?= $e($search) ?>"
-                               placeholder="<?= $isArabic
-                                   ? 'الاسم أو رقم المشارك أو الرقم الوطني أو جواز السفر أو الهاتف أو البريد الإلكتروني...'
-                                   : 'Name, participant code, national ID, passport, mobile or email...' ?>">
+                        <input
+                            type="text"
+                            id="search"
+                            name="search"
+                            class="form-control"
+                            value="<?= $e($search) ?>"
+                            placeholder="<?= $isArabic
+                                ? 'الرقم، الاسم، الرقم الوطني، جواز السفر، الهاتف أو البريد'
+                                : 'Number, name, national ID, passport, phone or email' ?>"
+                        >
 
                     </div>
 
 
-                    <div class="col-lg-2 col-md-2">
+                    <div class="col-lg-3">
 
-                        <label class="form-label">
+                        <label for="status" class="form-label">
                             <?= $isArabic ? 'الحالة' : 'Status' ?>
                         </label>
 
-                        <select name="status" class="form-select">
+                        <select id="status"
+                                name="status"
+                                class="form-select">
 
                             <option value="">
-                                <?= $isArabic ? 'جميع الحالات' : 'All Statuses' ?>
+                                <?= $isArabic ? 'جميع المشاركين' : 'All Participants' ?>
                             </option>
 
-                            <option value="ACTIVE"
-                                <?= $selectedStatus === 'ACTIVE' ? 'selected' : '' ?>>
-
+                            <option value="active"
+                                <?= $status === 'active' ? 'selected' : '' ?>>
                                 <?= $isArabic ? 'نشط' : 'Active' ?>
-
                             </option>
 
-                            <option value="INACTIVE"
-                                <?= $selectedStatus === 'INACTIVE' ? 'selected' : '' ?>>
-
+                            <option value="inactive"
+                                <?= $status === 'inactive' ? 'selected' : '' ?>>
                                 <?= $isArabic ? 'غير نشط' : 'Inactive' ?>
-
                             </option>
 
                         </select>
@@ -133,11 +138,25 @@ if (is_array($flash ?? null)) {
                     </div>
 
 
-                    <div class="col-lg-1 col-md-2 d-grid">
+                    <div class="col-lg-2">
 
-                        <button type="submit" class="btn btn-primary">
-                            <?= $isArabic ? 'بحث' : 'Search' ?>
-                        </button>
+                        <div class="d-flex gap-2">
+
+                            <button type="submit"
+                                    class="btn btn-primary flex-grow-1">
+
+                                <?= $isArabic ? 'بحث' : 'Search' ?>
+
+                            </button>
+
+                            <a href="<?= $e($baseUrl) ?>/participants"
+                               class="btn btn-outline-secondary">
+
+                                <?= $isArabic ? 'مسح' : 'Reset' ?>
+
+                            </a>
+
+                        </div>
 
                     </div>
 
@@ -155,13 +174,18 @@ if (is_array($flash ?? null)) {
 
         <div class="card-header bg-white py-3">
 
-            <strong>
-                <?= $isArabic ? 'قائمة المشاركين' : 'Participants List' ?>
-            </strong>
+            <div class="d-flex justify-content-between align-items-center">
 
-            <span class="text-muted ms-2">
-                (<?= count($participants) ?>)
-            </span>
+                <strong>
+                    <?= $isArabic ? 'قائمة المشاركين' : 'Participants List' ?>
+                </strong>
+
+                <span class="badge bg-secondary">
+                    <?= count($participants) ?>
+                    <?= $isArabic ? 'مشارك' : 'Records' ?>
+                </span>
+
+            </div>
 
         </div>
 
@@ -170,26 +194,18 @@ if (is_array($flash ?? null)) {
 
             <div class="table-responsive">
 
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover mb-0">
 
                     <thead class="table-light">
 
                         <tr>
 
                             <th>
-                                <?= $isArabic ? 'رقم المشارك' : 'Participant Code' ?>
+                                <?= $isArabic ? 'رقم المشارك' : 'Participant No.' ?>
                             </th>
 
                             <th>
-                                <?= $isArabic ? 'الاسم' : 'Full Name' ?>
-                            </th>
-
-                            <th>
-                                <?= $isArabic ? 'الرقم الوطني' : 'National ID' ?>
-                            </th>
-
-                            <th>
-                                <?= $isArabic ? 'جواز السفر' : 'Passport' ?>
+                                <?= $isArabic ? 'الاسم' : 'Name' ?>
                             </th>
 
                             <th>
@@ -201,14 +217,14 @@ if (is_array($flash ?? null)) {
                             </th>
 
                             <th class="text-center">
-                                <?= $isArabic ? 'عدد التسجيلات' : 'Enrollments' ?>
-                            </th>
-
-                            <th>
-                                <?= $isArabic ? 'الحالة' : 'Status' ?>
+                                <?= $isArabic ? 'الدورات' : 'Enrollments' ?>
                             </th>
 
                             <th class="text-center">
+                                <?= $isArabic ? 'الحالة' : 'Status' ?>
+                            </th>
+
+                            <th class="text-end">
                                 <?= $isArabic ? 'الإجراءات' : 'Actions' ?>
                             </th>
 
@@ -223,22 +239,24 @@ if (is_array($flash ?? null)) {
 
                             <tr>
 
-                                <td colspan="9" class="text-center py-5">
+                                <td colspan="7"
+                                    class="text-center py-5 text-muted">
 
-                                    <p class="text-muted mb-2">
+                                    <div class="mb-2">
+                                        <span style="font-size: 2rem;">👤</span>
+                                    </div>
+
+                                    <div class="fw-semibold">
                                         <?= $isArabic
-                                            ? 'لا توجد بيانات للمشاركين.'
+                                            ? 'لا توجد سجلات للمشاركين'
                                             : 'No participants found.' ?>
-                                    </p>
+                                    </div>
 
-                                    <a href="<?= $e($baseUrl) ?>/participants/create"
-                                       class="btn btn-sm btn-primary">
-
+                                    <small>
                                         <?= $isArabic
-                                            ? 'إضافة مشارك'
-                                            : 'Add Participant' ?>
-
-                                    </a>
+                                            ? 'يمكنك إضافة مشارك جديد أو تعديل معايير البحث.'
+                                            : 'Add a participant or change your search criteria.' ?>
+                                    </small>
 
                                 </td>
 
@@ -251,7 +269,7 @@ if (is_array($flash ?? null)) {
                                 <?php
                                 $participantId = (int) $participant['participant_id'];
 
-                                $fullName = $isArabic
+                                $name = $isArabic
                                     ? (
                                         $participant['full_name_ar']
                                         ?: $participant['full_name']
@@ -276,42 +294,68 @@ if (is_array($flash ?? null)) {
 
                                 <tr>
 
-                                    <td class="fw-semibold">
-                                        <?= $e($participant['participant_code'] ?: '—') ?>
-                                    </td>
-
-
+                                    <!-- PARTICIPANT NUMBER -->
                                     <td>
-                                        <?= $e($fullName ?: '—') ?>
+
+                                        <a href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>"
+                                           class="fw-semibold text-primary">
+
+                                            <?= $e($participant['participant_code']) ?>
+
+                                        </a>
+
                                     </td>
 
 
+                                    <!-- NAME -->
                                     <td>
-                                        <?= $e($participant['national_id'] ?: '—') ?>
+
+                                        <div class="fw-semibold">
+                                            <?= $e($name) ?>
+                                        </div>
+
+                                        <?php if (
+                                            !empty($participant['full_name_ar']) &&
+                                            !empty($participant['full_name'])
+                                        ): ?>
+
+                                            <small class="text-muted">
+                                                <?= $e(
+                                                    $isArabic
+                                                        ? $participant['full_name']
+                                                        : $participant['full_name_ar']
+                                                ) ?>
+                                            </small>
+
+                                        <?php endif; ?>
+
                                     </td>
 
 
-                                    <td>
-                                        <?= $e($participant['passport_number'] ?: '—') ?>
-                                    </td>
-
-
+                                    <!-- NATIONALITY -->
                                     <td>
                                         <?= $e($nationality ?: '—') ?>
                                     </td>
 
 
+                                    <!-- MOBILE -->
                                     <td>
                                         <?= $e($participant['mobile'] ?: '—') ?>
                                     </td>
 
 
+                                    <!-- ENROLLMENTS -->
                                     <td class="text-center">
-                                        <?= (int) $participant['enrollment_count'] ?>
+
+                                        <span class="badge bg-light text-dark border">
+                                            <?= (int) $participant['enrollment_count'] ?>
+                                        </span>
+
                                     </td>
 
 
-                                    <td>
+                                    <!-- STATUS -->
+                                    <td class="text-center">
 
                                         <?php if ($isActive): ?>
 
@@ -330,69 +374,27 @@ if (is_array($flash ?? null)) {
                                     </td>
 
 
-                                    <td class="text-center">
+                                    <!-- ACTIONS -->
+                                    <td class="text-end">
 
-                                        <div class="d-flex justify-content-center gap-1 flex-wrap">
+                                        <div class="d-flex justify-content-end gap-1">
 
-                                            <a href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>"
-                                               class="btn btn-sm btn-outline-primary">
-
+                                            <a
+                                                href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>"
+                                                class="btn btn-sm btn-outline-primary"
+                                                title="<?= $isArabic ? 'عرض' : 'View' ?>"
+                                            >
                                                 <?= $isArabic ? 'عرض' : 'View' ?>
-
                                             </a>
 
 
-                                            <a href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/edit"
-                                               class="btn btn-sm btn-outline-secondary">
-
+                                            <a
+                                                href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/edit"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                title="<?= $isArabic ? 'تعديل' : 'Edit' ?>"
+                                            >
                                                 <?= $isArabic ? 'تعديل' : 'Edit' ?>
-
                                             </a>
-
-
-                                            <?php if ($isActive): ?>
-
-                                                <form method="POST"
-                                                      action="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/deactivate"
-                                                      onsubmit="return confirm('<?= $isArabic
-                                                          ? 'هل أنت متأكد من إلغاء تنشيط هذا المشارك؟'
-                                                          : 'Are you sure you want to deactivate this participant?' ?>');">
-
-                                                    <input type="hidden"
-                                                           name="_token"
-                                                           value="<?= $e(Auth::csrfToken()) ?>">
-
-                                                    <button type="submit"
-                                                            class="btn btn-sm btn-outline-danger">
-
-                                                        <?= $isArabic ? 'تعطيل' : 'Deactivate' ?>
-
-                                                    </button>
-
-                                                </form>
-
-                                            <?php else: ?>
-
-                                                <form method="POST"
-                                                      action="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/activate"
-                                                      onsubmit="return confirm('<?= $isArabic
-                                                          ? 'هل تريد إعادة تنشيط هذا المشارك؟'
-                                                          : 'Do you want to reactivate this participant?' ?>');">
-
-                                                    <input type="hidden"
-                                                           name="_token"
-                                                           value="<?= $e(Auth::csrfToken()) ?>">
-
-                                                    <button type="submit"
-                                                            class="btn btn-sm btn-outline-success">
-
-                                                        <?= $isArabic ? 'تنشيط' : 'Activate' ?>
-
-                                                    </button>
-
-                                                </form>
-
-                                            <?php endif; ?>
 
                                         </div>
 

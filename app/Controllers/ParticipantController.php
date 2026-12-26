@@ -1,11 +1,16 @@
 <?php
-
 declare(strict_types=1);
 
+/**
+ * Participant Controller
+ *
+ * Manages participant registration, profiles, editing,
+ * searching, activation and deactivation.
+ */
 final class ParticipantController extends Controller
 {
     /**
-     * Display participants.
+     * Display participants list.
      */
     public function index(): void
     {
@@ -14,23 +19,22 @@ final class ParticipantController extends Controller
         $model = new ParticipantModel();
 
         $filters = [
-            'search' => trim(
-                (string) ($_GET['search'] ?? '')
-            ),
-
-            'status' => strtoupper(trim(
-                (string) ($_GET['status'] ?? '')
-            ))
+            'search' => trim((string) ($_GET['search'] ?? '')),
+            'status' => trim((string) ($_GET['status'] ?? '')),
         ];
 
+        if (!in_array($filters['status'], ['', 'active', 'inactive'], true)) {
+            $filters['status'] = '';
+        }
+
         $this->view('participants/index', [
+            'pageTitle' => 'Participants',
             'participants' => $model->all($filters),
             'filters' => $filters,
             'flash' => Auth::pullFlash(),
-            'currentUser' => Auth::user()
+            'currentUser' => Auth::user(),
         ]);
     }
-
 
     /**
      * Display participant creation form.
@@ -39,103 +43,66 @@ final class ParticipantController extends Controller
     {
         Auth::requireLogin();
 
-        $model = new ParticipantModel();
-
-        $participant = [
-            'full_name' => '',
-            'full_name_ar' => '',
-            'national_id' => '',
-            'passport_number' => '',
-            'email' => '',
-            'mobile' => '',
-            'gender' => '',
-            'nationality_id' => '',
-            'date_of_birth' => '',
-            'notes' => ''
-        ];
-
         $this->showForm(
-            $model,
-            $participant,
+            new ParticipantModel(),
+            [],
             [],
             'Create Participant'
         );
     }
 
-
     /**
-     * Store a new participant.
+     * Save a new participant.
      */
     public function store(): void
     {
         Auth::requireLogin();
-
         $this->checkCsrf();
 
         $model = new ParticipantModel();
 
-        $result = $this->validatedInput();
-
-        if (!empty($result['errors'])) {
-            $this->showForm(
-                $model,
-                $result['values'],
-                $result['errors'],
-                'Create Participant'
-            );
-
-            return;
-        }
+        $participant = $this->inputData();
 
         try {
-            $participantId = $model->create(
-                $result['values']
-            );
+            $participantId = $model->create($participant);
 
             Auth::flash(
                 'success',
                 'Participant created successfully.'
             );
 
-            $this->redirect(
-                '/participants/' . $participantId
-            );
-        } catch (PDOException $e) {
+            $this->redirect('/participants/' . $participantId);
 
-            if ($e->getCode() === '23000') {
-                $result['errors']['general'] =
-                    'The participant could not be created. The participant code or another unique value may already exist.';
-
-                $this->showForm(
-                    $model,
-                    $result['values'],
-                    $result['errors'],
-                    'Create Participant'
-                );
-
-                return;
-            }
-
-            throw $e;
-        } catch (
-            InvalidArgumentException |
-            RuntimeException $e
-        ) {
-            $result['errors']['general'] =
-                $e->getMessage();
+        } catch (InvalidArgumentException $e) {
 
             $this->showForm(
                 $model,
-                $result['values'],
-                $result['errors'],
+                $participant,
+                ['general' => $e->getMessage()],
+                'Create Participant'
+            );
+
+        } catch (PDOException $e) {
+
+            if ((string) $e->getCode() === '23000') {
+                $message = 'A database constraint was violated. '
+                    . 'Please check the participant information.';
+            } else {
+                $message = 'Unable to save the participant. '
+                    . 'Please try again.';
+            }
+
+            $this->showForm(
+                $model,
+                $participant,
+                ['general' => $message],
                 'Create Participant'
             );
         }
     }
 
-
     /**
-     * Display participant details.
+     * Display participant profile.
      */
     public function show(string $id): void
     {
@@ -144,10 +111,7 @@ final class ParticipantController extends Controller
         $participantId = (int) $id;
 
         if ($participantId <= 0) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+            $this->abort(404, 'Participant not found.');
         }
 
         $model = new ParticipantModel();
@@ -155,19 +119,16 @@ final class ParticipantController extends Controller
         $participant = $model->find($participantId);
 
         if (!$participant) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+            $this->abort(404, 'Participant not found.');
         }
 
         $this->view('participants/show', [
+            'pageTitle' => 'Participant Profile',
             'participant' => $participant,
             'flash' => Auth::pullFlash(),
-            'currentUser' => Auth::user()
+            'currentUser' => Auth::user(),
         ]);
     }
-
 
     /**
      * Display participant editing form.
@@ -179,10 +140,7 @@ final class ParticipantController extends Controller
         $participantId = (int) $id;
 
         if ($participantId <= 0) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+            $this->abort(404, 'Participant not found.');
         }
 
         $model = new ParticipantModel();
@@ -190,10 +148,7 @@ final class ParticipantController extends Controller
         $participant = $model->find($participantId);
 
         if (!$participant) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+            $this->abort(404, 'Participant not found.');
         }
 
         $this->showForm(
@@ -204,293 +159,132 @@ final class ParticipantController extends Controller
         );
     }
 
-
     /**
-     * Update an existing participant.
+     * Update participant personal information.
      */
     public function update(string $id): void
     {
         Auth::requireLogin();
-
         $this->checkCsrf();
 
         $participantId = (int) $id;
 
         if ($participantId <= 0) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+            $this->abort(404, 'Participant not found.');
         }
 
         $model = new ParticipantModel();
 
-        $existing = $model->find($participantId);
+        $existingParticipant = $model->find($participantId);
 
-        if (!$existing) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+        if (!$existingParticipant) {
+            $this->abort(404, 'Participant not found.');
         }
 
-        $result = $this->validatedInput();
+        $participant = $this->inputData();
 
-        if (!empty($result['errors'])) {
-            $this->showForm(
-                $model,
-                array_merge(
-                    $existing,
-                    $result['values']
-                ),
-                $result['errors'],
-                'Edit Participant'
-            );
-
-            return;
-        }
+        // Preserve the permanent participant number and ID.
+        $participant['participant_id'] = $participantId;
+        $participant['participant_code'] =
+            $existingParticipant['participant_code'];
 
         try {
-            $model->update(
-                $participantId,
-                $result['values']
-            );
+            $model->update($participantId, $participant);
 
             Auth::flash(
                 'success',
                 'Participant updated successfully.'
             );
 
-            $this->redirect(
-                '/participants/' . $participantId
-            );
-        } catch (PDOException $e) {
+            $this->redirect('/participants/' . $participantId);
 
-            if ($e->getCode() === '23000') {
-                $result['errors']['general'] =
-                    'The participant could not be updated because a unique value already exists.';
-
-                $this->showForm(
-                    $model,
-                    array_merge(
-                        $existing,
-                        $result['values']
-                    ),
-                    $result['errors'],
-                    'Edit Participant'
-                );
-
-                return;
-            }
-
-            throw $e;
-        } catch (
-            InvalidArgumentException |
-            RuntimeException $e
-        ) {
-            $result['errors']['general'] =
-                $e->getMessage();
+        } catch (InvalidArgumentException $e) {
 
             $this->showForm(
                 $model,
-                array_merge(
-                    $existing,
-                    $result['values']
-                ),
-                $result['errors'],
+                $participant,
+                ['general' => $e->getMessage()],
+                'Edit Participant'
+            );
+
+        } catch (PDOException $e) {
+
+            if ((string) $e->getCode() === '23000') {
+                $message = 'A database constraint was violated. '
+                    . 'Please check the participant information.';
+            } else {
+                $message = 'Unable to update the participant. '
+                    . 'Please try again.';
+            }
+
+            $this->showForm(
+                $model,
+                $participant,
+                ['general' => $message],
                 'Edit Participant'
             );
         }
     }
 
-
     /**
-     * Deactivate a participant.
+     * Deactivate participant.
      */
     public function deactivate(string $id): void
     {
         Auth::requireLogin();
-
         $this->checkCsrf();
 
         $participantId = (int) $id;
 
         if ($participantId <= 0) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+            $this->abort(404, 'Participant not found.');
         }
 
-        $model = new ParticipantModel();
+        try {
+            (new ParticipantModel())->deactivate($participantId);
 
-        if (!$model->find($participantId)) {
-            $this->abort(
-                404,
-                'Participant not found.'
+            Auth::flash(
+                'success',
+                'Participant deactivated successfully.'
             );
+
+        } catch (RuntimeException $e) {
+
+            Auth::flash('error', $e->getMessage());
         }
 
-        $model->deactivate($participantId);
-
-        Auth::flash(
-            'success',
-            'Participant deactivated successfully.'
-        );
-
-        $this->redirect('/participants');
+        $this->redirect('/participants/' . $participantId);
     }
 
-
     /**
-     * Reactivate a participant.
+     * Activate participant.
      */
     public function activate(string $id): void
     {
         Auth::requireLogin();
-
         $this->checkCsrf();
 
         $participantId = (int) $id;
 
         if ($participantId <= 0) {
-            $this->abort(
-                404,
-                'Participant not found.'
-            );
+            $this->abort(404, 'Participant not found.');
         }
 
-        $model = new ParticipantModel();
+        try {
+            (new ParticipantModel())->activate($participantId);
 
-        if (!$model->find($participantId)) {
-            $this->abort(
-                404,
-                'Participant not found.'
+            Auth::flash(
+                'success',
+                'Participant activated successfully.'
             );
+
+        } catch (RuntimeException $e) {
+
+            Auth::flash('error', $e->getMessage());
         }
 
-        $model->activate($participantId);
-
-        Auth::flash(
-            'success',
-            'Participant activated successfully.'
-        );
-
-        $this->redirect('/participants');
+        $this->redirect('/participants/' . $participantId);
     }
-
-
-    /**
-     * Read and validate submitted participant data.
-     */
-    private function validatedInput(): array
-    {
-        $nationalityId = trim(
-            (string) ($_POST['nationality_id'] ?? '')
-        );
-
-        $values = [
-            'full_name' => trim(
-                (string) ($_POST['full_name'] ?? '')
-            ),
-
-            'full_name_ar' => trim(
-                (string) ($_POST['full_name_ar'] ?? '')
-            ),
-
-            'national_id' => trim(
-                (string) ($_POST['national_id'] ?? '')
-            ),
-
-            'passport_number' => trim(
-                (string) ($_POST['passport_number'] ?? '')
-            ),
-
-            'email' => trim(
-                (string) ($_POST['email'] ?? '')
-            ),
-
-            'mobile' => trim(
-                (string) ($_POST['mobile'] ?? '')
-            ),
-
-            'gender' => strtoupper(trim(
-                (string) ($_POST['gender'] ?? '')
-            )),
-
-            'nationality_id' => $nationalityId,
-
-            'date_of_birth' => trim(
-                (string) ($_POST['date_of_birth'] ?? '')
-            ),
-
-            'notes' => trim(
-                (string) ($_POST['notes'] ?? '')
-            )
-        ];
-
-        $errors = [];
-
-        if ($values['full_name'] === '') {
-            $errors['full_name'] =
-                'Participant name is required.';
-        }
-
-        if (
-            $values['email'] !== '' &&
-            !filter_var(
-                $values['email'],
-                FILTER_VALIDATE_EMAIL
-            )
-        ) {
-            $errors['email'] =
-                'Please enter a valid email address.';
-        }
-
-        if (
-            $values['gender'] !== '' &&
-            !in_array(
-                $values['gender'],
-                ['MALE', 'FEMALE', 'OTHER'],
-                true
-            )
-        ) {
-            $errors['gender'] =
-                'Please select a valid gender.';
-        }
-
-        if (
-            $values['nationality_id'] !== '' &&
-            (
-                !ctype_digit($values['nationality_id']) ||
-                (int) $values['nationality_id'] <= 0
-            )
-        ) {
-            $errors['nationality_id'] =
-                'Please select a valid nationality.';
-        }
-
-        if ($values['date_of_birth'] !== '') {
-            $date = DateTime::createFromFormat(
-                'Y-m-d',
-                $values['date_of_birth']
-            );
-
-            if (
-                !$date ||
-                $date->format('Y-m-d') !== $values['date_of_birth']
-            ) {
-                $errors['date_of_birth'] =
-                    'Please enter a valid date of birth.';
-            }
-        }
-
-        return [
-            'values' => $values,
-            'errors' => $errors
-        ];
-    }
-
 
     /**
      * Display participant form with dropdown data.
@@ -501,7 +295,6 @@ final class ParticipantController extends Controller
         array $errors,
         string $pageTitle
     ): void {
-
         $this->view('participants/form', [
             'pageTitle' => $pageTitle,
             'participant' => $participant,
@@ -509,20 +302,61 @@ final class ParticipantController extends Controller
             'errors' => $errors,
             'csrfToken' => Auth::csrfToken(),
             'flash' => Auth::pullFlash(),
-            'currentUser' => Auth::user()
+            'currentUser' => Auth::user(),
         ]);
     }
 
+    /**
+     * Collect submitted participant information.
+     *
+     * The participant number is never accepted from the form.
+     */
+    private function inputData(): array
+    {
+        return [
+            'full_name' => trim(
+                (string) ($_POST['full_name'] ?? '')
+            ),
+            'full_name_ar' => trim(
+                (string) ($_POST['full_name_ar'] ?? '')
+            ),
+            'national_id' => trim(
+                (string) ($_POST['national_id'] ?? '')
+            ),
+            'passport_number' => trim(
+                (string) ($_POST['passport_number'] ?? '')
+            ),
+            'email' => trim(
+                (string) ($_POST['email'] ?? '')
+            ),
+            'mobile' => trim(
+                (string) ($_POST['mobile'] ?? '')
+            ),
+            'gender' => trim(
+                (string) ($_POST['gender'] ?? '')
+            ),
+            'nationality_id' => trim(
+                (string) ($_POST['nationality_id'] ?? '')
+            ),
+            'date_of_birth' => trim(
+                (string) ($_POST['date_of_birth'] ?? '')
+            ),
+            'notes' => trim(
+                (string) ($_POST['notes'] ?? '')
+            ),
+        ];
+    }
 
     /**
-     * Verify CSRF token.
+     * Verify submitted CSRF token.
      */
     private function checkCsrf(): void
     {
         if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
             $this->abort(
                 419,
-                'Invalid or expired form token.'
+                'Your session has expired or the security token is invalid. '
+                . 'Please refresh the page and try again.'
             );
         }
     }

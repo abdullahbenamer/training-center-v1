@@ -1,10 +1,15 @@
 <?php
 declare(strict_types=1);
 
-class ParticipantModel extends Model
+/**
+ * Participant Model
+ *
+ * Handles participant database operations.
+ */
+final class ParticipantModel extends Model
 {
     /**
-     * Return participants with optional search and status filters.
+     * Retrieve participants with optional search and status filters.
      */
     public function all(array $filters = []): array
     {
@@ -19,72 +24,51 @@ class ParticipantModel extends Model
                 p.email,
                 p.mobile,
                 p.gender,
-                p.date_of_birth,
                 p.is_active,
-                p.created_at,
                 n.nationality_name,
                 n.nationality_name_ar,
-                COUNT(pe.enrollment_id) AS enrollment_count
+                (
+                    SELECT COUNT(*)
+                    FROM participant_enrollments pe
+                    WHERE pe.participant_id = p.participant_id
+                ) AS enrollment_count
             FROM participants p
             LEFT JOIN nationalities n
                 ON n.nationality_id = p.nationality_id
-            LEFT JOIN participant_enrollments pe
-                ON pe.participant_id = p.participant_id
+            WHERE 1 = 1
         ";
 
-        $conditions = [];
         $params = [];
 
-        if (!empty($filters['search'])) {
-            $conditions[] = "(
-                p.participant_code LIKE :search_code
-                OR p.full_name LIKE :search_name
-                OR p.full_name_ar LIKE :search_name_ar
-                OR p.national_id LIKE :search_national_id
-                OR p.passport_number LIKE :search_passport
-                OR p.mobile LIKE :search_mobile
-                OR p.email LIKE :search_email
-            )";
+        // Search
+        $search = trim((string) ($filters['search'] ?? ''));
 
-            $search = '%' . trim((string) $filters['search']) . '%';
+        if ($search !== '') {
+            $sql .= "
+                AND (
+                    p.participant_code LIKE :search
+                    OR p.full_name LIKE :search
+                    OR p.full_name_ar LIKE :search
+                    OR p.national_id LIKE :search
+                    OR p.passport_number LIKE :search
+                    OR p.email LIKE :search
+                    OR p.mobile LIKE :search
+                )
+            ";
 
-            $params['search_code'] = $search;
-            $params['search_name'] = $search;
-            $params['search_name_ar'] = $search;
-            $params['search_national_id'] = $search;
-            $params['search_passport'] = $search;
-            $params['search_mobile'] = $search;
-            $params['search_email'] = $search;
+            $params['search'] = '%' . $search . '%';
         }
 
-        if (isset($filters['status']) && $filters['status'] !== '') {
-            if ($filters['status'] === 'ACTIVE') {
-                $conditions[] = 'p.is_active = 1';
-            } elseif ($filters['status'] === 'INACTIVE') {
-                $conditions[] = 'p.is_active = 0';
-            }
-        }
+        // Status filter
+        $status = $filters['status'] ?? '';
 
-        if ($conditions) {
-            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        if ($status === 'active') {
+            $sql .= " AND p.is_active = 1";
+        } elseif ($status === 'inactive') {
+            $sql .= " AND p.is_active = 0";
         }
 
         $sql .= "
-            GROUP BY
-                p.participant_id,
-                p.participant_code,
-                p.full_name,
-                p.full_name_ar,
-                p.national_id,
-                p.passport_number,
-                p.email,
-                p.mobile,
-                p.gender,
-                p.date_of_birth,
-                p.is_active,
-                p.created_at,
-                n.nationality_name,
-                n.nationality_name_ar
             ORDER BY p.participant_id DESC
         ";
 
@@ -94,9 +78,8 @@ class ParticipantModel extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-
     /**
-     * Find one participant by ID.
+     * Find one participant by database ID.
      */
     public function find(int $participantId): ?array
     {
@@ -127,24 +110,20 @@ class ParticipantModel extends Model
         return $participant ?: null;
     }
 
-
     /**
-     * Return active nationalities for participant forms.
+     * Retrieve active nationalities for the form dropdown.
      */
     public function activeNationalities(): array
     {
         $sql = "
             SELECT
-                n.nationality_id,
-                n.nationality_name,
-                n.nationality_name_ar,
-                c.country_name,
-                c.country_name_ar
-            FROM nationalities n
-            LEFT JOIN countries c
-                ON c.country_id = n.country_id
-            WHERE n.is_active = 1
-            ORDER BY n.nationality_name ASC
+                nationality_id,
+                nationality_name,
+                nationality_name_ar,
+                country_id
+            FROM nationalities
+            WHERE is_active = 1
+            ORDER BY nationality_name ASC
         ";
 
         $stmt = $this->db->query($sql);
@@ -152,11 +131,12 @@ class ParticipantModel extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-
     /**
-     * Create a participant and generate a permanent participant code.
+     * Create a participant and generate a permanent participant number.
      *
-     * The participant code is based on the auto-increment participant_id.
+     * Format: P-000001
+     *
+     * The number is derived from the AUTO_INCREMENT participant_id.
      */
     public function create(array $data): int
     {
@@ -196,13 +176,14 @@ class ParticipantModel extends Model
             ";
 
             $stmt = $this->db->prepare($sql);
+
             $stmt->execute($data);
 
             $participantId = (int) $this->db->lastInsertId();
 
             if ($participantId <= 0) {
                 throw new RuntimeException(
-                    'Could not generate participant ID.'
+                    'Unable to generate participant ID.'
                 );
             }
 
@@ -213,15 +194,13 @@ class ParticipantModel extends Model
                 STR_PAD_LEFT
             );
 
-            $updateSql = "
+            $update = $this->db->prepare("
                 UPDATE participants
                 SET participant_code = :participant_code
                 WHERE participant_id = :participant_id
-            ";
+            ");
 
-            $updateStmt = $this->db->prepare($updateSql);
-
-            $updateStmt->execute([
+            $update->execute([
                 'participant_code' => $participantCode,
                 'participant_id' => $participantId
             ]);
@@ -240,14 +219,19 @@ class ParticipantModel extends Model
         }
     }
 
-
     /**
-     * Update a participant's personal information.
+     * Update participant personal information.
      *
-     * Participant code is permanent and cannot be changed here.
+     * Participant number is deliberately excluded.
      */
-    public function update(int $participantId, array $data): bool
+    public function update(int $participantId, array $data): void
     {
+        if ($participantId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid participant ID.'
+            );
+        }
+
         $data = $this->validateData($data);
 
         $data['participant_id'] = $participantId;
@@ -269,50 +253,64 @@ class ParticipantModel extends Model
 
         $stmt = $this->db->prepare($sql);
 
-        return $stmt->execute($data);
+        $stmt->execute($data);
+
+        if ($stmt->rowCount() === 0 && !$this->find($participantId)) {
+            throw new RuntimeException(
+                'Participant not found.'
+            );
+        }
     }
 
+    /**
+     * Deactivate a participant.
+     */
+    public function deactivate(int $participantId): void
+    {
+        $this->changeStatus($participantId, 0);
+    }
 
     /**
-     * Deactivate a participant instead of deleting the record.
+     * Activate a participant.
      */
-    public function deactivate(int $participantId): bool
+    public function activate(int $participantId): void
     {
-        $sql = "
+        $this->changeStatus($participantId, 1);
+    }
+
+    /**
+     * Update participant active status.
+     */
+    private function changeStatus(
+        int $participantId,
+        int $status
+    ): void {
+        if ($participantId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid participant ID.'
+            );
+        }
+
+        $stmt = $this->db->prepare("
             UPDATE participants
-            SET is_active = 0
+            SET is_active = :status
             WHERE participant_id = :participant_id
-        ";
+        ");
 
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute([
+        $stmt->execute([
+            'status' => $status,
             'participant_id' => $participantId
         ]);
+
+        if ($stmt->rowCount() === 0 && !$this->find($participantId)) {
+            throw new RuntimeException(
+                'Participant not found.'
+            );
+        }
     }
 
-
     /**
-     * Reactivate a previously deactivated participant.
-     */
-    public function activate(int $participantId): bool
-    {
-        $sql = "
-            UPDATE participants
-            SET is_active = 1
-            WHERE participant_id = :participant_id
-        ";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute([
-            'participant_id' => $participantId
-        ]);
-    }
-
-
-    /**
-     * Validate and normalize participant input.
+     * Validate and normalize participant information.
      */
     private function validateData(array $data): array
     {
@@ -320,7 +318,7 @@ class ParticipantModel extends Model
 
         if ($fullName === '') {
             throw new InvalidArgumentException(
-                'Participant name is required.'
+                'Participant English name is required.'
             );
         }
 
@@ -331,7 +329,7 @@ class ParticipantModel extends Model
             !filter_var($email, FILTER_VALIDATE_EMAIL)
         ) {
             throw new InvalidArgumentException(
-                'Please enter a valid email address.'
+                'Invalid email address.'
             );
         }
 
@@ -339,16 +337,12 @@ class ParticipantModel extends Model
             trim((string) ($data['gender'] ?? ''))
         );
 
-        if ($gender === '') {
-            $gender = null;
-        }
-
         if (
-            $gender !== null &&
+            $gender !== '' &&
             !in_array($gender, ['MALE', 'FEMALE', 'OTHER'], true)
         ) {
             throw new InvalidArgumentException(
-                'Please select a valid gender.'
+                'Invalid gender value.'
             );
         }
 
@@ -358,7 +352,7 @@ class ParticipantModel extends Model
 
         if ($dateOfBirth !== '') {
             $date = DateTime::createFromFormat(
-                'Y-m-d',
+                '!Y-m-d',
                 $dateOfBirth
             );
 
@@ -367,24 +361,19 @@ class ParticipantModel extends Model
                 $date->format('Y-m-d') !== $dateOfBirth
             ) {
                 throw new InvalidArgumentException(
-                    'Please enter a valid date of birth.'
+                    'Invalid date of birth.'
                 );
             }
-        } else {
-            $dateOfBirth = null;
         }
 
         $nationalityId = $data['nationality_id'] ?? null;
 
         if (
             $nationalityId === '' ||
-            $nationalityId === 0 ||
-            $nationalityId === '0'
+            $nationalityId === null
         ) {
             $nationalityId = null;
-
-        } elseif ($nationalityId !== null) {
-
+        } else {
             $nationalityId = filter_var(
                 $nationalityId,
                 FILTER_VALIDATE_INT
@@ -392,55 +381,43 @@ class ParticipantModel extends Model
 
             if ($nationalityId === false || $nationalityId <= 0) {
                 throw new InvalidArgumentException(
-                    'Please select a valid nationality.'
+                    'Invalid nationality.'
                 );
             }
         }
 
         return [
             'full_name' => $fullName,
-
             'full_name_ar' => $this->nullableString(
                 $data['full_name_ar'] ?? null
             ),
-
             'national_id' => $this->nullableString(
                 $data['national_id'] ?? null
             ),
-
             'passport_number' => $this->nullableString(
                 $data['passport_number'] ?? null
             ),
-
             'email' => $email !== '' ? $email : null,
-
             'mobile' => $this->nullableString(
                 $data['mobile'] ?? null
             ),
-
-            'gender' => $gender,
-
+            'gender' => $gender !== '' ? $gender : null,
             'nationality_id' => $nationalityId,
-
-            'date_of_birth' => $dateOfBirth,
-
+            'date_of_birth' => $dateOfBirth !== ''
+                ? $dateOfBirth
+                : null,
             'notes' => $this->nullableString(
                 $data['notes'] ?? null
             )
         ];
     }
 
-
     /**
      * Convert empty strings to NULL.
      */
     private function nullableString(mixed $value): ?string
     {
-        if ($value === null) {
-            return null;
-        }
-
-        $value = trim((string) $value);
+        $value = trim((string) ($value ?? ''));
 
         return $value !== '' ? $value : null;
     }

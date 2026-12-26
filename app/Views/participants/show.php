@@ -1,501 +1,329 @@
 <?php
 declare(strict_types=1);
 
-$isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+$lang = $_SESSION['lang'] ?? 'en';
+$isArabic = $lang === 'ar';
+$dir = $isArabic ? 'rtl' : 'ltr';
 
-$e = static function ($value): string {
-    return htmlspecialchars(
-        (string) ($value ?? ''),
-        ENT_QUOTES | ENT_SUBSTITUTE,
-        'UTF-8'
-    );
-};
-
-$baseUrl = rtrim(BASE_URL, '/');
-
-$participant = $participant ?? [];
+$e = static fn($value): string => htmlspecialchars(
+    (string) ($value ?? ''),
+    ENT_QUOTES,
+    'UTF-8'
+);
 
 $participantId = (int) ($participant['participant_id'] ?? 0);
-
+$participantCode = $participant['participant_code'] ?? '';
 $isActive = (int) ($participant['is_active'] ?? 0) === 1;
 
 $fullName = $isArabic
-    ? (
-        $participant['full_name_ar']
-        ?: $participant['full_name']
-    )
-    : (
-        $participant['full_name']
-        ?: $participant['full_name_ar']
-    );
+    ? ($participant['full_name_ar'] ?: $participant['full_name'])
+    : ($participant['full_name'] ?: $participant['full_name_ar']);
 
 $nationality = $isArabic
-    ? (
-        $participant['nationality_name_ar']
-        ?: $participant['nationality_name']
-    )
-    : (
-        $participant['nationality_name']
-        ?: $participant['nationality_name_ar']
-    );
+    ? ($participant['nationality_name_ar'] ?: $participant['nationality_name'])
+    : ($participant['nationality_name'] ?: $participant['nationality_name_ar']);
 
-$countryName = $isArabic
-    ? (
-        $participant['country_name_ar']
-        ?: $participant['country_name']
-    )
-    : (
-        $participant['country_name']
-        ?: $participant['country_name_ar']
-    );
+$country = $isArabic
+    ? ($participant['country_name_ar'] ?: $participant['country_name'])
+    : ($participant['country_name'] ?: $participant['country_name_ar']);
 
 $genderLabels = [
     'MALE' => $isArabic ? 'ذكر' : 'Male',
     'FEMALE' => $isArabic ? 'أنثى' : 'Female',
-    'OTHER' => $isArabic ? 'آخر' : 'Other'
+    'OTHER' => $isArabic ? 'آخر' : 'Other',
 ];
 
-$gender = strtoupper(
-    (string) ($participant['gender'] ?? '')
-);
+$gender = $participant['gender'] ?? '';
+$genderLabel = $genderLabels[strtoupper((string) $gender)] ?? $gender;
 
-$flashMessage = '';
-$flashType = 'info';
-
-if (is_array($flash ?? null)) {
-    $flashMessage = (string) ($flash['message'] ?? '');
-    $flashType = (string) ($flash['type'] ?? 'info');
-}
+$baseUrl = rtrim(BASE_URL, '/');
 ?>
 
-<div class="container-fluid py-3"
-     dir="<?= $isArabic ? 'rtl' : 'ltr' ?>">
+<div class="container-fluid py-3" dir="<?= $dir ?>">
 
     <!-- PAGE HEADER -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
         <div>
-
             <h3 class="mb-1">
-                <?= $isArabic ? 'ملف المشارك' : 'Participant Profile' ?>
+                <?= $isArabic ? 'بيانات المتدرب' : 'Participant Details' ?>
             </h3>
 
-            <p class="text-muted mb-0">
-                <?= $e($fullName ?: '—') ?>
-            </p>
-
+            <div class="text-muted">
+                <?= $isArabic ? 'الرقم التعريفي:' : 'Participant Code:' ?>
+                <strong><?= $e($participantCode) ?></strong>
+            </div>
         </div>
-
 
         <div class="d-flex flex-wrap gap-2">
 
-            <a href="<?= $e($baseUrl) ?>/participants"
+            <a href="<?= $baseUrl ?>/participants"
                class="btn btn-outline-secondary">
 
-                <?= $isArabic ? 'العودة إلى المشاركين' : 'Back to Participants' ?>
+                <i class="bi bi-arrow-left"></i>
+                <?= $isArabic ? 'قائمة المتدربين' : 'Back to Participants' ?>
 
             </a>
 
-
-            <a href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/edit"
+            <a href="<?= $baseUrl ?>/participants/<?= $participantId ?>/edit"
                class="btn btn-primary">
 
+                <i class="bi bi-pencil-square"></i>
                 <?= $isArabic ? 'تعديل البيانات' : 'Edit Participant' ?>
 
             </a>
 
         </div>
-
     </div>
-
 
     <!-- FLASH MESSAGE -->
-    <?php if ($flashMessage !== ''): ?>
+    <?php if (!empty($flash)): ?>
+        <?php
+        $alertType = match ($flash['type'] ?? 'info') {
+            'success' => 'success',
+            'error' => 'danger',
+            'warning' => 'warning',
+            default => 'info',
+        };
+        ?>
 
-        <div class="alert alert-<?= $e($flashType) ?> alert-dismissible fade show"
-             role="alert">
-
-            <?= $e($flashMessage) ?>
-
+        <div class="alert alert-<?= $alertType ?> alert-dismissible fade show">
+            <?= $e($flash['message'] ?? '') ?>
             <button type="button"
                     class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close">
-            </button>
-
+                    data-bs-dismiss="alert"></button>
         </div>
-
     <?php endif; ?>
 
+    <!-- PARTICIPANT STATUS -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
 
-    <!-- PARTICIPANT SUMMARY -->
-    <div class="card mb-4">
+            <div>
+                <h5 class="mb-1">
+                    <?= $e($fullName ?: ($isArabic ? 'بدون اسم' : 'Unnamed Participant')) ?>
+                </h5>
 
-        <div class="card-body">
+                <div class="text-muted small">
+                    <?= $e($participantCode) ?>
+                </div>
+            </div>
 
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
 
-                <div>
+                <?php if ($isActive): ?>
 
-                    <h4 class="mb-1">
-                        <?= $e($fullName ?: '—') ?>
-                    </h4>
+                    <span class="badge bg-success fs-6">
+                        <?= $isArabic ? 'نشط' : 'Active' ?>
+                    </span>
+
+                    <form method="POST"
+                          action="<?= $baseUrl ?>/participants/<?= $participantId ?>/deactivate"
+                          onsubmit="return confirm('<?= $isArabic ? 'هل أنت متأكد من إيقاف هذا المتدرب؟' : 'Are you sure you want to deactivate this participant?' ?>');">
+
+                        <input type="hidden"
+                               name="_token"
+                               value="<?= $e(Auth::csrfToken()) ?>">
+
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <?= $isArabic ? 'إيقاف' : 'Deactivate' ?>
+                        </button>
+
+                    </form>
+
+                <?php else: ?>
+
+                    <span class="badge bg-secondary fs-6">
+                        <?= $isArabic ? 'غير نشط' : 'Inactive' ?>
+                    </span>
+
+                    <form method="POST"
+                          action="<?= $baseUrl ?>/participants/<?= $participantId ?>/activate">
+
+                        <input type="hidden"
+                               name="_token"
+                               value="<?= $e(Auth::csrfToken()) ?>">
+
+                        <button type="submit" class="btn btn-outline-success btn-sm">
+                            <?= $isArabic ? 'تفعيل' : 'Activate' ?>
+                        </button>
+
+                    </form>
+
+                <?php endif; ?>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- PERSONAL INFORMATION -->
+        <div class="col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person me-2"></i>
+                        <?= $isArabic ? 'المعلومات الشخصية' : 'Personal Information' ?>
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <table class="table table-borderless mb-0">
+
+                        <tr>
+                            <th width="40%">
+                                <?= $isArabic ? 'الاسم بالإنجليزية' : 'English Name' ?>
+                            </th>
+                            <td><?= $e($participant['full_name']) ?: '—' ?></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'الاسم بالعربية' : 'Arabic Name' ?>
+                            </th>
+                            <td><?= $e($participant['full_name_ar']) ?: '—' ?></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'الجنس' : 'Gender' ?>
+                            </th>
+                            <td><?= $e($genderLabel) ?: '—' ?></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'تاريخ الميلاد' : 'Date of Birth' ?>
+                            </th>
+                            <td><?= $e($participant['date_of_birth']) ?: '—' ?></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'الجنسية' : 'Nationality' ?>
+                            </th>
+                            <td><?= $e($nationality) ?: '—' ?></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'الدولة' : 'Country' ?>
+                            </th>
+                            <td><?= $e($country) ?: '—' ?></td>
+                        </tr>
+
+                    </table>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- IDENTIFICATION AND CONTACT -->
+        <div class="col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="bi bi-card-text me-2"></i>
+                        <?= $isArabic ? 'بيانات الهوية والاتصال' : 'Identification & Contact' ?>
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <table class="table table-borderless mb-0">
+
+                        <tr>
+                            <th width="40%">
+                                <?= $isArabic ? 'الرقم الوطني' : 'National ID' ?>
+                            </th>
+                            <td><?= $e($participant['national_id']) ?: '—' ?></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'رقم جواز السفر' : 'Passport Number' ?>
+                            </th>
+                            <td><?= $e($participant['passport_number']) ?: '—' ?></td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'البريد الإلكتروني' : 'Email' ?>
+                            </th>
+                            <td>
+                                <?php if (!empty($participant['email'])): ?>
+                                    <a href="mailto:<?= $e($participant['email']) ?>">
+                                        <?= $e($participant['email']) ?>
+                                    </a>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <?= $isArabic ? 'رقم الهاتف' : 'Mobile' ?>
+                            </th>
+                            <td><?= $e($participant['mobile']) ?: '—' ?></td>
+                        </tr>
+
+                    </table>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- NOTES -->
+        <div class="col-12">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="bi bi-sticky me-2"></i>
+                        <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+                    </h5>
+                </div>
+
+                <div class="card-body">
+                    <?= !empty($participant['notes'])
+                        ? nl2br($e($participant['notes']))
+                        : '<span class="text-muted">—</span>' ?>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ENROLLMENT HISTORY -->
+        <div class="col-12">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="bi bi-journal-check me-2"></i>
+                        <?= $isArabic ? 'سجل الدورات التدريبية' : 'Training Enrollment History' ?>
+                    </h5>
+                </div>
+
+                <div class="card-body">
 
                     <div class="text-muted">
-                        <?= $isArabic ? 'رقم المشارك: ' : 'Participant Code: ' ?>
-                        <?= $e($participant['participant_code'] ?: '—') ?>
+                        <?= $isArabic
+                            ? 'سيظهر سجل الدورات والمجموعات التدريبية هنا بعد استكمال وحدة تسجيل المتدربين في المجموعات.'
+                            : 'Training events, groups, and enrollment details will appear here once the group enrollment module is implemented.' ?>
                     </div>
 
                 </div>
-
-
-                <div>
-
-                    <?php if ($isActive): ?>
-
-                        <span class="badge bg-success fs-6">
-                            <?= $isArabic ? 'نشط' : 'Active' ?>
-                        </span>
-
-                    <?php else: ?>
-
-                        <span class="badge bg-secondary fs-6">
-                            <?= $isArabic ? 'غير نشط' : 'Inactive' ?>
-                        </span>
-
-                    <?php endif; ?>
-
-                </div>
-
             </div>
-
         </div>
-
-    </div>
-
-
-    <!-- PERSONAL INFORMATION -->
-    <div class="card mb-4">
-
-        <div class="card-header bg-white py-3">
-
-            <strong>
-                <?= $isArabic ? 'المعلومات الشخصية' : 'Personal Information' ?>
-            </strong>
-
-        </div>
-
-
-        <div class="card-body">
-
-            <div class="row g-4">
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'الاسم باللغة الإنجليزية' : 'Full Name (English)' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?= $e($participant['full_name'] ?: '—') ?>
-                    </div>
-
-                </div>
-
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'الاسم باللغة العربية' : 'Full Name (Arabic)' ?>
-                    </div>
-
-                    <div class="fw-semibold" dir="rtl">
-                        <?= $e($participant['full_name_ar'] ?: '—') ?>
-                    </div>
-
-                </div>
-
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'الجنس' : 'Gender' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?= $e($genderLabels[$gender] ?? '—') ?>
-                    </div>
-
-                </div>
-
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'تاريخ الميلاد' : 'Date of Birth' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?= $e($participant['date_of_birth'] ?: '—') ?>
-                    </div>
-
-                </div>
-
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'الجنسية' : 'Nationality' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?= $e($nationality ?: '—') ?>
-                    </div>
-
-                </div>
-
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'الدولة' : 'Country' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?= $e($countryName ?: '—') ?>
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- IDENTIFICATION -->
-    <div class="card mb-4">
-
-        <div class="card-header bg-white py-3">
-
-            <strong>
-                <?= $isArabic ? 'بيانات الهوية' : 'Identification Information' ?>
-            </strong>
-
-        </div>
-
-
-        <div class="card-body">
-
-            <div class="row g-4">
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'الرقم الوطني' : 'National ID' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?= $e($participant['national_id'] ?: '—') ?>
-                    </div>
-
-                </div>
-
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'رقم جواز السفر' : 'Passport Number' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?= $e($participant['passport_number'] ?: '—') ?>
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- CONTACT INFORMATION -->
-    <div class="card mb-4">
-
-        <div class="card-header bg-white py-3">
-
-            <strong>
-                <?= $isArabic ? 'معلومات الاتصال' : 'Contact Information' ?>
-            </strong>
-
-        </div>
-
-
-        <div class="card-body">
-
-            <div class="row g-4">
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'البريد الإلكتروني' : 'Email Address' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?php if (!empty($participant['email'])): ?>
-
-                            <a href="mailto:<?= $e($participant['email']) ?>">
-                                <?= $e($participant['email']) ?>
-                            </a>
-
-                        <?php else: ?>
-
-                            —
-
-                        <?php endif; ?>
-                    </div>
-
-                </div>
-
-
-                <div class="col-md-6">
-
-                    <div class="text-muted small mb-1">
-                        <?= $isArabic ? 'رقم الهاتف المحمول' : 'Mobile Number' ?>
-                    </div>
-
-                    <div class="fw-semibold">
-                        <?php if (!empty($participant['mobile'])): ?>
-
-                            <a href="tel:<?= $e($participant['mobile']) ?>">
-                                <?= $e($participant['mobile']) ?>
-                            </a>
-
-                        <?php else: ?>
-
-                            —
-
-                        <?php endif; ?>
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- NOTES -->
-    <?php if (!empty($participant['notes'])): ?>
-
-        <div class="card mb-4">
-
-            <div class="card-header bg-white py-3">
-
-                <strong>
-                    <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
-                </strong>
-
-            </div>
-
-
-            <div class="card-body">
-
-                <div style="white-space: pre-wrap;"><?= $e($participant['notes']) ?></div>
-
-            </div>
-
-        </div>
-
-    <?php endif; ?>
-
-
-    <!-- ENROLLMENT HISTORY PLACEHOLDER -->
-    <div class="card mb-4">
-
-        <div class="card-header bg-white py-3">
-
-            <strong>
-                <?= $isArabic ? 'سجل التسجيل في الدورات التدريبية' : 'Training Enrollment History' ?>
-            </strong>
-
-        </div>
-
-
-        <div class="card-body text-center py-4">
-
-            <p class="text-muted mb-0">
-
-                <?= $isArabic
-                    ? 'سيظهر هنا سجل الدورات والمجموعات التي شارك فيها هذا المتدرب بعد تنفيذ إدارة التسجيل.'
-                    : 'The participant training and group enrollment history will appear here once enrollment management is implemented.' ?>
-
-            </p>
-
-        </div>
-
-    </div>
-
-
-    <!-- BOTTOM ACTIONS -->
-    <div class="d-flex flex-wrap gap-2 mb-4">
-
-        <a href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/edit"
-           class="btn btn-primary">
-
-            <?= $isArabic ? 'تعديل البيانات' : 'Edit Participant' ?>
-
-        </a>
-
-
-        <?php if ($isActive): ?>
-
-            <form method="POST"
-                  action="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/deactivate"
-                  onsubmit="return confirm('<?= $isArabic
-                      ? 'هل أنت متأكد من إلغاء تنشيط هذا المشارك؟'
-                      : 'Are you sure you want to deactivate this participant?' ?>');">
-
-                <input type="hidden"
-                       name="_token"
-                       value="<?= $e(Auth::csrfToken()) ?>">
-
-                <button type="submit"
-                        class="btn btn-outline-danger">
-
-                    <?= $isArabic ? 'تعطيل المشارك' : 'Deactivate Participant' ?>
-
-                </button>
-
-            </form>
-
-        <?php else: ?>
-
-            <form method="POST"
-                  action="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/activate"
-                  onsubmit="return confirm('<?= $isArabic
-                      ? 'هل تريد إعادة تنشيط هذا المشارك؟'
-                      : 'Do you want to reactivate this participant?' ?>');">
-
-                <input type="hidden"
-                       name="_token"
-                       value="<?= $e(Auth::csrfToken()) ?>">
-
-                <button type="submit"
-                        class="btn btn-outline-success">
-
-                    <?= $isArabic ? 'تنشيط المشارك' : 'Activate Participant' ?>
-
-                </button>
-
-            </form>
-
-        <?php endif; ?>
 
     </div>
 

@@ -23,6 +23,7 @@ class Controller
 
     protected function view(string $view, array $data = []): void
     {
+        
         $view = trim($view, '/');
 
         if (
@@ -62,7 +63,6 @@ class Controller
                 'Application layout not found: ' . $layoutFile
             );
         }
-
         require $layoutFile;
     }
 

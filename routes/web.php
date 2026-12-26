@@ -77,7 +77,6 @@ $router->post('/training-groups/:id/update', 'TrainingGroupController@update');
 $router->get('/participants', 'ParticipantController@index');
 $router->get('/participants/create', 'ParticipantController@create');
 $router->post('/participants', 'ParticipantController@store');
-
 $router->get('/participants/:id', 'ParticipantController@show');
 $router->get('/participants/:id/edit', 'ParticipantController@edit');
 $router->post('/participants/:id/update', 'ParticipantController@update');
