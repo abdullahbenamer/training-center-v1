@@ -150,6 +150,80 @@ final class EnrollmentModel extends Model
         ]);
     }
 
+    /**
+ * Find possible duplicate participant records by exact name.
+ *
+ * Names are normalized for case and repeated whitespace.
+ * Matching records are returned for user review.
+ * No records are merged or modified.
+ */
+public function findPossibleMatches(
+    string $fullName,
+    string $fullNameAr = ''
+): array {
+
+    $fullName = $this->normalizeName($fullName);
+    $fullNameAr = $this->normalizeName($fullNameAr);
+
+    if ($fullName === '' && $fullNameAr === '') {
+        return [];
+    }
+
+    $conditions = [];
+    $params = [];
+
+    if ($fullName !== '') {
+        $conditions[] = "
+            LOWER(TRIM(full_name)) = LOWER(:full_name)
+        ";
+
+        $params['full_name'] = $fullName;
+    }
+
+    if ($fullNameAr !== '') {
+        $conditions[] = "
+            LOWER(TRIM(full_name_ar)) = LOWER(:full_name_ar)
+        ";
+
+        $params['full_name_ar'] = $fullNameAr;
+    }
+
+    $sql = "
+        SELECT
+            participant_id,
+            participant_code,
+            full_name,
+            full_name_ar,
+            national_id,
+            passport_number,
+            mobile,
+            email,
+            is_active
+
+        FROM participants
+
+        WHERE " . implode(' OR ', $conditions) . "
+
+        ORDER BY full_name ASC
+
+        LIMIT 20
+    ";
+
+    return $this->fetchAll($sql, $params);
+}
+
+
+/**
+ * Normalize participant names before comparison.
+ */
+private function normalizeName(string $name): string
+{
+    $name = trim($name);
+
+    $name = preg_replace('/\s+/u', ' ', $name) ?? $name;
+
+    return mb_strtolower($name, 'UTF-8');
+}
 
     /**
      * Save multiple enrollments in one transaction.
@@ -477,7 +551,108 @@ final class EnrollmentModel extends Model
         }
     }
 
+/**
+ * Withdraw a participant from a training group.
+ *
+ * The enrollment record is retained for historical purposes.
+ */
+public function withdrawEnrollment(
+    int $enrollmentId,
+    int $groupId,
+    string $reason = ''
+): bool {
 
+    if ($enrollmentId <= 0 || $groupId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid enrollment information.'
+        );
+    }
+
+    $this->db->beginTransaction();
+
+    try {
+
+        $enrollment = $this->fetchOne("
+            SELECT
+                enrollment_id,
+                participant_id,
+                status
+
+            FROM participant_enrollments
+
+            WHERE enrollment_id = :enrollment_id
+              AND group_id = :group_id
+
+            LIMIT 1
+
+            FOR UPDATE
+        ", [
+            'enrollment_id' => $enrollmentId,
+            'group_id' => $groupId
+        ]);
+
+        if (!$enrollment) {
+            throw new RuntimeException(
+                'Enrollment record not found.'
+            );
+        }
+
+        if ($enrollment['status'] === 'WITHDRAWN') {
+            throw new InvalidArgumentException(
+                'This participant has already been withdrawn.'
+            );
+        }
+
+        $reason = trim($reason);
+
+        $existingNotes = $this->fetchOne("
+            SELECT notes
+            FROM participant_enrollments
+            WHERE enrollment_id = :enrollment_id
+        ", [
+            'enrollment_id' => $enrollmentId
+        ]);
+
+        $notes = trim((string) ($existingNotes['notes'] ?? ''));
+
+        if ($reason !== '') {
+            $withdrawalNote = 'Withdrawal reason: ' . $reason;
+
+            $notes = $notes !== ''
+                ? $notes . "\n" . $withdrawalNote
+                : $withdrawalNote;
+        }
+
+        $stmt = $this->db->prepare("
+            UPDATE participant_enrollments
+
+            SET
+                status = 'WITHDRAWN',
+                notes = :notes
+
+            WHERE enrollment_id = :enrollment_id
+              AND group_id = :group_id
+        ");
+
+        $stmt->execute([
+            'notes' => $notes !== '' ? $notes : null,
+            'enrollment_id' => $enrollmentId,
+            'group_id' => $groupId
+        ]);
+
+        $this->db->commit();
+
+        return true;
+
+    } catch (Throwable $e) {
+
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
+    }
+}
     /**
      * Convert empty values to NULL.
      */
@@ -487,4 +662,6 @@ final class EnrollmentModel extends Model
 
         return $value === '' ? null : $value;
     }
-}
+
+    
+    }

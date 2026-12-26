@@ -251,7 +251,7 @@ $dateFormat = static function ($date): string {
                             <?= $isArabic ? 'الدورة التدريبية' : 'Training Course' ?>
                         </div>
 
-                        <div class="col-sm-8 fw-semibold">
+                        <div class="col-sm-8 fw-bold text-primary">
                             <?= $h($displayCourse) ?>
                         </div>
                     </div>

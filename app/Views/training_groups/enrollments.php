@@ -252,25 +252,35 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                     </div>
                 </div>
 
-                <div class="col-md-3">
-                    <div class="text-muted small">
-                        <?= $e($tr['course']) ?>
-                    </div>
+               <div class="col-md-3">
+    <div class="text-muted small">
+        <?= $e($tr['course']) ?>
+    </div>
 
-                    <div class="fw-semibold">
-                        <?= $e($courseName) ?>
-                    </div>
-                </div>
+    <div class="fw-bold text-primary">
+        <?= $e(
+            $isArabic
+                ? ($group['course_title_ar'] ?: $group['course_title'])
+                : $group['course_title']
+        ) ?>
+    </div>
+</div>
 
-                <div class="col-md-3">
-                    <div class="text-muted small">
-                        <?= $e($tr['customer']) ?>
-                    </div>
+              <div class="col-md-3">
+    <div class="text-muted small">
+        <?= $e($tr['customer']) ?>
+    </div>
 
-                    <div class="fw-semibold">
-                        <?= $e($customerName) ?>
-                    </div>
-                </div>
+    <div class="fw-semibold">
+        <?php
+        $customerDisplayName = $isArabic
+            ? ($group['customer_name_ar'] ?: $group['customer_name'])
+            : $group['customer_name'];
+        ?>
+
+        <?= $e($customerDisplayName ?: $tr['individual_public']) ?>
+    </div>
+</div>
 
                 <div class="col-md-3">
                     <div class="text-muted small">
