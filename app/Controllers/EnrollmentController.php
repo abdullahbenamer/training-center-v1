@@ -271,111 +271,123 @@ final class EnrollmentController extends Controller
         }
     }
 
-    /**
-     * Prepare participant rows from the editable grid
-     * and/or the pasted names field.
+   /**
+ * Prepare participant rows from the editable grid
+ * and/or the pasted names field.
+ */
+private function prepareRows(): array
+{
+    $rows = [];
+
+    /*
+     * 1. Editable grid.
      */
-    private function prepareRows(): array
-    {
-        $rows = [];
+    $gridRows = $_POST['participants'] ?? [];
 
-        /*
-         * 1. Editable grid.
-         *
-         * Expected structure:
-         * participants[0][participant_id]
-         * participants[0][full_name]
-         * participants[0][employee_number]
-         * participants[0][position]
-         * participants[0][department]
-         */
-        $gridRows = $_POST['participants'] ?? [];
+    if (is_array($gridRows)) {
+        foreach ($gridRows as $row) {
 
-        if (is_array($gridRows)) {
-            foreach ($gridRows as $row) {
-                if (!is_array($row)) {
-                    continue;
-                }
-
-                $participantId = filter_var(
-                    $row['participant_id'] ?? null,
-                    FILTER_VALIDATE_INT
-                );
-
-                $fullName = trim((string) ($row['full_name'] ?? ''));
-
-                $employeeNumber = trim(
-                    (string) ($row['employee_number'] ?? '')
-                );
-
-                $position = trim(
-                    (string) ($row['position'] ?? '')
-                );
-
-                $department = trim(
-                    (string) ($row['department'] ?? '')
-                );
-
-                // Ignore completely empty grid rows.
-                if (
-                    !$participantId &&
-                    $fullName === '' &&
-                    $employeeNumber === '' &&
-                    $position === '' &&
-                    $department === ''
-                ) {
-                    continue;
-                }
-
-                $rows[] = [
-                    'participant_id' => $participantId ?: null,
-                    'full_name'      => $fullName,
-                    'employee_number' => $employeeNumber,
-                    'position'       => $position,
-                    'department'     => $department,
-                ];
+            if (!is_array($row)) {
+                continue;
             }
-        }
 
-        /*
-         * 2. Pasted participant names.
-         *
-         * Names can be separated by:
-         * - New lines
-         * - Commas
-         * - Semicolons
-         */
-        $pastedNames = trim(
-            (string) ($_POST['pasted_names'] ?? '')
-        );
-
-        if ($pastedNames !== '') {
-            $names = preg_split(
-                '/[\r\n,;]+/u',
-                $pastedNames,
-                -1,
-                PREG_SPLIT_NO_EMPTY
+            $participantId = filter_var(
+                $row['participant_id'] ?? null,
+                FILTER_VALIDATE_INT
             );
 
-            foreach ($names ?: [] as $name) {
-                $name = trim($name);
+            $fullName = trim(
+                (string) ($row['full_name'] ?? '')
+            );
 
-                if ($name === '') {
-                    continue;
-                }
+            $fullNameAr = trim(
+                (string) ($row['full_name_ar'] ?? '')
+            );
 
-                $rows[] = [
-                    'participant_id' => null,
-                    'full_name'      => $name,
-                    'employee_number' => '',
-                    'position'       => '',
-                    'department'     => '',
-                ];
+            $employeeNumber = trim(
+                (string) ($row['employee_number'] ?? '')
+            );
+
+            $position = trim(
+                (string) ($row['position'] ?? '')
+            );
+
+            $department = trim(
+                (string) ($row['department'] ?? '')
+            );
+
+            $allowDuplicateName = filter_var(
+                $row['allow_duplicate_name'] ?? false,
+                FILTER_VALIDATE_BOOLEAN
+            );
+
+            // Ignore completely empty grid rows.
+            if (
+                !$participantId &&
+                $fullName === '' &&
+                $fullNameAr === '' &&
+                $employeeNumber === '' &&
+                $position === '' &&
+                $department === ''
+            ) {
+                continue;
             }
-        }
 
-        return $rows;
+            $rows[] = [
+                'participant_id' => $participantId ?: null,
+                'full_name' => $fullName,
+                'full_name_ar' => $fullNameAr,
+                'employee_number' => $employeeNumber,
+                'position' => $position,
+                'department' => $department,
+                'allow_duplicate_name' => $allowDuplicateName,
+            ];
+        }
     }
+
+    /*
+     * 2. Pasted participant names.
+     *
+     * Names can be separated by:
+     * - New lines
+     * - Commas
+     * - Semicolons
+     */
+    $pastedNames = trim(
+        (string) ($_POST['pasted_names'] ?? '')
+    );
+
+    if ($pastedNames !== '') {
+
+        $names = preg_split(
+            '/[\r\n,;]+/u',
+            $pastedNames,
+            -1,
+            PREG_SPLIT_NO_EMPTY
+        );
+
+        foreach ($names ?: [] as $name) {
+
+            $name = trim($name);
+
+            if ($name === '') {
+                continue;
+            }
+
+            $rows[] = [
+                'participant_id' => null,
+                'full_name' => $name,
+                'full_name_ar' => '',
+                'employee_number' => '',
+                'position' => '',
+                'department' => '',
+                'allow_duplicate_name' => false,
+            ];
+        }
+    }
+
+    return $rows;
+}
 
     /**
      * Search existing participants for enrollment.
