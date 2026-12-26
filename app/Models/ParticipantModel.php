@@ -94,6 +94,7 @@ class ParticipantModel extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+
     /**
      * Find one participant by ID.
      */
@@ -116,6 +117,7 @@ class ParticipantModel extends Model
         ";
 
         $stmt = $this->db->prepare($sql);
+
         $stmt->execute([
             'participant_id' => $participantId
         ]);
@@ -124,6 +126,7 @@ class ParticipantModel extends Model
 
         return $participant ?: null;
     }
+
 
     /**
      * Return active nationalities for participant forms.
@@ -149,51 +152,99 @@ class ParticipantModel extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+
     /**
-     * Create a participant.
+     * Create a participant and generate a permanent participant code.
+     *
+     * The participant code is based on the auto-increment participant_id.
      */
     public function create(array $data): int
     {
         $data = $this->validateData($data);
 
-        $sql = "
-            INSERT INTO participants (
-                participant_code,
-                full_name,
-                full_name_ar,
-                national_id,
-                passport_number,
-                email,
-                mobile,
-                gender,
-                nationality_id,
-                date_of_birth,
-                notes,
-                is_active
-            ) VALUES (
-                :participant_code,
-                :full_name,
-                :full_name_ar,
-                :national_id,
-                :passport_number,
-                :email,
-                :mobile,
-                :gender,
-                :nationality_id,
-                :date_of_birth,
-                :notes,
-                1
-            )
-        ";
+        try {
+            $this->db->beginTransaction();
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($data);
+            $sql = "
+                INSERT INTO participants (
+                    participant_code,
+                    full_name,
+                    full_name_ar,
+                    national_id,
+                    passport_number,
+                    email,
+                    mobile,
+                    gender,
+                    nationality_id,
+                    date_of_birth,
+                    notes,
+                    is_active
+                ) VALUES (
+                    NULL,
+                    :full_name,
+                    :full_name_ar,
+                    :national_id,
+                    :passport_number,
+                    :email,
+                    :mobile,
+                    :gender,
+                    :nationality_id,
+                    :date_of_birth,
+                    :notes,
+                    1
+                )
+            ";
 
-        return (int) $this->db->lastInsertId();
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($data);
+
+            $participantId = (int) $this->db->lastInsertId();
+
+            if ($participantId <= 0) {
+                throw new RuntimeException(
+                    'Could not generate participant ID.'
+                );
+            }
+
+            $participantCode = 'P-' . str_pad(
+                (string) $participantId,
+                6,
+                '0',
+                STR_PAD_LEFT
+            );
+
+            $updateSql = "
+                UPDATE participants
+                SET participant_code = :participant_code
+                WHERE participant_id = :participant_id
+            ";
+
+            $updateStmt = $this->db->prepare($updateSql);
+
+            $updateStmt->execute([
+                'participant_code' => $participantCode,
+                'participant_id' => $participantId
+            ]);
+
+            $this->db->commit();
+
+            return $participantId;
+
+        } catch (Throwable $e) {
+
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
     }
+
 
     /**
      * Update a participant's personal information.
+     *
+     * Participant code is permanent and cannot be changed here.
      */
     public function update(int $participantId, array $data): bool
     {
@@ -203,7 +254,6 @@ class ParticipantModel extends Model
 
         $sql = "
             UPDATE participants SET
-                participant_code = :participant_code,
                 full_name = :full_name,
                 full_name_ar = :full_name_ar,
                 national_id = :national_id,
@@ -221,6 +271,7 @@ class ParticipantModel extends Model
 
         return $stmt->execute($data);
     }
+
 
     /**
      * Deactivate a participant instead of deleting the record.
@@ -240,6 +291,7 @@ class ParticipantModel extends Model
         ]);
     }
 
+
     /**
      * Reactivate a previously deactivated participant.
      */
@@ -258,6 +310,7 @@ class ParticipantModel extends Model
         ]);
     }
 
+
     /**
      * Validate and normalize participant input.
      */
@@ -273,24 +326,46 @@ class ParticipantModel extends Model
 
         $email = trim((string) ($data['email'] ?? ''));
 
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (
+            $email !== '' &&
+            !filter_var($email, FILTER_VALIDATE_EMAIL)
+        ) {
             throw new InvalidArgumentException(
                 'Please enter a valid email address.'
             );
         }
 
-        $gender = trim((string) ($data['gender'] ?? ''));
+        $gender = strtoupper(
+            trim((string) ($data['gender'] ?? ''))
+        );
 
         if ($gender === '') {
             $gender = null;
         }
 
-        $dateOfBirth = trim((string) ($data['date_of_birth'] ?? ''));
+        if (
+            $gender !== null &&
+            !in_array($gender, ['MALE', 'FEMALE', 'OTHER'], true)
+        ) {
+            throw new InvalidArgumentException(
+                'Please select a valid gender.'
+            );
+        }
+
+        $dateOfBirth = trim(
+            (string) ($data['date_of_birth'] ?? '')
+        );
 
         if ($dateOfBirth !== '') {
-            $date = DateTime::createFromFormat('Y-m-d', $dateOfBirth);
+            $date = DateTime::createFromFormat(
+                'Y-m-d',
+                $dateOfBirth
+            );
 
-            if (!$date || $date->format('Y-m-d') !== $dateOfBirth) {
+            if (
+                !$date ||
+                $date->format('Y-m-d') !== $dateOfBirth
+            ) {
                 throw new InvalidArgumentException(
                     'Please enter a valid date of birth.'
                 );
@@ -301,9 +376,15 @@ class ParticipantModel extends Model
 
         $nationalityId = $data['nationality_id'] ?? null;
 
-        if ($nationalityId === '' || $nationalityId === 0 || $nationalityId === '0') {
+        if (
+            $nationalityId === '' ||
+            $nationalityId === 0 ||
+            $nationalityId === '0'
+        ) {
             $nationalityId = null;
+
         } elseif ($nationalityId !== null) {
+
             $nationalityId = filter_var(
                 $nationalityId,
                 FILTER_VALIDATE_INT
@@ -316,13 +397,7 @@ class ParticipantModel extends Model
             }
         }
 
-        $participantCode = trim((string) ($data['participant_code'] ?? ''));
-
         return [
-            'participant_code' => $participantCode !== ''
-                ? $participantCode
-                : null,
-
             'full_name' => $fullName,
 
             'full_name_ar' => $this->nullableString(
@@ -354,6 +429,7 @@ class ParticipantModel extends Model
             )
         ];
     }
+
 
     /**
      * Convert empty strings to NULL.

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 25, 2026 at 08:44 PM
+-- Generation Time: Dec 26, 2026 at 07:34 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -69,6 +69,333 @@ CREATE TABLE `certificates` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `cities`
+--
+
+CREATE TABLE `cities` (
+  `city_id` int(11) NOT NULL,
+  `country_id` int(11) NOT NULL,
+  `city_name` varchar(150) NOT NULL,
+  `city_name_ar` varchar(150) DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `cities`
+--
+
+INSERT INTO `cities` (`city_id`, `country_id`, `city_name`, `city_name_ar`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 1, 'Abu Dhabi', 'أبوظبي', 1, '2026-12-25 22:36:16', NULL),
+(2, 1, 'Ajman', 'عجمان', 1, '2026-12-25 22:36:16', NULL),
+(3, 1, 'Al Ain', 'العين', 1, '2026-12-25 22:36:16', NULL),
+(4, 1, 'Dubai', 'دبي', 1, '2026-12-25 22:36:16', NULL),
+(5, 1, 'Fujairah', NULL, 1, '2026-12-25 22:36:16', NULL),
+(6, 1, 'Ras Al Khaimah', NULL, 1, '2026-12-25 22:36:16', NULL),
+(7, 1, 'Sharjah', 'الشارقة', 1, '2026-12-25 22:36:16', NULL),
+(8, 2, 'Kabul', NULL, 1, '2026-12-25 22:36:16', NULL),
+(9, 3, 'Calgary', NULL, 1, '2026-12-25 22:36:16', NULL),
+(10, 3, 'Edmonton', NULL, 1, '2026-12-25 22:36:16', NULL),
+(11, 3, 'Montreal', 'مونتريال', 1, '2026-12-25 22:36:16', NULL),
+(12, 3, 'Ottawa', 'أوتاوا', 1, '2026-12-25 22:36:16', NULL),
+(13, 3, 'Quebec City', NULL, 1, '2026-12-25 22:36:16', NULL),
+(14, 3, 'Toronto', 'تورونتو', 1, '2026-12-25 22:36:16', NULL),
+(15, 3, 'Vancouver', 'فانكوفر', 1, '2026-12-25 22:36:16', NULL),
+(16, 3, 'Winnipeg', NULL, 1, '2026-12-25 22:36:16', NULL),
+(17, 4, 'Nicosia', NULL, 1, '2026-12-25 22:36:16', NULL),
+(18, 5, 'Berlin', 'برلين', 1, '2026-12-25 22:36:16', NULL),
+(19, 5, 'Cologne', NULL, 1, '2026-12-25 22:36:16', NULL),
+(20, 5, 'Dortmund', NULL, 1, '2026-12-25 22:36:16', NULL),
+(21, 5, 'Dusseldorf', NULL, 1, '2026-12-25 22:36:16', NULL),
+(22, 5, 'Frankfurt', 'فرانكفورت', 1, '2026-12-25 22:36:16', NULL),
+(23, 5, 'Hamburg', 'هامبورغ', 1, '2026-12-25 22:36:16', NULL),
+(24, 5, 'Leipzig', NULL, 1, '2026-12-25 22:36:16', NULL),
+(25, 5, 'Munich', 'ميونخ', 1, '2026-12-25 22:36:16', NULL),
+(26, 5, 'Stuttgart', NULL, 1, '2026-12-25 22:36:16', NULL),
+(27, 6, 'Algiers', 'الجزائر', 1, '2026-12-25 22:36:16', NULL),
+(28, 6, 'Annaba', 'عنابة', 1, '2026-12-25 22:36:16', NULL),
+(29, 6, 'Batna', 'باتنة', 1, '2026-12-25 22:36:16', NULL),
+(30, 6, 'Blida', 'البليدة', 1, '2026-12-25 22:36:16', NULL),
+(31, 6, 'Constantine', 'قسنطينة', 1, '2026-12-25 22:36:16', NULL),
+(32, 6, 'Oran', 'وهران', 1, '2026-12-25 22:36:16', NULL),
+(33, 6, 'Setif', 'سطيف', 1, '2026-12-25 22:36:16', NULL),
+(34, 6, 'Tlemcen', 'تلمسان', 1, '2026-12-25 22:36:16', NULL),
+(35, 7, 'Alexandria', 'الإسكندرية', 1, '2026-12-25 22:36:16', NULL),
+(36, 7, 'Aswan', 'أسوان', 1, '2026-12-25 22:36:16', NULL),
+(37, 7, 'Cairo', 'القاهرة', 1, '2026-12-25 22:36:16', NULL),
+(38, 7, 'Giza', 'الجيزة', 1, '2026-12-25 22:36:16', NULL),
+(39, 7, 'Luxor', 'الأقصر', 1, '2026-12-25 22:36:16', NULL),
+(40, 7, 'Mansoura', 'المنصورة', 1, '2026-12-25 22:36:16', NULL),
+(41, 7, 'Port Said', 'بورسعيد', 1, '2026-12-25 22:36:16', NULL),
+(42, 7, 'Suez', 'السويس', 1, '2026-12-25 22:36:16', NULL),
+(43, 7, 'Tanta', 'طنطا', 1, '2026-12-25 22:36:16', NULL),
+(44, 8, 'Barcelona', 'برشلونة', 1, '2026-12-25 22:36:16', NULL),
+(45, 8, 'Bilbao', NULL, 1, '2026-12-25 22:36:16', NULL),
+(46, 8, 'Granada', NULL, 1, '2026-12-25 22:36:16', NULL),
+(47, 8, 'Madrid', 'مدريد', 1, '2026-12-25 22:36:16', NULL),
+(48, 8, 'Malaga', NULL, 1, '2026-12-25 22:36:16', NULL),
+(49, 8, 'Seville', NULL, 1, '2026-12-25 22:36:16', NULL),
+(50, 8, 'Valencia', NULL, 1, '2026-12-25 22:36:16', NULL),
+(51, 8, 'Zaragoza', NULL, 1, '2026-12-25 22:36:16', NULL),
+(52, 9, 'Bordeaux', NULL, 1, '2026-12-25 22:36:16', NULL),
+(53, 9, 'Lille', NULL, 1, '2026-12-25 22:36:16', NULL),
+(54, 9, 'Lyon', 'ليون', 1, '2026-12-25 22:36:16', NULL),
+(55, 9, 'Marseille', 'مرسيليا', 1, '2026-12-25 22:36:16', NULL),
+(56, 9, 'Nantes', NULL, 1, '2026-12-25 22:36:16', NULL),
+(57, 9, 'Nice', NULL, 1, '2026-12-25 22:36:16', NULL),
+(58, 9, 'Paris', 'باريس', 1, '2026-12-25 22:36:16', NULL),
+(59, 9, 'Strasbourg', NULL, 1, '2026-12-25 22:36:16', NULL),
+(60, 9, 'Toulouse', NULL, 1, '2026-12-25 22:36:16', NULL),
+(61, 10, 'Birmingham', 'برمنغهام', 1, '2026-12-25 22:36:16', NULL),
+(62, 10, 'Bristol', NULL, 1, '2026-12-25 22:36:16', NULL),
+(63, 10, 'Edinburgh', 'إدنبرة', 1, '2026-12-25 22:36:16', NULL),
+(64, 10, 'Glasgow', 'غلاسكو', 1, '2026-12-25 22:36:16', NULL),
+(65, 10, 'Leeds', NULL, 1, '2026-12-25 22:36:16', NULL),
+(66, 10, 'Liverpool', 'ليفربول', 1, '2026-12-25 22:36:16', NULL),
+(67, 10, 'Manchester', 'مانشستر', 1, '2026-12-25 22:36:16', NULL),
+(68, 10, 'Sheffield', NULL, 1, '2026-12-25 22:36:16', NULL),
+(69, 11, 'Athens', 'أثينا', 1, '2026-12-25 22:36:16', NULL),
+(70, 11, 'Heraklion', NULL, 1, '2026-12-25 22:36:16', NULL),
+(71, 11, 'Larissa', NULL, 1, '2026-12-25 22:36:16', NULL),
+(72, 11, 'Patras', NULL, 1, '2026-12-25 22:36:16', NULL),
+(73, 11, 'Thessaloniki', NULL, 1, '2026-12-25 22:36:16', NULL),
+(74, 12, 'Bandung', NULL, 1, '2026-12-25 22:36:16', NULL),
+(75, 12, 'Denpasar', NULL, 1, '2026-12-25 22:36:16', NULL),
+(76, 12, 'Jakarta', 'جاكرتا', 1, '2026-12-25 22:36:16', NULL),
+(77, 12, 'Makassar', NULL, 1, '2026-12-25 22:36:16', NULL),
+(78, 12, 'Medan', NULL, 1, '2026-12-25 22:36:16', NULL),
+(79, 12, 'Semarang', NULL, 1, '2026-12-25 22:36:16', NULL),
+(80, 12, 'Surabaya', NULL, 1, '2026-12-25 22:36:16', NULL),
+(81, 12, 'Yogyakarta', NULL, 1, '2026-12-25 22:36:16', NULL),
+(82, 13, 'Cork', NULL, 1, '2026-12-25 22:36:16', NULL),
+(83, 13, 'Dublin', NULL, 1, '2026-12-25 22:36:16', NULL),
+(84, 13, 'Galway', NULL, 1, '2026-12-25 22:36:16', NULL),
+(85, 13, 'Limerick', NULL, 1, '2026-12-25 22:36:16', NULL),
+(86, 13, 'Waterford', NULL, 1, '2026-12-25 22:36:16', NULL),
+(87, 14, 'Baghdad', 'بغداد', 1, '2026-12-25 22:36:16', NULL),
+(88, 14, 'Basra', 'البصرة', 1, '2026-12-25 22:36:16', NULL),
+(89, 14, 'Erbil', 'أربيل', 1, '2026-12-25 22:36:16', NULL),
+(90, 14, 'Karbala', NULL, 1, '2026-12-25 22:36:16', NULL),
+(91, 14, 'Mosul', 'الموصل', 1, '2026-12-25 22:36:16', NULL),
+(92, 14, 'Najaf', NULL, 1, '2026-12-25 22:36:16', NULL),
+(93, 14, 'Sulaymaniyah', NULL, 1, '2026-12-25 22:36:16', NULL),
+(94, 15, 'Tehran', NULL, 1, '2026-12-25 22:36:16', NULL),
+(95, 16, 'Bologna', NULL, 1, '2026-12-25 22:36:16', NULL),
+(96, 16, 'Florence', NULL, 1, '2026-12-25 22:36:16', NULL),
+(97, 16, 'Genoa', NULL, 1, '2026-12-25 22:36:16', NULL),
+(98, 16, 'Milan', 'ميلانو', 1, '2026-12-25 22:36:16', NULL),
+(99, 16, 'Naples', NULL, 1, '2026-12-25 22:36:16', NULL),
+(100, 16, 'Palermo', NULL, 1, '2026-12-25 22:36:16', NULL),
+(101, 16, 'Rome', 'روما', 1, '2026-12-25 22:36:16', NULL),
+(102, 16, 'Turin', NULL, 1, '2026-12-25 22:36:16', NULL),
+(103, 16, 'Venice', NULL, 1, '2026-12-25 22:36:16', NULL),
+(104, 17, 'Amman', 'عمّان', 1, '2026-12-25 22:36:16', NULL),
+(105, 17, 'Aqaba', 'العقبة', 1, '2026-12-25 22:36:16', NULL),
+(106, 17, 'Irbid', 'إربد', 1, '2026-12-25 22:36:16', NULL),
+(107, 17, 'Madaba', NULL, 1, '2026-12-25 22:36:16', NULL),
+(108, 17, 'Zarqa', 'الزرقاء', 1, '2026-12-25 22:36:16', NULL),
+(109, 18, 'Fukuoka', NULL, 1, '2026-12-25 22:36:16', NULL),
+(110, 18, 'Kobe', NULL, 1, '2026-12-25 22:36:16', NULL),
+(111, 18, 'Kyoto', NULL, 1, '2026-12-25 22:36:16', NULL),
+(112, 18, 'Nagoya', NULL, 1, '2026-12-25 22:36:16', NULL),
+(113, 18, 'Osaka', 'أوساكا', 1, '2026-12-25 22:36:16', NULL),
+(114, 18, 'Sapporo', NULL, 1, '2026-12-25 22:36:16', NULL),
+(115, 18, 'Tokyo', 'طوكيو', 1, '2026-12-25 22:36:16', NULL),
+(116, 18, 'Yokohama', NULL, 1, '2026-12-25 22:36:16', NULL),
+(117, 19, 'Ahmadi', NULL, 1, '2026-12-25 22:36:16', NULL),
+(118, 19, 'Hawalli', NULL, 1, '2026-12-25 22:36:16', NULL),
+(119, 19, 'Kuwait City', 'مدينة الكويت', 1, '2026-12-25 22:36:16', NULL),
+(120, 19, 'Salmiya', NULL, 1, '2026-12-25 22:36:16', NULL),
+(121, 20, 'Beirut', 'بيروت', 1, '2026-12-25 22:36:16', NULL),
+(122, 20, 'Byblos', NULL, 1, '2026-12-25 22:36:16', NULL),
+(123, 20, 'Sidon', 'صيدا', 1, '2026-12-25 22:36:16', NULL),
+(124, 20, 'Tripoli', 'طرابلس', 1, '2026-12-25 22:36:16', NULL),
+(125, 20, 'Tyre', 'صور', 1, '2026-12-25 22:36:16', NULL),
+(126, 20, 'Zahle', NULL, 1, '2026-12-25 22:36:16', NULL),
+(127, 21, 'Ajdabiya', 'أجدابيا', 1, '2026-12-25 22:36:16', NULL),
+(128, 21, 'Benghazi', 'بنغازي', 1, '2026-12-25 22:36:16', NULL),
+(129, 21, 'Derna', 'درنة', 1, '2026-12-25 22:36:16', NULL),
+(130, 21, 'Gharyan', 'غريان', 1, '2026-12-25 22:36:16', NULL),
+(131, 21, 'Misrata', 'مصراتة', 1, '2026-12-25 22:36:16', NULL),
+(132, 21, 'Sabha', 'سبها', 1, '2026-12-25 22:36:16', NULL),
+(133, 21, 'Tobruk', 'طبرق', 1, '2026-12-25 22:36:16', NULL),
+(134, 21, 'Tripoli', 'طرابلس', 1, '2026-12-25 22:36:16', NULL),
+(135, 21, 'Zawiya', 'الزاوية', 1, '2026-12-25 22:36:16', NULL),
+(136, 22, 'Agadir', 'أكادير', 1, '2026-12-25 22:36:16', NULL),
+(137, 22, 'Fes', 'فاس', 1, '2026-12-25 22:36:16', NULL),
+(138, 22, 'Rabat', 'الرباط', 1, '2026-12-25 22:36:16', NULL),
+(139, 22, 'Tangier', 'طنجة', 1, '2026-12-25 22:36:16', NULL),
+(140, 23, 'Valletta', NULL, 1, '2026-12-25 22:36:16', NULL),
+(141, 24, 'Muscat', 'مسقط', 1, '2026-12-25 22:36:16', NULL),
+(142, 24, 'Nizwa', NULL, 1, '2026-12-25 22:36:16', NULL),
+(143, 24, 'Salalah', 'صلالة', 1, '2026-12-25 22:36:16', NULL),
+(144, 24, 'Sohar', NULL, 1, '2026-12-25 22:36:16', NULL),
+(145, 24, 'Sur', NULL, 1, '2026-12-25 22:36:16', NULL),
+(146, 25, 'Baguio', NULL, 1, '2026-12-25 22:36:16', NULL),
+(147, 25, 'Cebu City', 'مدينة سيبو', 1, '2026-12-25 22:36:16', NULL),
+(148, 25, 'Davao City', 'مدينة دافاو', 1, '2026-12-25 22:36:16', NULL),
+(149, 25, 'Iloilo City', NULL, 1, '2026-12-25 22:36:16', NULL),
+(150, 25, 'Makati', NULL, 1, '2026-12-25 22:36:16', NULL),
+(151, 25, 'Manila', 'مانيلا', 1, '2026-12-25 22:36:16', NULL),
+(152, 25, 'Quezon City', 'مدينة كويزون', 1, '2026-12-25 22:36:16', NULL),
+(153, 25, 'Taguig', NULL, 1, '2026-12-25 22:36:16', NULL),
+(154, 26, 'Faisalabad', NULL, 1, '2026-12-25 22:36:16', NULL),
+(155, 26, 'Islamabad', 'إسلام آباد', 1, '2026-12-25 22:36:16', NULL),
+(156, 26, 'Karachi', 'كراتشي', 1, '2026-12-25 22:36:16', NULL),
+(157, 26, 'Lahore', 'لاهور', 1, '2026-12-25 22:36:16', NULL),
+(158, 26, 'Multan', NULL, 1, '2026-12-25 22:36:16', NULL),
+(159, 26, 'Peshawar', NULL, 1, '2026-12-25 22:36:16', NULL),
+(160, 26, 'Rawalpindi', NULL, 1, '2026-12-25 22:36:16', NULL),
+(161, 27, 'Gdansk', NULL, 1, '2026-12-25 22:36:16', NULL),
+(162, 27, 'Krakow', NULL, 1, '2026-12-25 22:36:16', NULL),
+(163, 27, 'Lodz', NULL, 1, '2026-12-25 22:36:16', NULL),
+(164, 27, 'Poznan', NULL, 1, '2026-12-25 22:36:16', NULL),
+(165, 27, 'Szczecin', NULL, 1, '2026-12-25 22:36:16', NULL),
+(166, 27, 'Warsaw', 'وارسو', 1, '2026-12-25 22:36:16', NULL),
+(167, 27, 'Wroclaw', NULL, 1, '2026-12-25 22:36:16', NULL),
+(168, 29, 'Braga', NULL, 1, '2026-12-25 22:36:16', NULL),
+(169, 29, 'Coimbra', NULL, 1, '2026-12-25 22:36:16', NULL),
+(170, 29, 'Faro', NULL, 1, '2026-12-25 22:36:16', NULL),
+(171, 29, 'Lisbon', 'لشبونة', 1, '2026-12-25 22:36:16', NULL),
+(172, 29, 'Porto', 'بورتو', 1, '2026-12-25 22:36:16', NULL),
+(173, 29, 'Vila Nova de Gaia', NULL, 1, '2026-12-25 22:36:16', NULL),
+(174, 30, 'Al Khor', NULL, 1, '2026-12-25 22:36:16', NULL),
+(175, 30, 'Al Rayyan', NULL, 1, '2026-12-25 22:36:16', NULL),
+(176, 30, 'Al Wakrah', NULL, 1, '2026-12-25 22:36:16', NULL),
+(177, 30, 'Doha', 'الدوحة', 1, '2026-12-25 22:36:16', NULL),
+(178, 31, 'Brasov', NULL, 1, '2026-12-25 22:36:16', NULL),
+(179, 31, 'Bucharest', NULL, 1, '2026-12-25 22:36:16', NULL),
+(180, 31, 'Cluj-Napoca', NULL, 1, '2026-12-25 22:36:16', NULL),
+(181, 31, 'Constanta', NULL, 1, '2026-12-25 22:36:16', NULL),
+(182, 31, 'Iasi', NULL, 1, '2026-12-25 22:36:16', NULL),
+(183, 31, 'Timisoara', NULL, 1, '2026-12-25 22:36:16', NULL),
+(184, 32, 'Abha', 'أبها', 1, '2026-12-25 22:36:16', NULL),
+(185, 32, 'Dammam', 'الدمام', 1, '2026-12-25 22:36:16', NULL),
+(186, 32, 'Jeddah', 'جدة', 1, '2026-12-25 22:36:16', NULL),
+(187, 32, 'Khobar', 'الخبر', 1, '2026-12-25 22:36:16', NULL),
+(188, 32, 'Mecca', 'مكة المكرمة', 1, '2026-12-25 22:36:16', NULL),
+(189, 32, 'Medina', 'المدينة المنورة', 1, '2026-12-25 22:36:16', NULL),
+(190, 32, 'Riyadh', 'الرياض', 1, '2026-12-25 22:36:16', NULL),
+(191, 32, 'Tabuk', 'تبوك', 1, '2026-12-25 22:36:16', NULL),
+(192, 32, 'Taif', 'الطائف', 1, '2026-12-25 22:36:16', NULL),
+(193, 33, 'El Obeid', 'الأبيض', 1, '2026-12-25 22:36:16', NULL),
+(194, 33, 'Kassala', 'كسلا', 1, '2026-12-25 22:36:16', NULL),
+(195, 33, 'Khartoum', 'الخرطوم', 1, '2026-12-25 22:36:16', NULL),
+(196, 33, 'Nyala', 'نيالا', 1, '2026-12-25 22:36:16', NULL),
+(197, 33, 'Omdurman', 'أم درمان', 1, '2026-12-25 22:36:16', NULL),
+(198, 33, 'Port Sudan', 'بورتسودان', 1, '2026-12-25 22:36:16', NULL),
+(199, 34, 'Singapore', 'سنغافورة', 1, '2026-12-25 22:36:16', NULL),
+(200, 35, 'Aleppo', 'حلب', 1, '2026-12-25 22:36:16', NULL),
+(201, 35, 'Damascus', 'دمشق', 1, '2026-12-25 22:36:16', NULL),
+(202, 35, 'Hama', NULL, 1, '2026-12-25 22:36:16', NULL),
+(203, 35, 'Homs', 'حمص', 1, '2026-12-25 22:36:16', NULL),
+(204, 35, 'Latakia', 'اللاذقية', 1, '2026-12-25 22:36:16', NULL),
+(205, 35, 'Tartus', NULL, 1, '2026-12-25 22:36:16', NULL),
+(206, 36, 'Bizerte', 'بنزرت', 1, '2026-12-25 22:36:16', NULL),
+(207, 36, 'Gabes', 'قابس', 1, '2026-12-25 22:36:16', NULL),
+(208, 36, 'Kairouan', 'القيروان', 1, '2026-12-25 22:36:16', NULL),
+(209, 36, 'Monastir', 'المنستير', 1, '2026-12-25 22:36:16', NULL),
+(210, 36, 'Sfax', 'صفاقس', 1, '2026-12-25 22:36:16', NULL),
+(211, 36, 'Sousse', 'سوسة', 1, '2026-12-25 22:36:16', NULL),
+(212, 36, 'Tunis', 'تونس', 1, '2026-12-25 22:36:16', NULL),
+(213, 37, 'Adana', 'أضنة', 1, '2026-12-25 22:36:16', NULL),
+(214, 37, 'Ankara', 'أنقرة', 1, '2026-12-25 22:36:16', NULL),
+(215, 37, 'Antalya', 'أنطاليا', 1, '2026-12-25 22:36:16', NULL),
+(216, 37, 'Bursa', 'بورصة', 1, '2026-12-25 22:36:16', NULL),
+(217, 37, 'Gaziantep', 'غازي عنتاب', 1, '2026-12-25 22:36:16', NULL),
+(218, 37, 'Istanbul', 'إسطنبول', 1, '2026-12-25 22:36:16', NULL),
+(219, 37, 'Izmir', 'إزمير', 1, '2026-12-25 22:36:16', NULL),
+(220, 37, 'Konya', 'قونية', 1, '2026-12-25 22:36:16', NULL),
+(221, 37, 'Trabzon', NULL, 1, '2026-12-25 22:36:16', NULL),
+(222, 38, 'Atlanta', NULL, 1, '2026-12-25 22:36:16', NULL),
+(223, 38, 'Boston', NULL, 1, '2026-12-25 22:36:16', NULL),
+(224, 38, 'Chicago', 'شيكاغو', 1, '2026-12-25 22:36:16', NULL),
+(225, 38, 'Dallas', NULL, 1, '2026-12-25 22:36:16', NULL),
+(226, 38, 'Houston', 'هيوستن', 1, '2026-12-25 22:36:16', NULL),
+(227, 38, 'Los Angeles', 'لوس أنجلوس', 1, '2026-12-25 22:36:16', NULL),
+(228, 38, 'Miami', NULL, 1, '2026-12-25 22:36:16', NULL),
+(229, 38, 'New York', 'نيويورك', 1, '2026-12-25 22:36:16', NULL),
+(230, 38, 'Philadelphia', NULL, 1, '2026-12-25 22:36:16', NULL),
+(231, 38, 'Phoenix', NULL, 1, '2026-12-25 22:36:16', NULL),
+(232, 38, 'San Antonio', NULL, 1, '2026-12-25 22:36:16', NULL),
+(233, 38, 'San Diego', NULL, 1, '2026-12-25 22:36:16', NULL),
+(234, 38, 'San Francisco', NULL, 1, '2026-12-25 22:36:16', NULL),
+(235, 38, 'San Jose', NULL, 1, '2026-12-25 22:36:16', NULL),
+(236, 38, 'Seattle', NULL, 1, '2026-12-25 22:36:16', NULL),
+(237, 38, 'Washington D.C.', NULL, 1, '2026-12-25 22:36:16', NULL),
+(238, 39, 'Aden', 'عدن', 1, '2026-12-25 22:36:16', NULL),
+(239, 39, 'Hodeidah', NULL, 1, '2026-12-25 22:36:16', NULL),
+(240, 39, 'Ibb', NULL, 1, '2026-12-25 22:36:16', NULL),
+(241, 39, 'Mukalla', NULL, 1, '2026-12-25 22:36:16', NULL),
+(242, 39, 'Sana\'a', 'صنعاء', 1, '2026-12-25 22:36:16', NULL),
+(243, 39, 'Taiz', NULL, 1, '2026-12-25 22:36:16', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `countries`
+--
+
+CREATE TABLE `countries` (
+  `country_id` int(11) NOT NULL,
+  `country_name` varchar(150) NOT NULL,
+  `country_name_ar` varchar(150) DEFAULT NULL,
+  `country_code` char(2) NOT NULL,
+  `phone_code` varchar(10) DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `countries`
+--
+
+INSERT INTO `countries` (`country_id`, `country_name`, `country_name_ar`, `country_code`, `phone_code`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'United Arab Emirates', 'الإمارات العربية المتحدة', 'AE', '+971', 1, '2026-12-25 22:35:00', NULL),
+(2, 'Afghanistan', 'أفغانستان', 'AF', '+93', 1, '2026-12-25 22:35:00', NULL),
+(3, 'Canada', 'كندا', 'CA', '+1', 1, '2026-12-25 22:35:00', NULL),
+(4, 'Cyprus', 'قبرص', 'CY', '+357', 1, '2026-12-25 22:35:00', NULL),
+(5, 'Germany', 'ألمانيا', 'DE', '+49', 1, '2026-12-25 22:35:00', NULL),
+(6, 'Algeria', 'الجزائر', 'DZ', '+213', 1, '2026-12-25 22:35:00', NULL),
+(7, 'Egypt', 'مصر', 'EG', '+20', 1, '2026-12-25 22:35:00', NULL),
+(8, 'Spain', 'إسبانيا', 'ES', '+34', 1, '2026-12-25 22:35:00', NULL),
+(9, 'France', 'فرنسا', 'FR', '+33', 1, '2026-12-25 22:35:00', NULL),
+(10, 'United Kingdom', 'المملكة المتحدة', 'GB', NULL, 1, '2026-12-25 22:35:00', NULL),
+(11, 'Greece', 'اليونان', 'GR', '+30', 1, '2026-12-25 22:35:00', NULL),
+(12, 'Indonesia', 'إندونيسيا', 'ID', '+62', 1, '2026-12-25 22:35:00', NULL),
+(13, 'Ireland', 'أيرلندا', 'IE', '+353', 1, '2026-12-25 22:35:00', NULL),
+(14, 'Iraq', 'العراق', 'IQ', '+964', 1, '2026-12-25 22:35:00', NULL),
+(15, 'Iran', 'إيران', 'IR', '+98', 1, '2026-12-25 22:35:00', NULL),
+(16, 'Italy', 'إيطاليا', 'IT', '+39', 1, '2026-12-25 22:35:00', NULL),
+(17, 'Jordan', 'الأردن', 'JO', '+962', 1, '2026-12-25 22:35:00', NULL),
+(18, 'Japan', 'اليابان', 'JP', '+81', 1, '2026-12-25 22:35:00', NULL),
+(19, 'Kuwait', 'الكويت', 'KW', '+965', 1, '2026-12-25 22:35:00', NULL),
+(20, 'Lebanon', 'لبنان', 'LB', '+961', 1, '2026-12-25 22:35:00', NULL),
+(21, 'Libya', 'ليبيا', 'LY', '+218', 1, '2026-12-25 22:35:00', NULL),
+(22, 'Morocco', 'المغرب', 'MA', '+212', 1, '2026-12-25 22:35:00', NULL),
+(23, 'Malta', 'مالطا', 'MT', '+356', 1, '2026-12-25 22:35:00', NULL),
+(24, 'Oman', 'عُمان', 'OM', '+968', 1, '2026-12-25 22:35:00', NULL),
+(25, 'Philippines', 'الفلبين', 'PH', '+63', 1, '2026-12-25 22:35:00', NULL),
+(26, 'Pakistan', 'باكستان', 'PK', '+92', 1, '2026-12-25 22:35:00', NULL),
+(27, 'Poland', 'بولندا', 'PL', '+48', 1, '2026-12-25 22:35:00', NULL),
+(28, 'Palestine', 'فلسطين', 'PS', NULL, 1, '2026-12-25 22:35:00', NULL),
+(29, 'Portugal', 'البرتغال', 'PT', '+351', 1, '2026-12-25 22:35:00', NULL),
+(30, 'Qatar', 'قطر', 'QA', '+974', 1, '2026-12-25 22:35:00', NULL),
+(31, 'Romania', 'رومانيا', 'RO', '+40', 1, '2026-12-25 22:35:00', NULL),
+(32, 'Saudi Arabia', 'المملكة العربية السعودية', 'SA', '+966', 1, '2026-12-25 22:35:00', NULL),
+(33, 'Sudan', 'السودان', 'SD', '+249', 1, '2026-12-25 22:35:00', NULL),
+(34, 'Singapore', 'سنغافورة', 'SG', '+65', 1, '2026-12-25 22:35:00', NULL),
+(35, 'Syria', 'سوريا', 'SY', '+963', 1, '2026-12-25 22:35:00', NULL),
+(36, 'Tunisia', 'تونس', 'TN', '+216', 1, '2026-12-25 22:35:00', NULL),
+(37, 'Türkiye', 'تركيا', 'TR', '+90', 1, '2026-12-25 22:35:00', NULL),
+(38, 'United States', 'الولايات المتحدة', 'US', '+1', 1, '2026-12-25 22:35:00', NULL),
+(39, 'Yemen', 'اليمن', 'YE', '+967', 1, '2026-12-25 22:35:00', NULL);
 
 -- --------------------------------------------------------
 
@@ -496,6 +823,37 @@ CREATE TABLE `invoice_payments` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `nationalities`
+--
+
+CREATE TABLE `nationalities` (
+  `nationality_id` int(11) NOT NULL,
+  `country_id` int(11) DEFAULT NULL,
+  `nationality_name` varchar(100) NOT NULL,
+  `nationality_name_ar` varchar(100) DEFAULT NULL,
+  `country_code` char(2) DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `nationalities`
+--
+
+INSERT INTO `nationalities` (`nationality_id`, `country_id`, `nationality_name`, `nationality_name_ar`, `country_code`, `is_active`, `created_at`) VALUES
+(1, NULL, 'Libyan', 'ليبي', 'LY', 1, '2026-12-25 22:13:41'),
+(2, NULL, 'Egyptian', 'مصري', 'EG', 1, '2026-12-25 22:13:41'),
+(3, NULL, 'Syrian', 'سوري', 'SY', 1, '2026-12-25 22:13:41'),
+(4, NULL, 'Tunisian', 'تونسي', 'TN', 1, '2026-12-25 22:13:41'),
+(5, NULL, 'Algerian', 'جزائري', 'DZ', 1, '2026-12-25 22:13:41'),
+(6, NULL, 'Sudanese', 'سوداني', 'SD', 1, '2026-12-25 22:13:41'),
+(7, NULL, 'Moroccan', 'مغربي', 'MA', 1, '2026-12-25 22:13:41'),
+(8, NULL, 'Filipino', 'فلبيني', 'PH', 1, '2026-12-25 22:13:41'),
+(9, NULL, 'Turkish', 'تركي', 'TR', 1, '2026-12-25 22:13:41');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `orders`
 --
 
@@ -629,6 +987,13 @@ CREATE TABLE `participants` (
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ;
 
+--
+-- Dumping data for table `participants`
+--
+
+INSERT INTO `participants` (`participant_id`, `participant_code`, `full_name`, `full_name_ar`, `national_id`, `passport_number`, `email`, `mobile`, `gender`, `nationality_id`, `date_of_birth`, `notes`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, NULL, 'Sumaya Abdullah Saleh', 'سمية عبدالله صالح', NULL, 'ِABC000111', 'sumaya@mail.com', '0987652345', 'FEMALE', 1, '1993-07-27', NULL, 1, '2026-12-25 22:57:42', '2026-12-26 08:31:49');
+
 -- --------------------------------------------------------
 
 --
@@ -638,6 +1003,7 @@ CREATE TABLE `participants` (
 CREATE TABLE `participant_enrollments` (
   `enrollment_id` int(11) NOT NULL,
   `participant_id` int(11) NOT NULL,
+  `event_id` int(11) NOT NULL,
   `group_id` int(11) NOT NULL,
   `employee_number` varchar(100) DEFAULT NULL,
   `position` varchar(255) DEFAULT NULL,
@@ -1081,6 +1447,22 @@ ALTER TABLE `certificates`
   ADD UNIQUE KEY `uq_certificate_enrollment` (`enrollment_id`);
 
 --
+-- Indexes for table `cities`
+--
+ALTER TABLE `cities`
+  ADD PRIMARY KEY (`city_id`),
+  ADD UNIQUE KEY `uq_city_country` (`country_id`,`city_name`),
+  ADD KEY `idx_city_country` (`country_id`);
+
+--
+-- Indexes for table `countries`
+--
+ALTER TABLE `countries`
+  ADD PRIMARY KEY (`country_id`),
+  ADD UNIQUE KEY `uq_country_code` (`country_code`),
+  ADD UNIQUE KEY `uq_country_name` (`country_name`);
+
+--
 -- Indexes for table `course_categories`
 --
 ALTER TABLE `course_categories`
@@ -1226,6 +1608,15 @@ ALTER TABLE `invoice_payments`
   ADD KEY `fk_invoice_payments_invoice` (`invoice_id`);
 
 --
+-- Indexes for table `nationalities`
+--
+ALTER TABLE `nationalities`
+  ADD PRIMARY KEY (`nationality_id`),
+  ADD UNIQUE KEY `uq_nationality_name` (`nationality_name`),
+  ADD UNIQUE KEY `uq_nationality_country_code` (`country_code`),
+  ADD KEY `idx_nationality_country` (`country_id`);
+
+--
 -- Indexes for table `orders`
 --
 ALTER TABLE `orders`
@@ -1266,7 +1657,8 @@ ALTER TABLE `other_income`
 --
 ALTER TABLE `participants`
   ADD PRIMARY KEY (`participant_id`),
-  ADD UNIQUE KEY `uq_participant_code` (`participant_code`);
+  ADD UNIQUE KEY `uq_participant_code` (`participant_code`),
+  ADD KEY `idx_participant_nationality` (`nationality_id`);
 
 --
 -- Indexes for table `participant_enrollments`
@@ -1274,8 +1666,10 @@ ALTER TABLE `participants`
 ALTER TABLE `participant_enrollments`
   ADD PRIMARY KEY (`enrollment_id`),
   ADD UNIQUE KEY `uq_participant_group` (`participant_id`,`group_id`),
+  ADD UNIQUE KEY `uq_participant_event` (`participant_id`,`event_id`),
   ADD KEY `idx_enrollment_participant` (`participant_id`),
-  ADD KEY `idx_enrollment_group` (`group_id`);
+  ADD KEY `idx_enrollment_group` (`group_id`),
+  ADD KEY `idx_enrollment_group_event` (`group_id`,`event_id`);
 
 --
 -- Indexes for table `payment_allocations`
@@ -1372,6 +1766,7 @@ ALTER TABLE `training_events`
 ALTER TABLE `training_groups`
   ADD PRIMARY KEY (`group_id`),
   ADD UNIQUE KEY `uq_group_number` (`group_number`),
+  ADD UNIQUE KEY `uq_group_event_pair` (`group_id`,`event_id`),
   ADD UNIQUE KEY `uq_event_customer` (`event_id`,`customer_id`),
   ADD UNIQUE KEY `uq_one_public_group_per_event` (`public_group_event_id`),
   ADD KEY `idx_groups_event` (`event_id`),
@@ -1408,6 +1803,18 @@ ALTER TABLE `categories`
 --
 ALTER TABLE `certificates`
   MODIFY `certificate_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `cities`
+--
+ALTER TABLE `cities`
+  MODIFY `city_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=256;
+
+--
+-- AUTO_INCREMENT for table `countries`
+--
+ALTER TABLE `countries`
+  MODIFY `country_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
 
 --
 -- AUTO_INCREMENT for table `currencies`
@@ -1504,6 +1911,12 @@ ALTER TABLE `invoices`
 --
 ALTER TABLE `invoice_payments`
   MODIFY `payment_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `nationalities`
+--
+ALTER TABLE `nationalities`
+  MODIFY `nationality_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `orders`
@@ -1636,6 +2049,12 @@ ALTER TABLE `certificates`
   ADD CONSTRAINT `fk_certificates_enrollment` FOREIGN KEY (`enrollment_id`) REFERENCES `participant_enrollments` (`enrollment_id`);
 
 --
+-- Constraints for table `cities`
+--
+ALTER TABLE `cities`
+  ADD CONSTRAINT `fk_city_country` FOREIGN KEY (`country_id`) REFERENCES `countries` (`country_id`);
+
+--
 -- Constraints for table `course_categories`
 --
 ALTER TABLE `course_categories`
@@ -1727,6 +2146,12 @@ ALTER TABLE `invoice_payments`
   ADD CONSTRAINT `fk_invoice_payments_invoice` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`invoice_id`);
 
 --
+-- Constraints for table `nationalities`
+--
+ALTER TABLE `nationalities`
+  ADD CONSTRAINT `fk_nationality_country` FOREIGN KEY (`country_id`) REFERENCES `countries` (`country_id`) ON DELETE SET NULL;
+
+--
 -- Constraints for table `orders`
 --
 ALTER TABLE `orders`
@@ -1743,10 +2168,16 @@ ALTER TABLE `other_income`
   ADD CONSTRAINT `fk_other_income_currency` FOREIGN KEY (`currency_id`) REFERENCES `currencies` (`currency_id`);
 
 --
+-- Constraints for table `participants`
+--
+ALTER TABLE `participants`
+  ADD CONSTRAINT `fk_participant_nationality` FOREIGN KEY (`nationality_id`) REFERENCES `nationalities` (`nationality_id`) ON DELETE SET NULL;
+
+--
 -- Constraints for table `participant_enrollments`
 --
 ALTER TABLE `participant_enrollments`
-  ADD CONSTRAINT `fk_enrollment_group` FOREIGN KEY (`group_id`) REFERENCES `training_groups` (`group_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_enrollment_group_event` FOREIGN KEY (`group_id`,`event_id`) REFERENCES `training_groups` (`group_id`, `event_id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_enrollment_participant` FOREIGN KEY (`participant_id`) REFERENCES `participants` (`participant_id`);
 
 --
