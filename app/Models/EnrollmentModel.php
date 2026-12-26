@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 final class EnrollmentModel extends Model
@@ -151,44 +152,44 @@ final class EnrollmentModel extends Model
     }
 
     /**
- * Find possible duplicate participant records by exact name.
- *
- * Names are normalized for case and repeated whitespace.
- * Matching records are returned for user review.
- * No records are merged or modified.
- */
-public function findPossibleMatches(
-    string $fullName,
-    string $fullNameAr = ''
-): array {
+     * Find possible duplicate participant records by exact name.
+     *
+     * Names are normalized for case and repeated whitespace.
+     * Matching records are returned for user review.
+     * No records are merged or modified.
+     */
+    public function findPossibleMatches(
+        string $fullName,
+        string $fullNameAr = ''
+    ): array {
 
-    $fullName = $this->normalizeName($fullName);
-    $fullNameAr = $this->normalizeName($fullNameAr);
+        $fullName = $this->normalizeName($fullName);
+        $fullNameAr = $this->normalizeName($fullNameAr);
 
-    if ($fullName === '' && $fullNameAr === '') {
-        return [];
-    }
+        if ($fullName === '' && $fullNameAr === '') {
+            return [];
+        }
 
-    $conditions = [];
-    $params = [];
+        $conditions = [];
+        $params = [];
 
-    if ($fullName !== '') {
-        $conditions[] = "
+        if ($fullName !== '') {
+            $conditions[] = "
             LOWER(TRIM(full_name)) = LOWER(:full_name)
         ";
 
-        $params['full_name'] = $fullName;
-    }
+            $params['full_name'] = $fullName;
+        }
 
-    if ($fullNameAr !== '') {
-        $conditions[] = "
+        if ($fullNameAr !== '') {
+            $conditions[] = "
             LOWER(TRIM(full_name_ar)) = LOWER(:full_name_ar)
         ";
 
-        $params['full_name_ar'] = $fullNameAr;
-    }
+            $params['full_name_ar'] = $fullNameAr;
+        }
 
-    $sql = "
+        $sql = "
         SELECT
             participant_id,
             participant_code,
@@ -209,21 +210,21 @@ public function findPossibleMatches(
         LIMIT 20
     ";
 
-    return $this->fetchAll($sql, $params);
-}
+        return $this->fetchAll($sql, $params);
+    }
 
 
-/**
- * Normalize participant names before comparison.
- */
-private function normalizeName(string $name): string
-{
-    $name = trim($name);
+    /**
+     * Normalize participant names before comparison.
+     */
+    private function normalizeName(string $name): string
+    {
+        $name = trim($name);
 
-    $name = preg_replace('/\s+/u', ' ', $name) ?? $name;
+        $name = preg_replace('/\s+/u', ' ', $name) ?? $name;
 
-    return mb_strtolower($name, 'UTF-8');
-}
+        return mb_strtolower($name, 'UTF-8');
+    }
 
     /**
      * Save multiple enrollments in one transaction.
@@ -361,8 +362,8 @@ private function normalizeName(string $name): string
                     if (!$participant) {
                         throw new InvalidArgumentException(
                             'Selected participant at row ' .
-                            ($index + 1) .
-                            ' does not exist or is inactive.'
+                                ($index + 1) .
+                                ' does not exist or is inactive.'
                         );
                     }
 
@@ -375,26 +376,61 @@ private function normalizeName(string $name): string
                     $seenParticipantIds[$participantId] = true;
 
                     $result['reused']++;
-
                 } else {
 
                     if ($fullName === '') {
                         throw new InvalidArgumentException(
                             'English name is required at row ' .
-                            ($index + 1) . '.'
+                                ($index + 1) . '.'
                         );
                     }
 
-                    $nameKey = mb_strtolower($fullName, 'UTF-8');
+                    // Normalize names before checking duplicates.
+                    $nameKey = $this->normalizeName($fullName);
+                    $nameArKey = $this->normalizeName($fullNameAr);
 
-                    if (isset($seenNames[$nameKey])) {
+                    $hasPossibleDuplicate = false;
+
+                    // Check duplicates within the current submission.
+                    if (isset($seenNames['en:' . $nameKey])) {
+                        $hasPossibleDuplicate = true;
+                    }
+
+                    if ($nameArKey !== '' && isset($seenNames['ar:' . $nameArKey])) {
+                        $hasPossibleDuplicate = true;
+                    }
+
+                    // Check existing participant records in the database.
+                    $possibleMatches = $this->findPossibleMatches(
+                        $fullName,
+                        $fullNameAr
+                    );
+
+                    if (!empty($possibleMatches)) {
+                        $hasPossibleDuplicate = true;
+                    }
+
+                    // Require explicit confirmation from the user.
+                    $duplicateConfirmed = filter_var(
+                        $row['allow_duplicate_name'] ?? false,
+                        FILTER_VALIDATE_BOOLEAN
+                    );
+
+                    if ($hasPossibleDuplicate && !$duplicateConfirmed) {
                         throw new InvalidArgumentException(
-                            'Duplicate name found in submitted rows: ' .
-                            $fullName
+                            'Possible duplicate participant found at row ' .
+                                ($index + 1) .
+                                '. Please review and confirm before creating a new record: ' .
+                                $fullName
                         );
                     }
 
-                    $seenNames[$nameKey] = true;
+                    // Remember this name for subsequent rows.
+                    $seenNames['en:' . $nameKey] = true;
+
+                    if ($nameArKey !== '') {
+                        $seenNames['ar:' . $nameArKey] = true;
+                    }
 
                     // Create participant record.
                     $stmt = $this->db->prepare("
@@ -440,41 +476,111 @@ private function normalizeName(string $name): string
                     $result['created']++;
                 }
 
-                // Check if participant is already enrolled
-                // in another group within this same event.
+                // Check whether this participant already has an enrollment
+                // in the same training event.
                 $existingEnrollment = $this->fetchOne("
-                    SELECT
-                        pe.enrollment_id,
-                        pe.group_id,
-                        tg.group_number
+    SELECT
+        pe.enrollment_id,
+        pe.group_id,
+        pe.status AS enrollment_status,
+        pe.notes AS enrollment_notes,
+        tg.group_number
 
-                    FROM participant_enrollments pe
+    FROM participant_enrollments pe
 
-                    INNER JOIN training_groups tg
-                        ON tg.group_id = pe.group_id
+    INNER JOIN training_groups tg
+        ON tg.group_id = pe.group_id
 
-                    WHERE pe.participant_id = :participant_id
-                      AND tg.event_id = :event_id
+    WHERE pe.participant_id = :participant_id
+      AND pe.event_id = :event_id
 
-                    LIMIT 1
-                ", [
+    LIMIT 1
+
+    FOR UPDATE
+", [
                     'participant_id' => $participantId,
                     'event_id' => $eventId
                 ]);
 
                 if ($existingEnrollment) {
 
-                    if ((int) $existingEnrollment['group_id'] === $groupId) {
+                    // An active enrollment must not be duplicated or moved.
+                    if ($existingEnrollment['enrollment_status'] !== 'WITHDRAWN') {
+
+                        if ((int) $existingEnrollment['group_id'] === $groupId) {
+                            throw new InvalidArgumentException(
+                                'This participant is already enrolled in this group.'
+                            );
+                        }
+
                         throw new InvalidArgumentException(
-                            'This participant is already enrolled in this group.'
+                            'This participant is already enrolled in group ' .
+                                $existingEnrollment['group_number'] .
+                                ' in the same training event.'
                         );
                     }
 
-                    throw new InvalidArgumentException(
-                        'This participant is already enrolled in group ' .
-                        $existingEnrollment['group_number'] .
-                        ' in the same training event.'
+                    // The previous enrollment was withdrawn.
+                    // Reactivate the existing record instead of inserting another one.
+                    $existingNotes = trim(
+                        (string) ($existingEnrollment['enrollment_notes'] ?? '')
                     );
+
+                    $newNotes = trim(
+                        (string) ($row['notes'] ?? '')
+                    );
+
+                    $reEnrollmentNote = 'Re-enrolled on ' . date('Y-m-d');
+
+                    $notesParts = array_filter([
+                        $existingNotes,
+                        $reEnrollmentNote,
+                        $newNotes
+                    ], static fn(string $value): bool => $value !== '');
+
+                    $updatedNotes = implode("\n", $notesParts);
+
+                    $stmt = $this->db->prepare("
+        UPDATE participant_enrollments
+        SET
+            group_id = :group_id,
+            employee_number = :employee_number,
+            position = :position,
+            department = :department,
+            enrollment_date = :enrollment_date,
+            agreed_fee = :agreed_fee,
+            currency_code = :currency_code,
+            status = 'ENROLLED',
+            notes = :notes
+        WHERE enrollment_id = :enrollment_id
+    ");
+
+                    $stmt->execute([
+                        'group_id' => $groupId,
+
+                        'employee_number' => $this->nullableValue(
+                            $row['employee_number'] ?? null
+                        ),
+
+                        'position' => $this->nullableValue(
+                            $row['position'] ?? null
+                        ),
+
+                        'department' => $this->nullableValue(
+                            $row['department'] ?? null
+                        ),
+
+                        'enrollment_date' => date('Y-m-d'),
+                        'agreed_fee' => $fee,
+                        'currency_code' => $currencyCode,
+                        'notes' => $updatedNotes !== '' ? $updatedNotes : null,
+                        'enrollment_id' => (int) $existingEnrollment['enrollment_id']
+                    ]);
+
+                    $result['enrolled']++;
+
+                    // Do not insert a second enrollment record.
+                    continue;
                 }
 
                 // Insert enrollment and preserve the group's
@@ -540,7 +646,6 @@ private function normalizeName(string $name): string
             $this->db->commit();
 
             return $result;
-
         } catch (Throwable $e) {
 
             if ($this->db->inTransaction()) {
@@ -551,28 +656,28 @@ private function normalizeName(string $name): string
         }
     }
 
-/**
- * Withdraw a participant from a training group.
- *
- * The enrollment record is retained for historical purposes.
- */
-public function withdrawEnrollment(
-    int $enrollmentId,
-    int $groupId,
-    string $reason = ''
-): bool {
+    /**
+     * Withdraw a participant from a training group.
+     *
+     * The enrollment record is retained for historical purposes.
+     */
+    public function withdrawEnrollment(
+        int $enrollmentId,
+        int $groupId,
+        string $reason = ''
+    ): bool {
 
-    if ($enrollmentId <= 0 || $groupId <= 0) {
-        throw new InvalidArgumentException(
-            'Invalid enrollment information.'
-        );
-    }
+        if ($enrollmentId <= 0 || $groupId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid enrollment information.'
+            );
+        }
 
-    $this->db->beginTransaction();
+        $this->db->beginTransaction();
 
-    try {
+        try {
 
-        $enrollment = $this->fetchOne("
+            $enrollment = $this->fetchOne("
             SELECT
                 enrollment_id,
                 participant_id,
@@ -587,43 +692,43 @@ public function withdrawEnrollment(
 
             FOR UPDATE
         ", [
-            'enrollment_id' => $enrollmentId,
-            'group_id' => $groupId
-        ]);
+                'enrollment_id' => $enrollmentId,
+                'group_id' => $groupId
+            ]);
 
-        if (!$enrollment) {
-            throw new RuntimeException(
-                'Enrollment record not found.'
-            );
-        }
+            if (!$enrollment) {
+                throw new RuntimeException(
+                    'Enrollment record not found.'
+                );
+            }
 
-        if ($enrollment['status'] === 'WITHDRAWN') {
-            throw new InvalidArgumentException(
-                'This participant has already been withdrawn.'
-            );
-        }
+            if ($enrollment['status'] === 'WITHDRAWN') {
+                throw new InvalidArgumentException(
+                    'This participant has already been withdrawn.'
+                );
+            }
 
-        $reason = trim($reason);
+            $reason = trim($reason);
 
-        $existingNotes = $this->fetchOne("
+            $existingNotes = $this->fetchOne("
             SELECT notes
             FROM participant_enrollments
             WHERE enrollment_id = :enrollment_id
         ", [
-            'enrollment_id' => $enrollmentId
-        ]);
+                'enrollment_id' => $enrollmentId
+            ]);
 
-        $notes = trim((string) ($existingNotes['notes'] ?? ''));
+            $notes = trim((string) ($existingNotes['notes'] ?? ''));
 
-        if ($reason !== '') {
-            $withdrawalNote = 'Withdrawal reason: ' . $reason;
+            if ($reason !== '') {
+                $withdrawalNote = 'Withdrawal reason: ' . $reason;
 
-            $notes = $notes !== ''
-                ? $notes . "\n" . $withdrawalNote
-                : $withdrawalNote;
-        }
+                $notes = $notes !== ''
+                    ? $notes . "\n" . $withdrawalNote
+                    : $withdrawalNote;
+            }
 
-        $stmt = $this->db->prepare("
+            $stmt = $this->db->prepare("
             UPDATE participant_enrollments
 
             SET
@@ -634,25 +739,24 @@ public function withdrawEnrollment(
               AND group_id = :group_id
         ");
 
-        $stmt->execute([
-            'notes' => $notes !== '' ? $notes : null,
-            'enrollment_id' => $enrollmentId,
-            'group_id' => $groupId
-        ]);
+            $stmt->execute([
+                'notes' => $notes !== '' ? $notes : null,
+                'enrollment_id' => $enrollmentId,
+                'group_id' => $groupId
+            ]);
 
-        $this->db->commit();
+            $this->db->commit();
 
-        return true;
+            return true;
+        } catch (Throwable $e) {
 
-    } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
 
-        if ($this->db->inTransaction()) {
-            $this->db->rollBack();
+            throw $e;
         }
-
-        throw $e;
     }
-}
     /**
      * Convert empty values to NULL.
      */
@@ -662,6 +766,4 @@ public function withdrawEnrollment(
 
         return $value === '' ? null : $value;
     }
-
-    
-    }
+}
