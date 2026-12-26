@@ -1,0 +1,490 @@
+<?php
+declare(strict_types=1);
+
+final class EnrollmentModel extends Model
+{
+    /**
+     * Return a group with its event and pricing information.
+     */
+    public function findGroup(int $groupId): ?array
+    {
+        return $this->fetchOne("
+            SELECT
+                tg.group_id,
+                tg.group_number,
+                tg.group_name,
+                tg.group_name_ar,
+                tg.event_id,
+                tg.customer_id,
+                tg.agreed_fee_per_participant,
+                tg.currency_code,
+                tg.status AS group_status,
+
+                te.event_number,
+                te.start_date,
+                te.end_date,
+                te.status AS event_status,
+
+                tc.course_title,
+                tc.course_title_ar,
+
+                c.customer_name,
+                c.customer_name_ar,
+
+                cur.currency_symbol
+
+            FROM training_groups tg
+
+            INNER JOIN training_events te
+                ON te.event_id = tg.event_id
+
+            INNER JOIN training_courses tc
+                ON tc.course_id = te.course_id
+
+            LEFT JOIN customers c
+                ON c.customer_id = tg.customer_id
+
+            LEFT JOIN currencies cur
+                ON cur.currency_code = tg.currency_code
+
+            WHERE tg.group_id = :group_id
+            LIMIT 1
+        ", [
+            'group_id' => $groupId
+        ]);
+    }
+
+
+    /**
+     * Return participants enrolled in a group.
+     */
+    public function allByGroup(int $groupId): array
+    {
+        return $this->fetchAll("
+            SELECT
+                pe.enrollment_id,
+                pe.participant_id,
+                pe.employee_number,
+                pe.position,
+                pe.department,
+                pe.enrollment_date,
+                pe.agreed_fee,
+                pe.currency_code,
+                pe.status AS enrollment_status,
+                pe.notes AS enrollment_notes,
+
+                p.participant_code,
+                p.full_name,
+                p.full_name_ar,
+                p.email,
+                p.mobile,
+                p.national_id,
+                p.passport_number
+
+            FROM participant_enrollments pe
+
+            INNER JOIN participants p
+                ON p.participant_id = pe.participant_id
+
+            WHERE pe.group_id = :group_id
+
+            ORDER BY
+                p.full_name ASC,
+                pe.enrollment_id ASC
+        ", [
+            'group_id' => $groupId
+        ]);
+    }
+
+
+    /**
+     * Search existing participants.
+     *
+     * This method only suggests possible matches.
+     * It never automatically merges participants.
+     */
+    public function searchParticipants(string $search): array
+    {
+        $search = trim($search);
+
+        if ($search === '') {
+            return [];
+        }
+
+        $term = '%' . $search . '%';
+
+        return $this->fetchAll("
+            SELECT
+                participant_id,
+                participant_code,
+                full_name,
+                full_name_ar,
+                national_id,
+                passport_number,
+                email,
+                mobile
+
+            FROM participants
+
+            WHERE is_active = 1
+              AND (
+                    full_name LIKE :name_en
+                    OR full_name_ar LIKE :name_ar
+                    OR participant_code LIKE :code
+                    OR national_id LIKE :national_id
+                    OR passport_number LIKE :passport
+                    OR email LIKE :email
+                    OR mobile LIKE :mobile
+              )
+
+            ORDER BY full_name ASC
+            LIMIT 30
+        ", [
+            'name_en' => $term,
+            'name_ar' => $term,
+            'code' => $term,
+            'national_id' => $term,
+            'passport' => $term,
+            'email' => $term,
+            'mobile' => $term
+        ]);
+    }
+
+
+    /**
+     * Save multiple enrollments in one transaction.
+     *
+     * Each row must contain either:
+     * - participant_id for an existing participant
+     * - full_name for a new participant
+     *
+     * Possible name matches are not merged automatically.
+     */
+    public function addEnrollments(
+        int $groupId,
+        array $rows
+    ): array {
+
+        if ($groupId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid training group.'
+            );
+        }
+
+        if (empty($rows)) {
+            throw new InvalidArgumentException(
+                'No participants were submitted.'
+            );
+        }
+
+        if (count($rows) > 500) {
+            throw new InvalidArgumentException(
+                'A maximum of 500 participants can be processed at once.'
+            );
+        }
+
+        $result = [
+            'created' => 0,
+            'reused' => 0,
+            'enrolled' => 0
+        ];
+
+        $this->db->beginTransaction();
+
+        try {
+
+            // Lock group and event information.
+            $group = $this->fetchOne("
+                SELECT
+                    tg.group_id,
+                    tg.event_id,
+                    tg.agreed_fee_per_participant,
+                    tg.currency_code,
+                    tg.status AS group_status,
+                    te.status AS event_status
+
+                FROM training_groups tg
+
+                INNER JOIN training_events te
+                    ON te.event_id = tg.event_id
+
+                WHERE tg.group_id = :group_id
+
+                FOR UPDATE
+            ", [
+                'group_id' => $groupId
+            ]);
+
+            if (!$group) {
+                throw new RuntimeException(
+                    'Training group not found.'
+                );
+            }
+
+            if ($group['group_status'] !== 'ACTIVE') {
+                throw new InvalidArgumentException(
+                    'Participants can only be added to active groups.'
+                );
+            }
+
+            if (in_array(
+                $group['event_status'],
+                ['COMPLETED', 'CANCELLED'],
+                true
+            )) {
+                throw new InvalidArgumentException(
+                    'Participants cannot be enrolled in a completed or cancelled event.'
+                );
+            }
+
+            $eventId = (int) $group['event_id'];
+
+            $fee = $group['agreed_fee_per_participant'];
+            $currencyCode = $group['currency_code'];
+
+            if ($fee === null || empty($currencyCode)) {
+                throw new RuntimeException(
+                    'The group must have a fee and currency before enrollment.'
+                );
+            }
+
+            $seenParticipantIds = [];
+            $seenNames = [];
+
+            foreach ($rows as $index => $row) {
+
+                if (!is_array($row)) {
+                    throw new InvalidArgumentException(
+                        'Invalid participant data at row ' . ($index + 1) . '.'
+                    );
+                }
+
+                $participantId = (int) (
+                    $row['participant_id'] ?? 0
+                );
+
+                $fullName = trim(
+                    (string) ($row['full_name'] ?? '')
+                );
+
+                $fullNameAr = trim(
+                    (string) ($row['full_name_ar'] ?? '')
+                );
+
+                // An existing participant must be explicitly selected.
+                if ($participantId > 0) {
+
+                    $participant = $this->fetchOne("
+                        SELECT participant_id
+                        FROM participants
+                        WHERE participant_id = :participant_id
+                          AND is_active = 1
+                        LIMIT 1
+                    ", [
+                        'participant_id' => $participantId
+                    ]);
+
+                    if (!$participant) {
+                        throw new InvalidArgumentException(
+                            'Selected participant at row ' .
+                            ($index + 1) .
+                            ' does not exist or is inactive.'
+                        );
+                    }
+
+                    if (isset($seenParticipantIds[$participantId])) {
+                        throw new InvalidArgumentException(
+                            'The same participant was selected more than once.'
+                        );
+                    }
+
+                    $seenParticipantIds[$participantId] = true;
+
+                    $result['reused']++;
+
+                } else {
+
+                    if ($fullName === '') {
+                        throw new InvalidArgumentException(
+                            'English name is required at row ' .
+                            ($index + 1) . '.'
+                        );
+                    }
+
+                    $nameKey = mb_strtolower($fullName, 'UTF-8');
+
+                    if (isset($seenNames[$nameKey])) {
+                        throw new InvalidArgumentException(
+                            'Duplicate name found in submitted rows: ' .
+                            $fullName
+                        );
+                    }
+
+                    $seenNames[$nameKey] = true;
+
+                    // Create participant record.
+                    $stmt = $this->db->prepare("
+                        INSERT INTO participants (
+                            full_name,
+                            full_name_ar,
+                            is_active
+                        ) VALUES (
+                            :full_name,
+                            :full_name_ar,
+                            1
+                        )
+                    ");
+
+                    $stmt->execute([
+                        'full_name' => $fullName,
+                        'full_name_ar' => $fullNameAr !== ''
+                            ? $fullNameAr
+                            : null
+                    ]);
+
+                    $participantId = (int) $this->db->lastInsertId();
+
+                    // Permanent participant number.
+                    $participantCode = 'P-' . str_pad(
+                        (string) $participantId,
+                        6,
+                        '0',
+                        STR_PAD_LEFT
+                    );
+
+                    $stmt = $this->db->prepare("
+                        UPDATE participants
+                        SET participant_code = :participant_code
+                        WHERE participant_id = :participant_id
+                    ");
+
+                    $stmt->execute([
+                        'participant_code' => $participantCode,
+                        'participant_id' => $participantId
+                    ]);
+
+                    $result['created']++;
+                }
+
+                // Check if participant is already enrolled
+                // in another group within this same event.
+                $existingEnrollment = $this->fetchOne("
+                    SELECT
+                        pe.enrollment_id,
+                        pe.group_id,
+                        tg.group_number
+
+                    FROM participant_enrollments pe
+
+                    INNER JOIN training_groups tg
+                        ON tg.group_id = pe.group_id
+
+                    WHERE pe.participant_id = :participant_id
+                      AND tg.event_id = :event_id
+
+                    LIMIT 1
+                ", [
+                    'participant_id' => $participantId,
+                    'event_id' => $eventId
+                ]);
+
+                if ($existingEnrollment) {
+
+                    if ((int) $existingEnrollment['group_id'] === $groupId) {
+                        throw new InvalidArgumentException(
+                            'This participant is already enrolled in this group.'
+                        );
+                    }
+
+                    throw new InvalidArgumentException(
+                        'This participant is already enrolled in group ' .
+                        $existingEnrollment['group_number'] .
+                        ' in the same training event.'
+                    );
+                }
+
+                // Insert enrollment and preserve the group's
+                // agreed fee as a historical snapshot.
+                $stmt = $this->db->prepare("
+                    INSERT INTO participant_enrollments (
+                        participant_id,
+                        event_id,
+                        group_id,
+                        employee_number,
+                        position,
+                        department,
+                        enrollment_date,
+                        agreed_fee,
+                        currency_code,
+                        status,
+                        notes
+                    ) VALUES (
+                        :participant_id,
+                        :event_id,
+                        :group_id,
+                        :employee_number,
+                        :position,
+                        :department,
+                        :enrollment_date,
+                        :agreed_fee,
+                        :currency_code,
+                        'ENROLLED',
+                        :notes
+                    )
+                ");
+
+                $stmt->execute([
+                    'participant_id' => $participantId,
+                    'event_id' => $eventId,
+                    'group_id' => $groupId,
+
+                    'employee_number' => $this->nullableValue(
+                        $row['employee_number'] ?? null
+                    ),
+
+                    'position' => $this->nullableValue(
+                        $row['position'] ?? null
+                    ),
+
+                    'department' => $this->nullableValue(
+                        $row['department'] ?? null
+                    ),
+
+                    'enrollment_date' => date('Y-m-d'),
+
+                    'agreed_fee' => $fee,
+                    'currency_code' => $currencyCode,
+
+                    'notes' => $this->nullableValue(
+                        $row['notes'] ?? null
+                    )
+                ]);
+
+                $result['enrolled']++;
+            }
+
+            $this->db->commit();
+
+            return $result;
+
+        } catch (Throwable $e) {
+
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+
+    /**
+     * Convert empty values to NULL.
+     */
+    private function nullableValue($value): ?string
+    {
+        $value = trim((string) ($value ?? ''));
+
+        return $value === '' ? null : $value;
+    }
+}

@@ -1,0 +1,275 @@
+<?php
+declare(strict_types=1);
+
+final class EnrollmentController extends Controller
+{
+    private EnrollmentModel $enrollmentModel;
+
+    public function __construct()
+    {
+        $this->enrollmentModel = new EnrollmentModel();
+    }
+
+    /**
+     * Display enrollments for a training group.
+     */
+    public function index(string $id): void
+    {
+        Auth::requireLogin();
+
+        $groupId = filter_var($id, FILTER_VALIDATE_INT);
+
+        if (!$groupId || $groupId < 1) {
+            $this->abort(404, 'Invalid training group.');
+        }
+
+        $group = $this->enrollmentModel->findGroup($groupId);
+
+        if (!$group) {
+            $this->abort(404, 'Training group not found.');
+        }
+
+        $participants = $this->enrollmentModel->allByGroup($groupId);
+
+        $this->view('training_groups.enrollments', [
+            'group'        => $group,
+            'participants' => $participants,
+            'csrfToken'    => Auth::csrfToken(),
+            'currentUser'  => Auth::user(),
+            'message'      => $this->getSuccessMessage(),
+            'errors'       => [],
+            'postedRows'   => [],
+        ]);
+    }
+
+    /**
+     * Save participants and enroll them in the selected group.
+     */
+    public function store(string $id): void
+    {
+        Auth::requireLogin();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->abort(405, 'Method not allowed.');
+        }
+
+        if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
+            $this->abort(419, 'Invalid or expired security token.');
+        }
+
+        $groupId = filter_var($id, FILTER_VALIDATE_INT);
+
+        if (!$groupId || $groupId < 1) {
+            $this->abort(404, 'Invalid training group.');
+        }
+
+        $group = $this->enrollmentModel->findGroup($groupId);
+
+        if (!$group) {
+            $this->abort(404, 'Training group not found.');
+        }
+
+        $rows = $this->prepareRows();
+
+        if (empty($rows)) {
+            $this->renderEnrollmentPage(
+                $groupId,
+                $group,
+                [],
+                ['Please enter at least one participant name.'],
+                $_POST
+            );
+            return;
+        }
+
+        try {
+            $result = $this->enrollmentModel->addEnrollments(
+                $groupId,
+                $rows
+            );
+
+            $query = http_build_query([
+                'saved'   => 1,
+                'created' => $result['created'] ?? 0,
+                'reused'  => $result['reused'] ?? 0,
+                'enrolled'=> $result['enrolled'] ?? 0,
+            ]);
+
+            $this->redirect(
+                '/training-groups/' . $groupId . '/enrollments?' . $query
+            );
+
+        } catch (InvalidArgumentException | RuntimeException $e) {
+
+            $this->renderEnrollmentPage(
+                $groupId,
+                $group,
+                $this->enrollmentModel->allByGroup($groupId),
+                [$e->getMessage()],
+                $_POST
+            );
+
+        } catch (PDOException $e) {
+
+            $message = $e->getCode() === '23000'
+                ? 'One or more participants may already be enrolled in this event.'
+                : 'A database error occurred while saving enrollments.';
+
+            $this->renderEnrollmentPage(
+                $groupId,
+                $group,
+                $this->enrollmentModel->allByGroup($groupId),
+                [$message],
+                $_POST
+            );
+        }
+    }
+
+    /**
+     * Prepare participant rows from the editable grid
+     * and/or the pasted names field.
+     */
+    private function prepareRows(): array
+    {
+        $rows = [];
+
+        /*
+         * 1. Editable grid.
+         *
+         * Expected structure:
+         * participants[0][participant_id]
+         * participants[0][full_name]
+         * participants[0][employee_number]
+         * participants[0][position]
+         * participants[0][department]
+         */
+        $gridRows = $_POST['participants'] ?? [];
+
+        if (is_array($gridRows)) {
+            foreach ($gridRows as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+
+                $participantId = filter_var(
+                    $row['participant_id'] ?? null,
+                    FILTER_VALIDATE_INT
+                );
+
+                $fullName = trim((string) ($row['full_name'] ?? ''));
+
+                $employeeNumber = trim(
+                    (string) ($row['employee_number'] ?? '')
+                );
+
+                $position = trim(
+                    (string) ($row['position'] ?? '')
+                );
+
+                $department = trim(
+                    (string) ($row['department'] ?? '')
+                );
+
+                // Ignore completely empty grid rows.
+                if (
+                    !$participantId &&
+                    $fullName === '' &&
+                    $employeeNumber === '' &&
+                    $position === '' &&
+                    $department === ''
+                ) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'participant_id' => $participantId ?: null,
+                    'full_name'      => $fullName,
+                    'employee_number'=> $employeeNumber,
+                    'position'       => $position,
+                    'department'     => $department,
+                ];
+            }
+        }
+
+        /*
+         * 2. Pasted participant names.
+         *
+         * Names can be separated by:
+         * - New lines
+         * - Commas
+         * - Semicolons
+         */
+        $pastedNames = trim(
+            (string) ($_POST['pasted_names'] ?? '')
+        );
+
+        if ($pastedNames !== '') {
+            $names = preg_split(
+                '/[\r\n,;]+/u',
+                $pastedNames,
+                -1,
+                PREG_SPLIT_NO_EMPTY
+            );
+
+            foreach ($names ?: [] as $name) {
+                $name = trim($name);
+
+                if ($name === '') {
+                    continue;
+                }
+
+                $rows[] = [
+                    'participant_id' => null,
+                    'full_name'      => $name,
+                    'employee_number'=> '',
+                    'position'       => '',
+                    'department'     => '',
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Render the enrollment page again with validation errors.
+     */
+    private function renderEnrollmentPage(
+        int $groupId,
+        array $group,
+        array $participants,
+        array $errors,
+        array $postedRows
+    ): void {
+        $this->view('training_groups.enrollments', [
+            'group'        => $group,
+            'participants' => $participants,
+            'csrfToken'    => Auth::csrfToken(),
+            'currentUser'  => Auth::user(),
+            'message'      => null,
+            'errors'       => $errors,
+            'postedRows'   => $postedRows,
+        ]);
+    }
+
+    /**
+     * Build a success message after saving.
+     */
+    private function getSuccessMessage(): ?string
+    {
+        if (($_GET['saved'] ?? '') !== '1') {
+            return null;
+        }
+
+        $created = (int) ($_GET['created'] ?? 0);
+        $reused = (int) ($_GET['reused'] ?? 0);
+        $enrolled = (int) ($_GET['enrolled'] ?? 0);
+
+        return sprintf(
+            'Enrollment completed. New participants: %d, existing participants reused: %d, successful enrollments: %d.',
+            $created,
+            $reused,
+            $enrolled
+        );
+    }
+}
