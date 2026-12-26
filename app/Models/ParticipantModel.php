@@ -11,72 +11,81 @@ final class ParticipantModel extends Model
     /**
      * Retrieve participants with optional search and status filters.
      */
-    public function all(array $filters = []): array
-    {
-        $sql = "
-            SELECT
-                p.participant_id,
-                p.participant_code,
-                p.full_name,
-                p.full_name_ar,
-                p.national_id,
-                p.passport_number,
-                p.email,
-                p.mobile,
-                p.gender,
-                p.is_active,
-                n.nationality_name,
-                n.nationality_name_ar,
-                (
-                    SELECT COUNT(*)
-                    FROM participant_enrollments pe
-                    WHERE pe.participant_id = p.participant_id
-                ) AS enrollment_count
-            FROM participants p
-            LEFT JOIN nationalities n
-                ON n.nationality_id = p.nationality_id
-            WHERE 1 = 1
-        ";
 
-        $params = [];
+public function all(array $filters = []): array
+{
+    $sql = "
+        SELECT
+            p.participant_id,
+            p.participant_code,
+            p.full_name,
+            p.full_name_ar,
+            p.national_id,
+            p.passport_number,
+            p.email,
+            p.mobile,
+            p.gender,
+            p.is_active,
+            n.nationality_name,
+            n.nationality_name_ar,
+            (
+                SELECT COUNT(*)
+                FROM participant_enrollments pe
+                WHERE pe.participant_id = p.participant_id
+            ) AS enrollment_count
+        FROM participants p
+        LEFT JOIN nationalities n
+            ON n.nationality_id = p.nationality_id
+        WHERE 1 = 1
+    ";
 
-        // Search
-        $search = trim((string) ($filters['search'] ?? ''));
+    $params = [];
 
-        if ($search !== '') {
-            $sql .= "
-                AND (
-                    p.participant_code LIKE :search
-                    OR p.full_name LIKE :search
-                    OR p.full_name_ar LIKE :search
-                    OR p.national_id LIKE :search
-                    OR p.passport_number LIKE :search
-                    OR p.email LIKE :search
-                    OR p.mobile LIKE :search
-                )
-            ";
+    // Search filter
+    $search = trim((string) ($filters['search'] ?? ''));
 
-            $params['search'] = '%' . $search . '%';
-        }
-
-        // Status filter
-        $status = $filters['status'] ?? '';
-
-        if ($status === 'active') {
-            $sql .= " AND p.is_active = 1";
-        } elseif ($status === 'inactive') {
-            $sql .= " AND p.is_active = 0";
-        }
+    if ($search !== '') {
+        $search = '%' . $search . '%';
 
         $sql .= "
-            ORDER BY p.participant_id DESC
+            AND (
+                p.participant_code LIKE :search_code
+                OR p.full_name LIKE :search_name
+                OR p.full_name_ar LIKE :search_name_ar
+                OR p.national_id LIKE :search_national_id
+                OR p.passport_number LIKE :search_passport
+                OR p.email LIKE :search_email
+                OR p.mobile LIKE :search_mobile
+            )
         ";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $params['search_code'] = $search;
+        $params['search_name'] = $search;
+        $params['search_name_ar'] = $search;
+        $params['search_national_id'] = $search;
+        $params['search_passport'] = $search;
+        $params['search_email'] = $search;
+        $params['search_mobile'] = $search;
     }
+
+    // Status filter
+    $status = $filters['status'] ?? '';
+
+    if ($status === 'active') {
+        $sql .= " AND p.is_active = 1";
+    } elseif ($status === 'inactive') {
+        $sql .= " AND p.is_active = 0";
+    }
+
+    $sql .= "
+        ORDER BY p.participant_id DESC
+    ";
+
+    $stmt = $this->db->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
     /**
      * Find one participant by database ID.

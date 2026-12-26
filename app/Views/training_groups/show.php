@@ -1,3 +1,4 @@
+
 <?php
 declare(strict_types=1);
 
@@ -6,6 +7,10 @@ $h = static function ($value): string {
 };
 
 $groupId = (int)($group['group_id'] ?? 0);
+
+$language = $_SESSION['lang'] ?? 'en';
+$isArabic = ($language === 'ar');
+$dir = $isArabic ? 'rtl' : 'ltr';
 
 $groupNumber = $group['group_number'] ?? '';
 $groupName = $group['group_name'] ?? '';
@@ -38,30 +43,34 @@ $status = strtoupper((string)($group['status'] ?? 'ACTIVE'));
 
 $notes = $group['notes'] ?? '';
 
-$language = $_SESSION['lang'] ?? 'en';
-$isArabic = ($language === 'ar');
-
 $statusClasses = [
     'ACTIVE' => 'success',
     'COMPLETED' => 'primary',
     'CANCELLED' => 'danger',
 ];
 
-$statusClass = $statusClasses[$status] ?? 'secondary';
+$statusLabels = [
+    'ACTIVE' => $isArabic ? 'نشطة' : 'Active',
+    'COMPLETED' => $isArabic ? 'مكتملة' : 'Completed',
+    'CANCELLED' => $isArabic ? 'ملغاة' : 'Cancelled',
+];
 
-$displayCourse = $isArabic && !empty($courseTitleAr)
+$statusClass = $statusClasses[$status] ?? 'secondary';
+$statusLabel = $statusLabels[$status] ?? $status;
+
+$displayCourse = $isArabic && trim((string)$courseTitleAr) !== ''
     ? $courseTitleAr
     : $courseTitle;
 
-$displayCustomer = $isArabic && !empty($customerNameAr)
+$displayCustomer = $isArabic && trim((string)$customerNameAr) !== ''
     ? $customerNameAr
     : $customerName;
 
-$displayVenue = $isArabic && !empty($venueNameAr)
+$displayVenue = $isArabic && trim((string)$venueNameAr) !== ''
     ? $venueNameAr
     : $venueName;
 
-$displayGroupName = $isArabic && !empty($groupNameAr)
+$displayGroupName = $isArabic && trim((string)$groupNameAr) !== ''
     ? $groupNameAr
     : $groupName;
 
@@ -69,9 +78,15 @@ $formattedFee = $fee !== null && $fee !== ''
     ? number_format((float)$fee, 2)
     : '—';
 
-$feeDisplay = $fee !== null && $fee !== ''
-    ? trim(($currencySymbol !== '' ? $currencySymbol . ' ' : '') . $formattedFee . ' ' . $currencyCode)
-    : '—';
+$feeDisplay = '—';
+
+if ($fee !== null && $fee !== '') {
+    $feeDisplay = trim(
+        ($currencySymbol !== '' ? $currencySymbol . ' ' : '') .
+        $formattedFee .
+        ($currencyCode !== '' ? ' ' . $currencyCode : '')
+    );
+}
 
 $dateFormat = static function ($date): string {
     if (empty($date)) {
@@ -87,7 +102,7 @@ $dateFormat = static function ($date): string {
 
 ?>
 
-<div class="container-fluid" dir="<?= $isArabic ? 'rtl' : 'ltr' ?>">
+<div class="container-fluid" dir="<?= $dir ?>">
 
     <!-- PAGE HEADER -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
@@ -115,7 +130,6 @@ $dateFormat = static function ($date): string {
             </a>
 
         </div>
-
     </div>
 
     <!-- FLASH MESSAGE -->
@@ -134,7 +148,6 @@ $dateFormat = static function ($date): string {
 
     <!-- GROUP SUMMARY -->
     <div class="card mb-4">
-
         <div class="card-body">
 
             <div class="row align-items-center">
@@ -149,7 +162,7 @@ $dateFormat = static function ($date): string {
                         <?= $h($groupNumber) ?>
                     </h3>
 
-                    <?php if ($displayGroupName !== ''): ?>
+                    <?php if (trim((string)$displayGroupName) !== ''): ?>
                         <div class="fs-5">
                             <?= $h($displayGroupName) ?>
                         </div>
@@ -168,7 +181,7 @@ $dateFormat = static function ($date): string {
                         <?php endif; ?>
 
                         <span class="badge bg-<?= $statusClass ?>">
-                            <?= $h($status) ?>
+                            <?= $h($statusLabel) ?>
                         </span>
 
                     </div>
@@ -215,7 +228,6 @@ $dateFormat = static function ($date): string {
                 <div class="card-body">
 
                     <div class="row mb-3">
-
                         <div class="col-sm-4 text-muted">
                             <?= $isArabic ? 'رقم الفعالية' : 'Event Number' ?>
                         </div>
@@ -223,13 +235,11 @@ $dateFormat = static function ($date): string {
                         <div class="col-sm-8 fw-semibold">
                             <?= $h($eventNumber) ?>
                         </div>
-
                     </div>
 
                     <hr>
 
                     <div class="row mb-3">
-
                         <div class="col-sm-4 text-muted">
                             <?= $isArabic ? 'الدورة التدريبية' : 'Training Course' ?>
                         </div>
@@ -237,13 +247,11 @@ $dateFormat = static function ($date): string {
                         <div class="col-sm-8 fw-semibold">
                             <?= $h($displayCourse) ?>
                         </div>
-
                     </div>
 
                     <hr>
 
                     <div class="row mb-3">
-
                         <div class="col-sm-4 text-muted">
                             <?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?>
                         </div>
@@ -251,13 +259,11 @@ $dateFormat = static function ($date): string {
                         <div class="col-sm-8">
                             <?= $h($dateFormat($startDate)) ?>
                         </div>
-
                     </div>
 
                     <hr>
 
                     <div class="row mb-3">
-
                         <div class="col-sm-4 text-muted">
                             <?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?>
                         </div>
@@ -265,21 +271,18 @@ $dateFormat = static function ($date): string {
                         <div class="col-sm-8">
                             <?= $h($dateFormat($endDate)) ?>
                         </div>
-
                     </div>
 
                     <hr>
 
                     <div class="row">
-
                         <div class="col-sm-4 text-muted">
                             <?= $isArabic ? 'مكان التدريب' : 'Venue' ?>
                         </div>
 
                         <div class="col-sm-8">
-                            <?= $h($displayVenue !== '' ? $displayVenue : '—') ?>
+                            <?= $h(trim((string)$displayVenue) !== '' ? $displayVenue : '—') ?>
                         </div>
-
                     </div>
 
                 </div>

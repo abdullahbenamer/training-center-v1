@@ -1,23 +1,35 @@
 <?php
 declare(strict_types=1);
 
-$isEdit = !empty($group['group_id']);
-$groupId = (int)($group['group_id'] ?? 0);
+$isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+$dir = $isArabic ? 'rtl' : 'ltr';
 
-$h = static function ($value): string {
-    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+$tr = static function (string $en, string $ar) use ($isArabic): string {
+    return $isArabic ? $ar : $en;
 };
 
-$selectedEventId = (int)($group['event_id'] ?? 0);
-$selectedCustomerId = (int)($group['customer_id'] ?? 0);
+$h = static function ($value): string {
+    return htmlspecialchars(
+        (string) ($value ?? ''),
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
+};
 
-$isPublic = ($selectedCustomerId === 0);
+$group = $group ?? [];
+$events = $events ?? [];
+$customers = $customers ?? [];
+$currencies = $currencies ?? [];
+$errors = $errors ?? [];
+$flash = $flash ?? null;
 
-$pageTitle = $pageTitle ?? ($isEdit ? 'Edit Training Group' : 'Create Training Group');
+$isEdit = !empty($group['group_id']);
+$groupId = (int) ($group['group_id'] ?? 0);
 
-$action = $isEdit
-    ? BASE_URL . '/training-groups/' . $groupId . '/update'
-    : BASE_URL . '/training-groups';
+$selectedEventId = (int) ($group['event_id'] ?? 0);
+$selectedCustomerId = (int) ($group['customer_id'] ?? 0);
+
+$isPublic = $selectedCustomerId === 0;
 
 $groupName = $group['group_name'] ?? '';
 $groupNameAr = $group['group_name_ar'] ?? '';
@@ -26,78 +38,152 @@ $agreedFee = $group['agreed_fee_per_participant'] ?? '';
 $currencyCode = $group['currency_code'] ?? '';
 $status = $group['status'] ?? 'ACTIVE';
 
-$errors = $errors ?? [];
+$baseUrl = rtrim(BASE_URL, '/');
+
+$pageTitle = $isEdit
+    ? $tr('Edit Training Group', 'تعديل المجموعة التدريبية')
+    : $tr('Create Training Group', 'إنشاء مجموعة تدريبية');
+
+$action = $isEdit
+    ? $baseUrl . '/training-groups/' . $groupId . '/update'
+    : $baseUrl . '/training-groups';
+
 ?>
 
-<div class="container-fluid">
+<div class="container-fluid py-3" dir="<?= $dir ?>">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- PAGE HEADER -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
         <div>
             <h4 class="mb-1"><?= $h($pageTitle) ?></h4>
+
             <div class="text-muted small">
                 <?= $isEdit
-                    ? 'Update training group information.'
-                    : 'Create a group under an existing training event.' ?>
+                    ? $tr(
+                        'Update training group information.',
+                        'تحديث بيانات المجموعة التدريبية.'
+                    )
+                    : $tr(
+                        'Create a group under an existing training event.',
+                        'إنشاء مجموعة ضمن فعالية تدريبية موجودة.'
+                    ) ?>
             </div>
         </div>
 
-        <a href="<?= BASE_URL ?>/training-groups"
+        <a href="<?= $baseUrl ?>/training-groups"
            class="btn btn-outline-secondary">
-            Back to Groups
+            <?= $tr('Back to Groups', 'العودة إلى المجموعات') ?>
         </a>
+
     </div>
 
-    <?php if (!empty($flash)): ?>
-        <div class="alert alert-<?= $h($flash['type'] ?? 'info') ?> alert-dismissible fade show">
-            <?= $h($flash['message'] ?? '') ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <!-- FLASH MESSAGE -->
+    <?php if (is_array($flash) && !empty($flash['message'])): ?>
+
+        <?php
+        $flashType = $flash['type'] ?? 'info';
+
+        $alertType = match ($flashType) {
+            'error' => 'danger',
+            'success', 'warning', 'info' => $flashType,
+            default => 'info',
+        };
+        ?>
+
+        <div class="alert alert-<?= $h($alertType) ?> alert-dismissible fade show"
+             role="alert">
+
+            <?= $h($flash['message']) ?>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="<?= $tr('Close', 'إغلاق') ?>">
+            </button>
+
         </div>
+
     <?php endif; ?>
 
+    <!-- VALIDATION ERRORS -->
     <?php if (!empty($errors)): ?>
+
         <div class="alert alert-danger">
-            <strong>Please correct the following:</strong>
+
+            <strong>
+                <?= $tr(
+                    'Please correct the following:',
+                    'يرجى تصحيح الأخطاء التالية:'
+                ) ?>
+            </strong>
+
             <ul class="mb-0 mt-2">
                 <?php foreach ($errors as $error): ?>
                     <li><?= $h($error) ?></li>
                 <?php endforeach; ?>
             </ul>
+
         </div>
+
     <?php endif; ?>
 
     <form method="POST" action="<?= $h($action) ?>">
 
         <input type="hidden"
                name="_token"
-               value="<?= $h($csrfToken) ?>">
+               value="<?= $h($csrfToken ?? Auth::csrfToken()) ?>">
 
-        <!-- EVENT INFORMATION -->
+        <!-- ==========================================
+             TRAINING EVENT
+        =========================================== -->
         <div class="card mb-4">
 
             <div class="card-header">
-                <strong>TRAINING EVENT</strong>
+                <strong>
+                    <?= $tr('TRAINING EVENT', 'الفعالية التدريبية') ?>
+                </strong>
             </div>
 
             <div class="card-body">
 
                 <div class="mb-3">
+
                     <label for="event_id" class="form-label">
-                        Training Event <span class="text-danger">*</span>
+                        <?= $tr('Training Event', 'الفعالية التدريبية') ?>
+                        <span class="text-danger">*</span>
                     </label>
 
-                    <select
-                        name="event_id"
-                        id="event_id"
-                        class="form-select"
-                        required
-                        <?= $isEdit ? 'disabled' : '' ?>
-                    >
-                        <option value="">Select Training Event</option>
+                    <select name="event_id"
+                            id="event_id"
+                            class="form-select"
+                            required
+                            <?= $isEdit ? 'disabled' : '' ?>>
+
+                        <option value="">
+                            <?= $tr(
+                                'Select Training Event',
+                                'اختر الفعالية التدريبية'
+                            ) ?>
+                        </option>
 
                         <?php foreach ($events as $event): ?>
+
                             <?php
-                            $eventId = (int)$event['event_id'];
-                            $eventTitle = $event['course_title'] ?? '';
+                            $eventId = (int) ($event['event_id'] ?? 0);
+
+                            $eventTitle = $isArabic
+                                ? (
+                                    $event['course_title_ar']
+                                    ?? $event['course_title']
+                                    ?? ''
+                                )
+                                : (
+                                    $event['course_title']
+                                    ?? $event['course_title_ar']
+                                    ?? ''
+                                );
+
                             $eventNumber = $event['event_number'] ?? '';
                             $eventStart = $event['start_date'] ?? '';
                             $eventEnd = $event['end_date'] ?? '';
@@ -112,45 +198,64 @@ $errors = $errors ?? [];
                                 data-end="<?= $h($eventEnd) ?>"
                                 data-fee="<?= $h($eventFee) ?>"
                                 data-currency="<?= $h($eventCurrency) ?>"
-                                <?= $selectedEventId === $eventId ? 'selected' : '' ?>
-                            >
+                                <?= $selectedEventId === $eventId ? 'selected' : '' ?>>
+
                                 <?= $h($eventNumber) ?> -
                                 <?= $h($eventTitle) ?>
+
                             </option>
+
                         <?php endforeach; ?>
 
                     </select>
 
                     <?php if ($isEdit): ?>
+
                         <input type="hidden"
                                name="event_id"
                                value="<?= $selectedEventId ?>">
+
                         <div class="form-text">
-                            The training event cannot be changed after group creation.
+                            <?= $tr(
+                                'The training event cannot be changed after group creation.',
+                                'لا يمكن تغيير الفعالية التدريبية بعد إنشاء المجموعة.'
+                            ) ?>
                         </div>
+
                     <?php endif; ?>
+
                 </div>
 
-                <div id="event_information"
-                     class="alert alert-light border mb-0">
+                <!-- EVENT DETAILS -->
+                <div class="alert alert-light border mb-0">
 
-                    <strong>EVENT DETAILS</strong>
+                    <strong>
+                        <?= $tr('EVENT DETAILS', 'تفاصيل الفعالية') ?>
+                    </strong>
 
                     <div class="row mt-2">
-                        <div class="col-md-4">
-                            <small class="text-muted">Course</small>
+
+                        <div class="col-md-4 mb-2">
+                            <small class="text-muted">
+                                <?= $tr('Course', 'الدورة التدريبية') ?>
+                            </small>
                             <div id="event_course">—</div>
                         </div>
 
-                        <div class="col-md-4">
-                            <small class="text-muted">Start Date</small>
+                        <div class="col-md-4 mb-2">
+                            <small class="text-muted">
+                                <?= $tr('Start Date', 'تاريخ البداية') ?>
+                            </small>
                             <div id="event_start">—</div>
                         </div>
 
-                        <div class="col-md-4">
-                            <small class="text-muted">End Date</small>
+                        <div class="col-md-4 mb-2">
+                            <small class="text-muted">
+                                <?= $tr('End Date', 'تاريخ النهاية') ?>
+                            </small>
                             <div id="event_end">—</div>
                         </div>
+
                     </div>
 
                 </div>
@@ -158,84 +263,137 @@ $errors = $errors ?? [];
             </div>
         </div>
 
-        <!-- GROUP TYPE AND CUSTOMER -->
+        <!-- ==========================================
+             GROUP TYPE AND CUSTOMER
+        =========================================== -->
         <div class="card mb-4">
 
             <div class="card-header">
-                <strong>GROUP TYPE AND CUSTOMER</strong>
+                <strong>
+                    <?= $tr(
+                        'GROUP TYPE AND CUSTOMER',
+                        'نوع المجموعة والعميل'
+                    ) ?>
+                </strong>
             </div>
 
             <div class="card-body">
 
                 <div class="mb-3">
+
                     <label for="customer_id" class="form-label">
-                        Customer / Company
+                        <?= $tr('Customer / Company', 'العميل / الشركة') ?>
                     </label>
 
-                    <select
-                        name="customer_id"
-                        id="customer_id"
-                        class="form-select"
-                        <?= $isEdit ? 'disabled' : '' ?>
-                    >
+                    <select name="customer_id"
+                            id="customer_id"
+                            class="form-select"
+                            <?= $isEdit ? 'disabled' : '' ?>>
+
                         <option value="0"
                             <?= $selectedCustomerId === 0 ? 'selected' : '' ?>>
-                            Public / Individual Participants
+
+                            <?= $tr(
+                                'Public / Individual Participants',
+                                'تسجيل عام / مشاركون أفراد'
+                            ) ?>
+
                         </option>
 
                         <?php foreach ($customers as $customer): ?>
-                            <?php $customerId = (int)$customer['customer_id']; ?>
+
+                            <?php
+                            $customerId = (int) ($customer['customer_id'] ?? 0);
+
+                            $customerName = $isArabic
+                                ? (
+                                    $customer['customer_name_ar']
+                                    ?? $customer['customer_name']
+                                    ?? ''
+                                )
+                                : (
+                                    $customer['customer_name']
+                                    ?? $customer['customer_name_ar']
+                                    ?? ''
+                                );
+                            ?>
 
                             <option
                                 value="<?= $customerId ?>"
-                                <?= $selectedCustomerId === $customerId ? 'selected' : '' ?>
-                            >
-                                <?= $h($customer['customer_name']) ?>
-                                <?php if (!empty($customer['customer_name_ar'])): ?>
-                                    - <?= $h($customer['customer_name_ar']) ?>
-                                <?php endif; ?>
+                                <?= $selectedCustomerId === $customerId ? 'selected' : '' ?>>
+
+                                <?= $h($customerName) ?>
+
                             </option>
+
                         <?php endforeach; ?>
 
                     </select>
 
                     <?php if ($isEdit): ?>
+
                         <input type="hidden"
                                name="customer_id"
                                value="<?= $selectedCustomerId ?>">
 
                         <div class="form-text">
-                            The customer/group type cannot be changed after group creation.
+                            <?= $tr(
+                                'The customer and group type cannot be changed after group creation.',
+                                'لا يمكن تغيير العميل أو نوع المجموعة بعد إنشائها.'
+                            ) ?>
                         </div>
+
                     <?php else: ?>
+
                         <div class="form-text">
-                            Leave this field as Public / Individual Participants
-                            to create a public group. Select a customer to create
-                            a corporate group.
+                            <?= $tr(
+                                'Leave this field as Public / Individual Participants to create a public group. Select a customer to create a corporate group.',
+                                'اترك هذا الحقل على التسجيل العام لإنشاء مجموعة للمشاركين الأفراد، أو اختر عميلاً لإنشاء مجموعة خاصة بشركة.'
+                            ) ?>
                         </div>
+
                     <?php endif; ?>
+
                 </div>
 
-                <div id="group_type_information" class="alert alert-info mb-0">
+                <!-- GROUP TYPE INFORMATION -->
+                <div id="group_type_information"
+                     class="alert alert-info mb-0">
+
                     <strong id="group_type_title">
-                        <?= $isPublic ? 'PUBLIC GROUP' : 'CORPORATE GROUP' ?>
+                        <?= $isPublic
+                            ? $tr('PUBLIC GROUP', 'مجموعة عامة')
+                            : $tr('CORPORATE GROUP', 'مجموعة خاصة بشركة') ?>
                     </strong>
 
                     <div id="group_type_description" class="small mt-1">
+
                         <?= $isPublic
-                            ? 'This group is for individual participants. Its fee is inherited from the training event.'
-                            : 'This group belongs to the selected customer. You can specify a negotiated fee per participant.' ?>
+                            ? $tr(
+                                'This group is for individual participants. Its fee is inherited from the training event.',
+                                'هذه المجموعة مخصصة للمشاركين الأفراد، ويتم تحديد رسومها من رسوم الفعالية التدريبية.'
+                            )
+                            : $tr(
+                                'This group belongs to the selected customer. You can specify a negotiated fee per participant.',
+                                'هذه المجموعة تابعة للعميل المحدد، ويمكن تحديد رسوم متفق عليها لكل مشارك.'
+                            ) ?>
+
                     </div>
+
                 </div>
 
             </div>
         </div>
 
-        <!-- GROUP DETAILS -->
+        <!-- ==========================================
+             GROUP DETAILS
+        =========================================== -->
         <div class="card mb-4">
 
             <div class="card-header">
-                <strong>GROUP DETAILS</strong>
+                <strong>
+                    <?= $tr('GROUP DETAILS', 'تفاصيل المجموعة') ?>
+                </strong>
             </div>
 
             <div class="card-body">
@@ -243,76 +401,94 @@ $errors = $errors ?? [];
                 <div class="row">
 
                     <div class="col-md-6 mb-3">
+
                         <label for="group_name" class="form-label">
-                            Group Name (English)
+                            <?= $tr(
+                                'Group Name (English)',
+                                'اسم المجموعة (بالإنجليزية)'
+                            ) ?>
                         </label>
 
-                        <input
-                            type="text"
-                            name="group_name"
-                            id="group_name"
-                            class="form-control"
-                            maxlength="255"
-                            value="<?= $h($groupName) ?>"
-                            placeholder="Optional group name"
-                        >
+                        <input type="text"
+                               name="group_name"
+                               id="group_name"
+                               class="form-control"
+                               maxlength="255"
+                               value="<?= $h($groupName) ?>"
+                               placeholder="<?= $tr(
+                                   'Optional group name',
+                                   'اسم المجموعة (اختياري)'
+                               ) ?>">
+
                     </div>
 
                     <div class="col-md-6 mb-3">
+
                         <label for="group_name_ar" class="form-label">
-                            Group Name (Arabic)
+                            <?= $tr(
+                                'Group Name (Arabic)',
+                                'اسم المجموعة (بالعربية)'
+                            ) ?>
                         </label>
 
-                        <input
-                            type="text"
-                            name="group_name_ar"
-                            id="group_name_ar"
-                            class="form-control"
-                            maxlength="255"
-                            dir="rtl"
-                            value="<?= $h($groupNameAr) ?>"
-                            placeholder="اسم المجموعة"
-                        >
+                        <input type="text"
+                               name="group_name_ar"
+                               id="group_name_ar"
+                               class="form-control"
+                               maxlength="255"
+                               dir="rtl"
+                               value="<?= $h($groupNameAr) ?>"
+                               placeholder="اسم المجموعة">
+
                     </div>
 
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-6 mb-3">
+
                         <label for="expected_participants" class="form-label">
-                            Expected Participants
+                            <?= $tr(
+                                'Expected Participants',
+                                'العدد المتوقع للمشاركين'
+                            ) ?>
                             <span class="text-danger">*</span>
                         </label>
 
-                        <input
-                            type="number"
-                            name="expected_participants"
-                            id="expected_participants"
-                            class="form-control"
-                            min="1"
-                            required
-                            value="<?= $h($expectedParticipants) ?>"
-                        >
+                        <input type="number"
+                               name="expected_participants"
+                               id="expected_participants"
+                               class="form-control"
+                               min="1"
+                               required
+                               value="<?= $h($expectedParticipants) ?>">
+
                     </div>
 
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-6 mb-3">
+
                         <label for="status" class="form-label">
-                            Group Status
+                            <?= $tr('Group Status', 'حالة المجموعة') ?>
                         </label>
 
-                        <select name="status" id="status" class="form-select">
+                        <select name="status"
+                                id="status"
+                                class="form-select">
+
                             <option value="ACTIVE"
                                 <?= $status === 'ACTIVE' ? 'selected' : '' ?>>
-                                Active
+                                <?= $tr('Active', 'نشطة') ?>
                             </option>
 
                             <option value="COMPLETED"
                                 <?= $status === 'COMPLETED' ? 'selected' : '' ?>>
-                                Completed
+                                <?= $tr('Completed', 'مكتملة') ?>
                             </option>
 
                             <option value="CANCELLED"
                                 <?= $status === 'CANCELLED' ? 'selected' : '' ?>>
-                                Cancelled
+                                <?= $tr('Cancelled', 'ملغاة') ?>
                             </option>
+
                         </select>
+
                     </div>
 
                 </div>
@@ -320,68 +496,100 @@ $errors = $errors ?? [];
             </div>
         </div>
 
-        <!-- CORPORATE GROUP PRICING -->
+        <!-- ==========================================
+             CORPORATE GROUP PRICING
+        =========================================== -->
         <div id="corporate_pricing_section"
              class="card mb-4"
              style="<?= $isPublic ? 'display:none;' : '' ?>">
 
             <div class="card-header">
-                <strong>NEGOTIATED GROUP PRICING</strong>
+                <strong>
+                    <?= $tr(
+                        'NEGOTIATED GROUP PRICING',
+                        'الرسوم المتفق عليها للمجموعة'
+                    ) ?>
+                </strong>
             </div>
 
             <div class="card-body">
 
                 <div class="alert alert-warning">
-                    Enter the agreed fee for each participant in this corporate group.
-                    This price is independent of other groups attending the same event.
+                    <?= $tr(
+                        'Enter the agreed fee for each participant in this corporate group. This price is independent of other groups attending the same event.',
+                        'أدخل الرسوم المتفق عليها لكل مشارك في هذه المجموعة. هذه الرسوم مستقلة عن رسوم المجموعات الأخرى المشاركة في الفعالية نفسها.'
+                    ) ?>
                 </div>
 
                 <div class="row">
 
                     <div class="col-md-6 mb-3">
+
                         <label for="agreed_fee_per_participant" class="form-label">
-                            Fee Per Participant
+                            <?= $tr(
+                                'Fee Per Participant',
+                                'الرسوم لكل مشارك'
+                            ) ?>
                             <span class="text-danger">*</span>
                         </label>
 
-                        <input
-                            type="number"
-                            name="agreed_fee_per_participant"
-                            id="agreed_fee_per_participant"
-                            class="form-control"
-                            min="0"
-                            step="0.01"
-                            value="<?= $h($agreedFee) ?>"
-                            <?= $isPublic ? '' : 'required' ?>
-                        >
+                        <input type="number"
+                               name="agreed_fee_per_participant"
+                               id="agreed_fee_per_participant"
+                               class="form-control"
+                               min="0"
+                               step="0.01"
+                               value="<?= $h($agreedFee) ?>"
+                               <?= $isPublic ? '' : 'required' ?>>
+
                     </div>
 
                     <div class="col-md-6 mb-3">
+
                         <label for="currency_code" class="form-label">
-                            Currency
+                            <?= $tr('Currency', 'العملة') ?>
                             <span class="text-danger">*</span>
                         </label>
 
-                        <select
-                            name="currency_code"
-                            id="currency_code"
-                            class="form-select"
-                            <?= $isPublic ? '' : 'required' ?>
-                        >
-                            <option value="">Select Currency</option>
+                        <select name="currency_code"
+                                id="currency_code"
+                                class="form-select"
+                                <?= $isPublic ? '' : 'required' ?>>
+
+                            <option value="">
+                                <?= $tr('Select Currency', 'اختر العملة') ?>
+                            </option>
 
                             <?php foreach ($currencies as $currency): ?>
+
+                                <?php
+                                $currencyName = $isArabic
+                                    ? (
+                                        $currency['currency_name_ar']
+                                        ?? $currency['currency_name']
+                                        ?? ''
+                                    )
+                                    : (
+                                        $currency['currency_name']
+                                        ?? $currency['currency_name_ar']
+                                        ?? ''
+                                    );
+                                ?>
+
                                 <option
                                     value="<?= $h($currency['currency_code']) ?>"
-                                    <?= $currencyCode === $currency['currency_code'] ? 'selected' : '' ?>
-                                >
+                                    <?= $currencyCode === $currency['currency_code'] ? 'selected' : '' ?>>
+
                                     <?= $h($currency['currency_code']) ?>
                                     -
-                                    <?= $h($currency['currency_name']) ?>
+                                    <?= $h($currencyName) ?>
+
                                 </option>
+
                             <?php endforeach; ?>
 
                         </select>
+
                     </div>
 
                 </div>
@@ -389,73 +597,124 @@ $errors = $errors ?? [];
             </div>
         </div>
 
-        <!-- PUBLIC GROUP PRICING INFORMATION -->
+        <!-- ==========================================
+             PUBLIC GROUP PRICING
+        =========================================== -->
         <div id="public_pricing_information"
              class="card mb-4"
              style="<?= $isPublic ? '' : 'display:none;' ?>">
 
             <div class="card-header">
-                <strong>PUBLIC GROUP PRICING</strong>
+                <strong>
+                    <?= $tr(
+                        'PUBLIC GROUP PRICING',
+                        'رسوم المجموعة العامة'
+                    ) ?>
+                </strong>
             </div>
 
             <div class="card-body">
 
                 <div class="alert alert-info mb-0">
+
                     <div>
-                        The public group inherits its fee and currency from the
-                        training event.
+                        <?= $tr(
+                            'The public group inherits its fee and currency from the training event.',
+                            'تُحدد رسوم وعملة المجموعة العامة تلقائياً وفقاً لرسوم الفعالية التدريبية.'
+                        ) ?>
                     </div>
 
                     <?php if ($isEdit): ?>
+
                         <div class="mt-2">
-                            <strong>Stored Group Fee:</strong>
-                            <?= $h($agreedFee !== '' ? number_format((float)$agreedFee, 2) : '—') ?>
+
+                            <strong>
+                                <?= $tr(
+                                    'Stored Group Fee:',
+                                    'الرسوم المحفوظة للمجموعة:'
+                                ) ?>
+                            </strong>
+
+                            <?= $h(
+                                $agreedFee !== ''
+                                    ? number_format((float) $agreedFee, 2)
+                                    : '—'
+                            ) ?>
+
                             <?= $h($currencyCode) ?>
+
                         </div>
+
                         <small class="text-muted">
-                            Editing this group will not automatically change its stored price.
+                            <?= $tr(
+                                'Editing this group will not automatically change its stored price.',
+                                'تعديل هذه المجموعة لن يؤدي تلقائياً إلى تغيير الرسوم المحفوظة لها.'
+                            ) ?>
                         </small>
+
                     <?php else: ?>
+
                         <div class="mt-2">
-                            <strong>Event Public Fee:</strong>
+
+                            <strong>
+                                <?= $tr(
+                                    'Event Public Fee:',
+                                    'الرسوم العامة للفعالية:'
+                                ) ?>
+                            </strong>
+
                             <span id="public_event_fee">—</span>
+
                         </div>
+
                     <?php endif; ?>
+
                 </div>
 
             </div>
         </div>
 
-        <!-- NOTES -->
+        <!-- ==========================================
+             ADDITIONAL NOTES
+        =========================================== -->
         <div class="card mb-4">
 
             <div class="card-header">
-                <strong>ADDITIONAL NOTES</strong>
+                <strong>
+                    <?= $tr('ADDITIONAL NOTES', 'ملاحظات إضافية') ?>
+                </strong>
             </div>
 
             <div class="card-body">
 
-                <textarea
-                    name="notes"
-                    id="notes"
-                    class="form-control"
-                    rows="4"
-                    placeholder="Additional information about this group..."
-                ><?= $h($group['notes'] ?? '') ?></textarea>
+                <textarea name="notes"
+                          id="notes"
+                          class="form-control"
+                          rows="4"
+                          placeholder="<?= $tr(
+                              'Additional information about this group...',
+                              'معلومات إضافية حول هذه المجموعة...'
+                          ) ?>"><?= $h($group['notes'] ?? '') ?></textarea>
 
             </div>
         </div>
 
         <!-- FORM ACTIONS -->
-        <div class="d-flex justify-content-end gap-2 mb-4">
+        <div class="d-flex flex-wrap justify-content-end gap-2 mb-4">
 
-            <a href="<?= BASE_URL ?>/training-groups"
+            <a href="<?= $baseUrl ?>/training-groups"
                class="btn btn-outline-secondary">
-                Cancel
+
+                <?= $tr('Cancel', 'إلغاء') ?>
+
             </a>
 
             <button type="submit" class="btn btn-primary">
-                <?= $isEdit ? 'Update Group' : 'Create Group' ?>
+
+                <?= $isEdit
+                    ? $tr('Update Group', 'تحديث المجموعة')
+                    : $tr('Create Group', 'إنشاء المجموعة') ?>
+
             </button>
 
         </div>
@@ -466,6 +725,27 @@ $errors = $errors ?? [];
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    const translations = <?= json_encode(
+        [
+            'notSpecified' => $tr('Not specified', 'غير محدد'),
+            'publicGroup' => $tr('PUBLIC GROUP', 'مجموعة عامة'),
+            'corporateGroup' => $tr('CORPORATE GROUP', 'مجموعة خاصة بشركة'),
+            'publicDescription' => $tr(
+                'This group is for individual participants. Its fee is inherited from the training event.',
+                'هذه المجموعة مخصصة للمشاركين الأفراد، ويتم تحديد رسومها من رسوم الفعالية التدريبية.'
+            ),
+            'corporateDescription' => $tr(
+                'This group belongs to the selected customer. You can specify a negotiated fee per participant.',
+                'هذه المجموعة تابعة للعميل المحدد، ويمكن تحديد رسوم متفق عليها لكل مشارك.'
+            )
+        ],
+        JSON_UNESCAPED_UNICODE
+        | JSON_HEX_TAG
+        | JSON_HEX_APOS
+        | JSON_HEX_AMP
+        | JSON_HEX_QUOT
+    ) ?>;
 
     const eventSelect = document.getElementById('event_id');
     const customerSelect = document.getElementById('customer_id');
@@ -495,6 +775,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const option = eventSelect.options[eventSelect.selectedIndex];
 
         if (!option || !option.value) {
+
             eventCourse.textContent = '—';
             eventStart.textContent = '—';
             eventEnd.textContent = '—';
@@ -511,13 +792,14 @@ document.addEventListener('DOMContentLoaded', function () {
         eventEnd.textContent = option.dataset.end || '—';
 
         if (publicEventFee) {
+
             const fee = option.dataset.fee;
             const currency = option.dataset.currency;
 
             publicEventFee.textContent =
                 fee !== '' && fee !== undefined
                     ? Number(fee).toFixed(2) + ' ' + (currency || '')
-                    : 'Not specified';
+                    : translations.notSpecified;
         }
     }
 
@@ -533,12 +815,12 @@ document.addEventListener('DOMContentLoaded', function () {
         publicPricing.style.display = isPublicGroup ? '' : 'none';
 
         groupTypeTitle.textContent = isPublicGroup
-            ? 'PUBLIC GROUP'
-            : 'CORPORATE GROUP';
+            ? translations.publicGroup
+            : translations.corporateGroup;
 
         groupTypeDescription.textContent = isPublicGroup
-            ? 'This group is for individual participants. Its fee is inherited from the training event.'
-            : 'This group belongs to the selected customer. You can specify a negotiated fee per participant.';
+            ? translations.publicDescription
+            : translations.corporateDescription;
 
         feeInput.required = !isPublicGroup;
         currencySelect.required = !isPublicGroup;

@@ -374,31 +374,58 @@ $status = (string) ($filters['status'] ?? '');
                                     </td>
 
 
-                                    <!-- ACTIONS -->
-                                    <td class="text-end">
+                              <td class="text-nowrap">
 
-                                        <div class="d-flex justify-content-end gap-1">
+    <!-- VIEW -->
+    <a href="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>"
+       class="btn btn-sm btn-outline-info">
+        <?= $isArabic ? 'عرض' : 'View' ?>
+    </a>
 
-                                            <a
-                                                href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>"
-                                                class="btn btn-sm btn-outline-primary"
-                                                title="<?= $isArabic ? 'عرض' : 'View' ?>"
-                                            >
-                                                <?= $isArabic ? 'عرض' : 'View' ?>
-                                            </a>
+    <!-- EDIT -->
+    <a href="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/edit"
+       class="btn btn-sm btn-outline-primary">
+        <?= $isArabic ? 'تعديل' : 'Edit' ?>
+    </a>
 
+    <?php if ((int) $participant['is_active'] === 1): ?>
 
-                                            <a
-                                                href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>/edit"
-                                                class="btn btn-sm btn-outline-secondary"
-                                                title="<?= $isArabic ? 'تعديل' : 'Edit' ?>"
-                                            >
-                                                <?= $isArabic ? 'تعديل' : 'Edit' ?>
-                                            </a>
+        <!-- DEACTIVATE -->
+        <form method="POST"
+              action="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/deactivate"
+              class="d-inline"
+              onsubmit="return confirm('<?= $isArabic ? 'هل تريد إيقاف هذا المتدرب؟' : 'Deactivate this participant?' ?>');">
 
-                                        </div>
+            <input type="hidden"
+                   name="_token"
+                   value="<?= $e(Auth::csrfToken()) ?>">
 
-                                    </td>
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+                <?= $isArabic ? 'إيقاف' : 'Deactivate' ?>
+            </button>
+
+        </form>
+
+    <?php else: ?>
+
+        <!-- ACTIVATE -->
+        <form method="POST"
+              action="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/activate"
+              class="d-inline">
+
+            <input type="hidden"
+                   name="_token"
+                   value="<?= $e(Auth::csrfToken()) ?>">
+
+            <button type="submit" class="btn btn-sm btn-outline-success">
+                <?= $isArabic ? 'تفعيل' : 'Activate' ?>
+            </button>
+
+        </form>
+
+    <?php endif; ?>
+
+</td>
 
                                 </tr>
 
