@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 final class EnrollmentController extends Controller
@@ -92,13 +93,12 @@ final class EnrollmentController extends Controller
                 'saved'   => 1,
                 'created' => $result['created'] ?? 0,
                 'reused'  => $result['reused'] ?? 0,
-                'enrolled'=> $result['enrolled'] ?? 0,
+                'enrolled' => $result['enrolled'] ?? 0,
             ]);
 
             $this->redirect(
                 '/training-groups/' . $groupId . '/enrollments?' . $query
             );
-
         } catch (InvalidArgumentException | RuntimeException $e) {
 
             $this->renderEnrollmentPage(
@@ -108,7 +108,6 @@ final class EnrollmentController extends Controller
                 [$e->getMessage()],
                 $_POST
             );
-
         } catch (PDOException $e) {
 
             $message = $e->getCode() === '23000'
@@ -122,6 +121,153 @@ final class EnrollmentController extends Controller
                 [$message],
                 $_POST
             );
+        }
+    }
+
+    /**
+     * Check submitted participant names against existing records.
+     *
+     * Returns possible matches for user review.
+     * Does not create or modify participant records.
+     */
+    public function checkDuplicates(): void
+    {
+        Auth::requireLogin();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->abort(405, 'Method not allowed.');
+        }
+
+        if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
+            $this->abort(419, 'Invalid or expired security token.');
+        }
+
+        try {
+
+            $rows = $this->prepareRows();
+
+            $matches = [];
+
+            foreach ($rows as $index => $row) {
+
+                // Existing participants have already been selected.
+                if (!empty($row['participant_id'])) {
+                    continue;
+                }
+
+                $fullName = trim((string) ($row['full_name'] ?? ''));
+                $fullNameAr = trim((string) ($row['full_name_ar'] ?? ''));
+
+                if ($fullName === '' && $fullNameAr === '') {
+                    continue;
+                }
+
+                $possibleMatches = $this->enrollmentModel
+                    ->findPossibleMatches($fullName, $fullNameAr);
+
+                if (!empty($possibleMatches)) {
+
+                    $matches[] = [
+                        'row_index' => $index,
+                        'full_name' => $fullName,
+                        'full_name_ar' => $fullNameAr,
+                        'matches' => $possibleMatches,
+                    ];
+                }
+            }
+
+            $this->json([
+                'success' => true,
+                'has_matches' => !empty($matches),
+                'data' => $matches,
+            ]);
+
+            return;
+        } catch (Throwable $e) {
+
+            $this->json([
+                'success' => false,
+                'message' => 'Unable to check possible duplicate participants.',
+            ], 500);
+
+            return;
+        }
+    }
+
+    /**
+     * Withdraw a participant from a training group.
+     */
+    public function withdraw(
+        string $id,
+        string $enrollmentId
+    ): void {
+
+        Auth::requireLogin();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->abort(405, 'Method not allowed.');
+        }
+
+        if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
+            $this->abort(419, 'Invalid or expired security token.');
+        }
+
+        $groupId = filter_var($id, FILTER_VALIDATE_INT);
+
+        $enrollmentId = filter_var(
+            $enrollmentId,
+            FILTER_VALIDATE_INT
+        );
+
+        if (
+            !$groupId || $groupId < 1 ||
+            !$enrollmentId || $enrollmentId < 1
+        ) {
+            $this->abort(404, 'Invalid enrollment information.');
+        }
+
+        $group = $this->enrollmentModel->findGroup($groupId);
+
+        if (!$group) {
+            $this->abort(404, 'Training group not found.');
+        }
+
+        $reason = trim((string) ($_POST['reason'] ?? ''));
+
+        try {
+
+            $this->enrollmentModel->withdrawEnrollment(
+                $enrollmentId,
+                $groupId,
+                $reason
+            );
+
+            $this->redirect(
+                '/training-groups/' . $groupId .
+                    '/enrollments?withdrawn=1'
+            );
+        } catch (InvalidArgumentException | RuntimeException $e) {
+
+            $this->view('training_groups.enrollments', [
+                'group' => $group,
+                'participants' => $this->enrollmentModel->allByGroup($groupId),
+                'csrfToken' => Auth::csrfToken(),
+                'currentUser' => Auth::user(),
+                'message' => null,
+                'errors' => [$e->getMessage()],
+                'postedRows' => [],
+            ]);
+        } catch (Throwable $e) {
+
+            $this->view('training_groups.enrollments', [
+                'group' => $group,
+                'participants' => $this->enrollmentModel->allByGroup($groupId),
+                'csrfToken' => Auth::csrfToken(),
+                'currentUser' => Auth::user(),
+                'message' => null,
+                'errors' => ['Unable to withdraw this participant.'],
+                'postedRows' => [],
+            ]);
         }
     }
 
@@ -184,7 +330,7 @@ final class EnrollmentController extends Controller
                 $rows[] = [
                     'participant_id' => $participantId ?: null,
                     'full_name'      => $fullName,
-                    'employee_number'=> $employeeNumber,
+                    'employee_number' => $employeeNumber,
                     'position'       => $position,
                     'department'     => $department,
                 ];
@@ -221,7 +367,7 @@ final class EnrollmentController extends Controller
                 $rows[] = [
                     'participant_id' => null,
                     'full_name'      => $name,
-                    'employee_number'=> '',
+                    'employee_number' => '',
                     'position'       => '',
                     'department'     => '',
                 ];
@@ -232,43 +378,42 @@ final class EnrollmentController extends Controller
     }
 
     /**
- * Search existing participants for enrollment.
- *
- * Returns matching active participants as JSON.
- */
-public function searchParticipants(): void
-{
-    Auth::requireLogin();
+     * Search existing participants for enrollment.
+     *
+     * Returns matching active participants as JSON.
+     */
+    public function searchParticipants(): void
+    {
+        Auth::requireLogin();
 
-    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-        $this->abort(405, 'Method not allowed.');
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            $this->abort(405, 'Method not allowed.');
+        }
+
+        $search = trim((string) ($_GET['q'] ?? ''));
+
+        if (mb_strlen($search) < 2) {
+            $this->json([
+                'success' => true,
+                'data' => [],
+            ]);
+            return;
+        }
+
+        try {
+            $participants = $this->enrollmentModel->searchParticipants($search);
+
+            $this->json([
+                'success' => true,
+                'data' => $participants,
+            ]);
+        } catch (Throwable $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Unable to search participants.',
+            ], 500);
+        }
     }
-
-    $search = trim((string) ($_GET['q'] ?? ''));
-
-    if (mb_strlen($search) < 2) {
-        $this->json([
-            'success' => true,
-            'data' => [],
-        ]);
-        return;
-    }
-
-    try {
-        $participants = $this->enrollmentModel->searchParticipants($search);
-
-        $this->json([
-            'success' => true,
-            'data' => $participants,
-        ]);
-
-    } catch (Throwable $e) {
-        $this->json([
-            'success' => false,
-            'message' => 'Unable to search participants.',
-        ], 500);
-    }
-}
 
     /**
      * Render the enrollment page again with validation errors.
@@ -296,6 +441,9 @@ public function searchParticipants(): void
      */
     private function getSuccessMessage(): ?string
     {
+        if (($_GET['withdrawn'] ?? '') === '1') {
+            return 'Participant successfully withdrawn from this group.';
+        }
         if (($_GET['saved'] ?? '') !== '1') {
             return null;
         }

@@ -100,6 +100,18 @@ $router->post('/participants/:id/update', 'ParticipantController@update');
 $router->post('/participants/:id/deactivate', 'ParticipantController@deactivate');
 $router->post('/participants/:id/activate', 'ParticipantController@activate');
 
+// Check possible duplicate participants
+$router->post(
+    '/participants/check-duplicates',
+    'EnrollmentController@checkDuplicates'
+);
+
+// Withdraw participant from a group
+$router->post(
+    '/training-groups/:id/enrollments/:enrollmentId/withdraw',
+    'EnrollmentController@withdraw'
+);
+
 /*
  * RBAC verification route:
  * Only users whose roles.role_code is ADMIN can access this route.
