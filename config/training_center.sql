@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 26, 2026 at 07:34 AM
+-- Generation Time: Dec 26, 2026 at 01:41 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -992,7 +992,9 @@ CREATE TABLE `participants` (
 --
 
 INSERT INTO `participants` (`participant_id`, `participant_code`, `full_name`, `full_name_ar`, `national_id`, `passport_number`, `email`, `mobile`, `gender`, `nationality_id`, `date_of_birth`, `notes`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, NULL, 'Sumaya Abdullah Saleh', 'سمية عبدالله صالح', NULL, 'ِABC000111', 'sumaya@mail.com', '0987652345', 'FEMALE', 1, '1993-07-27', NULL, 1, '2026-12-25 22:57:42', '2026-12-26 08:31:49');
+(1, 'P-000001', 'Sumaya Abdullah Saleh', 'سمية عبدالله صالح', NULL, 'ِABC000111', 'sumaya@mail.com', '0987652345', 'FEMALE', 1, '1993-07-27', NULL, 1, '2026-12-25 22:57:42', '2026-12-26 08:46:36'),
+(2, 'P-000002', 'Taha Hussain Muhammed', 'طه حسين محمد', NULL, 'DEF810004', NULL, '+218976542345', 'MALE', 9, '1996-06-26', NULL, 1, '2026-12-26 10:06:00', '2026-12-26 12:45:50'),
+(3, 'P-000003', 'SAAD AWADH MANSOUR', 'سعد عوض منصور', '1234598765', 'XY876123', 'saad@mail.com', '+90534888989', 'MALE', 7, '2008-01-15', NULL, 1, '2026-12-26 12:52:51', '2026-12-26 13:59:58');
 
 -- --------------------------------------------------------
 
@@ -1378,7 +1380,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `role_id`, `username`, `email`, `password_hash`, `full_name`, `full_name_ar`, `mobile`, `avatar`, `preferred_language`, `is_active`, `last_login_at`, `created_at`, `updated_at`) VALUES
-(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'en', 1, '2026-12-25 09:40:27', '2026-12-23 11:46:03', '2026-12-25 20:00:20'),
+(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'ar', 1, '2026-12-26 12:07:01', '2026-12-23 11:46:03', '2026-12-26 14:36:30'),
 (2, 4, 'usr', NULL, '$2y$10$X3fk2bZe5Wf0FXhh9gefleEdKhUQIuTgsj3PEiIdBpCnL3xt2lgS2', 'Test User', 'مستخدم تجريبي', 'anymail@mail.com', 'public/assets/images/default-avatar.svg', 'ar', 0, '2026-12-23 21:08:02', '2026-12-23 15:40:12', '2026-12-24 09:26:05'),
 (3, 1, 'abdullah', 'benamer@gmail.com', '$2y$10$wEYj/390zUPfkbdxi/qQq.kB9peumjxafGHPeS1/HbeT/VBcfsBay', 'Abdullah Saleh', 'عبدالله صالح', '+905349216965', 'uploads/avatars/7931fcf2fbb3a9f2df3b0f8ded622983.png', 'en', 1, '2026-12-24 09:07:33', '2026-12-24 09:01:56', '2026-12-24 09:27:03'),
 (4, 3, 'account', 'sameer@mail.com', '$2y$10$5lrzW91Z21v6RLgmVk21S.U//VkSGrBoLbMjCpV.tQd1sR4NDiAHO', 'Sameer Rami', 'سمير رامي', '+21897652348', 'uploads/avatars/74d1db47f2c9a11c9f5cbeab73f290ef.jpg', 'ar', 1, '2026-12-24 09:07:04', '2026-12-24 09:06:47', '2026-12-24 09:07:04');
