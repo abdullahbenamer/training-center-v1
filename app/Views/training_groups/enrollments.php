@@ -1537,8 +1537,13 @@ function getPastedNames() {
 
     return textarea.value
         .split(/[\r\n,;]+/)
-        .map(name => name.trim())
-        .filter(name => name !== '');
+        .map(function (name, index) {
+            return {
+                index: index,
+                name: name.trim()
+            };
+        })
+        .filter(item => item.name !== '');
 }
 
 
@@ -1597,16 +1602,16 @@ function getPreparedRowTargets() {
     });
 
 
-    // 3. Pasted names.
+ // 3. Pasted names.
 
-    getPastedNames().forEach(function (name, index) {
+getPastedNames().forEach(function (item) {
 
-        targets.push({
-            type: 'paste',
-            index: index,
-            name: name
-        });
+    targets.push({
+        type: 'paste',
+        index: item.index,
+        name: item.name
     });
+});
 
     return targets;
 }
@@ -1931,7 +1936,6 @@ form.addEventListener('submit', async function (event) {
     ).length;
 
     const pastedNames = getPastedNames();
-
 
     if (
         cards.length === 0 &&
