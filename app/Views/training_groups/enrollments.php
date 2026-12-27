@@ -59,9 +59,12 @@ $tr = [
     'paste_help' => 'Each name will be treated as a new participant. Existing participants should be selected using the search above.',
 
     'manual_entry' => '3. ENTER PARTICIPANTS MANUALLY',
-    'add_row' => '+ Add Row',
+    'participant_name' => 'Participant',
+     'add_row' => '+ Add Row',
+   
     'arabic_name' => 'Arabic Full Name',
     'english_name' => 'English Full Name',
+    
     'full_name_ar_placeholder' => 'Enter Arabic full name',
     'full_name_placeholder' => 'Enter English full name',
     'personal_information' => 'PERSONAL INFORMATION',
