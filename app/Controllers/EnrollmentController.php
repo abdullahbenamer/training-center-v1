@@ -102,15 +102,46 @@ final class EnrollmentController extends Controller
             $this->redirect(
                 '/training-groups/' . $groupId . '/enrollments?' . $query
             );
-        } catch (InvalidArgumentException | RuntimeException $e) {
+      } catch (InvalidArgumentException | RuntimeException $e) {
 
-            $this->renderEnrollmentPage(
-                $groupId,
-                $group,
-                $this->enrollmentModel->allByGroup($groupId),
-                [$e->getMessage()],
-                $_POST
-            );
+    $language = $_SESSION['lang'] ?? 'en';
+
+    $message = $e->getMessage();
+
+    if ($message === 'ENROLLMENT_ALREADY_IN_GROUP') {
+
+        $message = $language === 'ar'
+            ? 'هذا المشارك مسجل بالفعل في هذه المجموعة.'
+            : 'This participant is already enrolled in this group.';
+
+    } elseif (
+        str_starts_with(
+            $message,
+            'ENROLLMENT_ALREADY_IN_OTHER_GROUP:'
+        )
+    ) {
+
+        $groupNumber = substr(
+            $message,
+            strlen('ENROLLMENT_ALREADY_IN_OTHER_GROUP:')
+        );
+
+        $message = $language === 'ar'
+            ? 'هذا المشارك مسجل بالفعل في المجموعة ' .
+                $groupNumber .
+                ' ضمن نفس الدورة التدريبية.'
+            : 'This participant is already enrolled in group ' .
+                $groupNumber .
+                ' in the same training event.';
+    }
+
+    $this->renderEnrollmentPage(
+        $groupId,
+        $group,
+        $this->enrollmentModel->allByGroup($groupId),
+        [$message],
+        $_POST
+    );
         } catch (PDOException $e) {
 
             $message = $e->getCode() === '23000'

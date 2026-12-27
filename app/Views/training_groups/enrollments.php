@@ -108,6 +108,8 @@ $tr = [
     'continue_after_review' => 'Please review and confirm all possible duplicates before saving.',
     'duplicate_check_error' => 'Unable to complete the duplicate check. Please try again.',
     'use_existing' => 'Use This Existing Participant',
+    'already_enrolled_same_group' => 'This participant is already enrolled in this group.',
+'already_enrolled_other_group' => 'This participant is already enrolled in group :group_number in the same training event.',
 
 ];
 
@@ -199,6 +201,8 @@ if ($isArabic) {
         'continue_after_review' => 'يرجى مراجعة جميع الأسماء المتشابهة وتأكيدها قبل الحفظ.',
         'duplicate_check_error' => 'تعذر إكمال التحقق من الأسماء المتشابهة. حاول مرة أخرى.',
     'use_existing' => 'استخدام سجل هذا المشارك',
+    'already_enrolled_same_group' => 'هذا المشارك مسجل بالفعل في هذه المجموعة.',
+'already_enrolled_other_group' => 'هذا المشارك مسجل بالفعل في المجموعة :group_number ضمن نفس الدورة التدريبية.',
     ]);
 }
 

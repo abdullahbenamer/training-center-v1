@@ -568,21 +568,20 @@ final class EnrollmentModel extends Model
 
                 if ($existingEnrollment) {
 
-                    // An active enrollment must not be duplicated or moved.
-                    if ($existingEnrollment['enrollment_status'] !== 'WITHDRAWN') {
+                  // An active enrollment must not be duplicated or moved.
+if ($existingEnrollment['enrollment_status'] !== 'WITHDRAWN') {
 
-                        if ((int) $existingEnrollment['group_id'] === $groupId) {
-                            throw new InvalidArgumentException(
-                                'This participant is already enrolled in this group.'
-                            );
-                        }
+    if ((int) $existingEnrollment['group_id'] === $groupId) {
+        throw new InvalidArgumentException(
+            'ENROLLMENT_ALREADY_IN_GROUP'
+        );
+    }
 
-                        throw new InvalidArgumentException(
-                            'This participant is already enrolled in group ' .
-                                $existingEnrollment['group_number'] .
-                                ' in the same training event.'
-                        );
-                    }
+    throw new InvalidArgumentException(
+        'ENROLLMENT_ALREADY_IN_OTHER_GROUP:' .
+        $existingEnrollment['group_number']
+    );
+}
 
                     // The previous enrollment was withdrawn.
                     // Reactivate the existing record instead of inserting another one.
