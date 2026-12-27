@@ -55,16 +55,16 @@ $tr = [
 
     'paste_names' => '2. PASTE MULTIPLE PARTICIPANT NAMES',
     'paste_label' => 'Paste names separated by new lines, commas or semicolons.',
-  'paste_placeholder' => "محمد علي\nأحمد عمر\nسالم إبراهيم",
+    'paste_placeholder' => "محمد علي\nأحمد عمر\nسالم إبراهيم",
     'paste_help' => 'Each name will be treated as a new participant. Existing participants should be selected using the search above.',
 
     'manual_entry' => '3. ENTER PARTICIPANTS MANUALLY',
     'participant_name' => 'Participant',
-     'add_row' => '+ Add Row',
-   
+    'add_row' => '+ Add Row',
+
     'arabic_name' => 'Arabic Full Name',
     'english_name' => 'English Full Name',
-    
+
     'full_name_ar_placeholder' => 'Enter Arabic full name',
     'full_name_placeholder' => 'Enter English full name',
     'personal_information' => 'PERSONAL INFORMATION',
@@ -99,14 +99,15 @@ $tr = [
     'successful_enrollments' => 'Successful enrollments',
     'not_specified' => 'Not specified',
     'duplicate_review' => 'POSSIBLE DUPLICATES — REVIEW REQUIRED',
-'duplicate_database' => 'A participant with a similar name already exists.',
-'duplicate_submission' => 'A similar name appears more than once in this submission.',
-'possible_match' => 'POSSIBLE EXISTING PARTICIPANT',
-'confirm_different' => 'I confirm this is a different person and should be created as a new participant.',
-'select_existing_instruction' => 'If this is the same person, remove this entry and select the existing participant using the search above.',
-'checking_duplicates' => 'Checking participant names...',
-'continue_after_review' => 'Please review and confirm all possible duplicates before saving.',
-'duplicate_check_error' => 'Unable to complete the duplicate check. Please try again.',
+    'duplicate_database' => 'A participant with a similar name already exists.',
+    'duplicate_submission' => 'A similar name appears more than once in this submission.',
+    'possible_match' => 'POSSIBLE EXISTING PARTICIPANT',
+    'confirm_different' => 'I confirm this is a different person and should be created as a new participant.',
+    'select_existing_instruction' => 'If this is the same person, remove this entry and select the existing participant using the search above.',
+    'checking_duplicates' => 'Checking participant names...',
+    'continue_after_review' => 'Please review and confirm all possible duplicates before saving.',
+    'duplicate_check_error' => 'Unable to complete the duplicate check. Please try again.',
+
 ];
 
 if ($isArabic) {
@@ -180,7 +181,7 @@ if ($isArabic) {
         'participant_code' => 'رمز المشارك',
         'status' => 'الحالة',
         'code' => 'الرمز',
-   
+
         'please_review' => 'يرجى مراجعة الأخطاء التالية:',
         'enrollment_success' => 'تمت عملية التسجيل بنجاح.',
         'new_participants' => 'المشاركون الجدد',
@@ -188,14 +189,14 @@ if ($isArabic) {
         'successful_enrollments' => 'التسجيلات الناجحة',
         'not_specified' => 'غير محدد',
         'duplicate_review' => 'أسماء متشابهة محتملة — تتطلب المراجعة',
-'duplicate_database' => 'يوجد مشارك مسجل مسبقاً باسم مشابه.',
-'duplicate_submission' => 'ظهر اسم مشابه أكثر من مرة في هذه العملية.',
-'possible_match' => 'مشارك موجود محتمل',
-'confirm_different' => 'أؤكد أن هذا شخص مختلف ويجب إنشاء سجل جديد له.',
-'select_existing_instruction' => 'إذا كان هذا هو الشخص نفسه، احذف هذا الإدخال واختر المشارك الموجود باستخدام خاصية البحث أعلاه.',
-'checking_duplicates' => 'جارٍ التحقق من أسماء المشاركين...',
-'continue_after_review' => 'يرجى مراجعة جميع الأسماء المتشابهة وتأكيدها قبل الحفظ.',
-'duplicate_check_error' => 'تعذر إكمال التحقق من الأسماء المتشابهة. حاول مرة أخرى.',
+        'duplicate_database' => 'يوجد مشارك مسجل مسبقاً باسم مشابه.',
+        'duplicate_submission' => 'ظهر اسم مشابه أكثر من مرة في هذه العملية.',
+        'possible_match' => 'مشارك موجود محتمل',
+        'confirm_different' => 'أؤكد أن هذا شخص مختلف ويجب إنشاء سجل جديد له.',
+        'select_existing_instruction' => 'إذا كان هذا هو الشخص نفسه، احذف هذا الإدخال واختر المشارك الموجود باستخدام خاصية البحث أعلاه.',
+        'checking_duplicates' => 'جارٍ التحقق من أسماء المشاركين...',
+        'continue_after_review' => 'يرجى مراجعة جميع الأسماء المتشابهة وتأكيدها قبل الحفظ.',
+        'duplicate_check_error' => 'تعذر إكمال التحقق من الأسماء المتشابهة. حاول مرة أخرى.',
     ]);
 }
 
@@ -634,281 +635,280 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 
 
                 <hr>
-<!-- MANUAL PARTICIPANT ENTRY -->
+                <!-- MANUAL PARTICIPANT ENTRY -->
 
-<section class="mb-4">
+                <section class="mb-4">
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 
-        <h5 class="mb-0">
-            <?= $e($tr['manual_entry']) ?>
-        </h5>
+                        <h5 class="mb-0">
+                            <?= $e($tr['manual_entry']) ?>
+                        </h5>
 
-        <button type="button"
-                class="btn btn-sm btn-outline-primary"
-                id="addParticipantRow">
+                        <button type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            id="addParticipantRow">
 
-            <?= $e($tr['add_row']) ?>
+                            <?= $e($tr['add_row']) ?>
 
-        </button>
-
-    </div>
-
-    <div class="alert alert-info small">
-        <strong><?= $e($tr['arabic_name']) ?> *</strong>
-        — <?= $e($tr['required']) ?>
-        |
-        <?= $e($tr['english_name']) ?>
-        — <?= $e($tr['optional']) ?>
-    </div>
-
-    <div id="participantGridBody">
-
-        <!-- FIRST PARTICIPANT ROW -->
-
-        <div class="card mb-3 participant-entry">
-
-            <div class="card-header d-flex justify-content-between align-items-center">
-
-                <strong class="participant-row-title">
-                    <?= $e($tr['participant_name']) ?> 1
-                </strong>
-
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger remove-row">
-
-                    <?= $e($tr['remove']) ?>
-
-                </button>
-
-            </div>
-
-            <div class="card-body">
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-
-                        <label class="form-label">
-                            <?= $e($tr['arabic_name']) ?> *
-                        </label>
-
-                        <input type="text"
-                               name="participants[0][full_name_ar]"
-                               class="form-control"
-                               placeholder="<?= $e($tr['full_name_ar_placeholder']) ?>"
-                            >
+                        </button>
 
                     </div>
 
-                    <div class="col-md-6">
+                    <div class="alert alert-info small">
+                        <strong><?= $e($tr['arabic_name']) ?> *</strong>
+                        — <?= $e($tr['required']) ?>
+                        |
+                        <?= $e($tr['english_name']) ?>
+                        — <?= $e($tr['optional']) ?>
+                    </div>
 
-                        <label class="form-label">
-                            <?= $e($tr['english_name']) ?>
-                        </label>
+                    <div id="participantGridBody">
 
-                        <input type="text"
-                               name="participants[0][full_name]"
-                               class="form-control"
-                               placeholder="<?= $e($tr['full_name_placeholder']) ?>">
+                        <!-- FIRST PARTICIPANT ROW -->
+
+                        <div class="card mb-3 participant-entry">
+
+                            <div class="card-header d-flex justify-content-between align-items-center">
+
+                                <strong class="participant-row-title">
+                                    <?= $e($tr['participant_name']) ?> 1
+                                </strong>
+
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-danger remove-row">
+
+                                    <?= $e($tr['remove']) ?>
+
+                                </button>
+
+                            </div>
+
+                            <div class="card-body">
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-6">
+
+                                        <label class="form-label">
+                                            <?= $e($tr['arabic_name']) ?> *
+                                        </label>
+
+                                        <input type="text"
+                                            name="participants[0][full_name_ar]"
+                                            class="form-control"
+                                            placeholder="<?= $e($tr['full_name_ar_placeholder']) ?>">
+
+                                    </div>
+
+                                    <div class="col-md-6">
+
+                                        <label class="form-label">
+                                            <?= $e($tr['english_name']) ?>
+                                        </label>
+
+                                        <input type="text"
+                                            name="participants[0][full_name]"
+                                            class="form-control"
+                                            placeholder="<?= $e($tr['full_name_placeholder']) ?>">
+
+                                    </div>
+
+                                </div>
+
+                                <hr>
+
+                                <details>
+
+                                    <summary class="fw-semibold mb-3">
+                                        <?= $e($tr['personal_information']) ?>
+                                    </summary>
+
+                                    <div class="row g-3">
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['national_id']) ?>
+                                            </label>
+
+                                            <input type="text"
+                                                name="participants[0][national_id]"
+                                                class="form-control">
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['passport_number']) ?>
+                                            </label>
+
+                                            <input type="text"
+                                                name="participants[0][passport_number]"
+                                                class="form-control">
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['email']) ?>
+                                            </label>
+
+                                            <input type="email"
+                                                name="participants[0][email]"
+                                                class="form-control">
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['mobile']) ?>
+                                            </label>
+
+                                            <input type="text"
+                                                name="participants[0][mobile]"
+                                                class="form-control">
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['gender']) ?>
+                                            </label>
+
+                                            <select name="participants[0][gender]"
+                                                class="form-select">
+
+                                                <option value="">--</option>
+                                                <option value="MALE"><?= $e($tr['male']) ?></option>
+                                                <option value="FEMALE"><?= $e($tr['female']) ?></option>
+
+                                            </select>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['nationality']) ?>
+                                            </label>
+
+                                            <select name="participants[0][nationality_id]"
+                                                class="form-select">
+
+                                                <option value="">
+                                                    <?= $e($tr['select_nationality']) ?>
+                                                </option>
+
+                                                <?php foreach ($nationalities as $nationality): ?>
+
+                                                    <option value="<?= (int) $nationality['nationality_id'] ?>">
+
+                                                        <?= $e(
+                                                            $isArabic
+                                                                ? ($nationality['nationality_name_ar'] ?: $nationality['nationality_name'])
+                                                                : $nationality['nationality_name']
+                                                        ) ?>
+
+                                                    </option>
+
+                                                <?php endforeach; ?>
+
+                                            </select>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['date_of_birth']) ?>
+                                            </label>
+
+                                            <input type="date"
+                                                name="participants[0][date_of_birth]"
+                                                class="form-control">
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label class="form-label">
+                                                <?= $e($tr['personal_notes']) ?>
+                                            </label>
+
+                                            <textarea name="participants[0][participant_notes]"
+                                                class="form-control"
+                                                rows="2"></textarea>
+                                        </div>
+
+                                    </div>
+
+                                </details>
+
+                                <hr>
+
+                                <details <?= $isCorporateGroup ? 'open' : '' ?>>
+
+                                    <summary class="fw-semibold mb-3">
+                                        <?= $e($tr['employment_information']) ?>
+
+                                        <?php if (!$isCorporateGroup): ?>
+                                            <span class="text-muted small">
+                                                (<?= $e($tr['optional']) ?>)
+                                            </span>
+                                        <?php endif; ?>
+
+                                    </summary>
+
+                                    <div class="row g-3">
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['employee_number']) ?>
+                                            </label>
+
+                                            <input type="text"
+                                                name="participants[0][employee_number]"
+                                                class="form-control">
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['position']) ?>
+                                            </label>
+
+                                            <input type="text"
+                                                name="participants[0][position]"
+                                                class="form-control">
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">
+                                                <?= $e($tr['department']) ?>
+                                            </label>
+
+                                            <input type="text"
+                                                name="participants[0][department]"
+                                                class="form-control">
+                                        </div>
+
+                                    </div>
+
+                                </details>
+
+                            </div>
+
+                        </div>
 
                     </div>
 
-                </div>
-
-                <hr>
-
-                <details>
-
-                    <summary class="fw-semibold mb-3">
-                        <?= $e($tr['personal_information']) ?>
-                    </summary>
-
-                    <div class="row g-3">
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['national_id']) ?>
-                            </label>
-
-                            <input type="text"
-                                   name="participants[0][national_id]"
-                                   class="form-control">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['passport_number']) ?>
-                            </label>
-
-                            <input type="text"
-                                   name="participants[0][passport_number]"
-                                   class="form-control">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['email']) ?>
-                            </label>
-
-                            <input type="email"
-                                   name="participants[0][email]"
-                                   class="form-control">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['mobile']) ?>
-                            </label>
-
-                            <input type="text"
-                                   name="participants[0][mobile]"
-                                   class="form-control">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['gender']) ?>
-                            </label>
-
-                            <select name="participants[0][gender]"
-                                    class="form-select">
-
-                                <option value="">--</option>
-                                <option value="MALE"><?= $e($tr['male']) ?></option>
-                                <option value="FEMALE"><?= $e($tr['female']) ?></option>
-
-                            </select>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['nationality']) ?>
-                            </label>
-
-                            <select name="participants[0][nationality_id]"
-                                    class="form-select">
-
-                                <option value="">
-                                    <?= $e($tr['select_nationality']) ?>
-                                </option>
-
-                                <?php foreach ($nationalities as $nationality): ?>
-
-                                    <option value="<?= (int) $nationality['nationality_id'] ?>">
-
-                                        <?= $e(
-                                            $isArabic
-                                                ? ($nationality['nationality_name_ar'] ?: $nationality['nationality_name'])
-                                                : $nationality['nationality_name']
-                                        ) ?>
-
-                                    </option>
-
-                                <?php endforeach; ?>
-
-                            </select>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['date_of_birth']) ?>
-                            </label>
-
-                            <input type="date"
-                                   name="participants[0][date_of_birth]"
-                                   class="form-control">
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">
-                                <?= $e($tr['personal_notes']) ?>
-                            </label>
-
-                            <textarea name="participants[0][participant_notes]"
-                                      class="form-control"
-                                      rows="2"></textarea>
-                        </div>
-
-                    </div>
-
-                </details>
-
-                <hr>
-
-                <details <?= $isCorporateGroup ? 'open' : '' ?>>
-
-                    <summary class="fw-semibold mb-3">
-                        <?= $e($tr['employment_information']) ?>
-
-                        <?php if (!$isCorporateGroup): ?>
-                            <span class="text-muted small">
-                                (<?= $e($tr['optional']) ?>)
-                            </span>
-                        <?php endif; ?>
-
-                    </summary>
-
-                    <div class="row g-3">
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['employee_number']) ?>
-                            </label>
-
-                            <input type="text"
-                                   name="participants[0][employee_number]"
-                                   class="form-control">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['position']) ?>
-                            </label>
-
-                            <input type="text"
-                                   name="participants[0][position]"
-                                   class="form-control">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">
-                                <?= $e($tr['department']) ?>
-                            </label>
-
-                            <input type="text"
-                                   name="participants[0][department]"
-                                   class="form-control">
-                        </div>
-
-                    </div>
-
-                </details>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
+                </section>
 
 
                 <!-- FORM ACTIONS -->
-                 <!-- DUPLICATE REVIEW PANEL -->
+                <!-- DUPLICATE REVIEW PANEL -->
 
-<div id="duplicateReviewPanel"
-     class="alert alert-warning d-none mb-4">
+                <div id="duplicateReviewPanel"
+                    class="alert alert-warning d-none mb-4">
 
-    <h5 class="alert-heading">
-        <?= $e($tr['duplicate_review']) ?>
-    </h5>
+                    <h5 class="alert-heading">
+                        <?= $e($tr['duplicate_review']) ?>
+                    </h5>
 
-    <p id="duplicateReviewMessage" class="mb-3"></p>
+                    <p id="duplicateReviewMessage" class="mb-3"></p>
 
-    <div id="duplicateReviewList"></div>
+                    <div id="duplicateReviewList"></div>
 
-</div>
+                </div>
 
                 <div class="d-flex flex-wrap justify-content-end gap-2">
 
@@ -940,121 +940,134 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 <!-- JAVASCRIPT -->
 
 <script>
-   
-document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
 
-    const form = document.getElementById('enrollmentForm');
-    const searchInput = document.getElementById('participantSearch');
-    const searchResults = document.getElementById('participantSearchResults');
-    const selectedContainer = document.getElementById('selectedParticipants');
-    const gridBody = document.getElementById('participantGridBody');
-    const addRowButton = document.getElementById('addParticipantRow');
+        const form = document.getElementById('enrollmentForm');
+        const searchInput = document.getElementById('participantSearch');
+        const searchResults = document.getElementById('participantSearchResults');
+        const selectedContainer = document.getElementById('selectedParticipants');
+        const gridBody = document.getElementById('participantGridBody');
+        const addRowButton = document.getElementById('addParticipantRow');
 
-    const searchUrl = <?= json_encode($searchUrl) ?>;
-    const isCorporateGroup = <?= json_encode($isCorporateGroup) ?>;
+        const searchUrl = <?= json_encode($searchUrl) ?>;
+        const duplicateCheckUrl = <?= json_encode(
+                                        $baseUrl . '/participants/check-duplicates'
+                                    ) ?>;
+        const isCorporateGroup = <?= json_encode($isCorporateGroup) ?>;
 
-    const nationalities = <?= json_encode(
-        $nationalities,
-        JSON_UNESCAPED_UNICODE |
-        JSON_HEX_TAG |
-        JSON_HEX_APOS |
-        JSON_HEX_AMP |
-        JSON_HEX_QUOT
-    ) ?>;
+        const nationalities = <?= json_encode(
+                                    $nationalities,
+                                    JSON_UNESCAPED_UNICODE |
+                                        JSON_HEX_TAG |
+                                        JSON_HEX_APOS |
+                                        JSON_HEX_AMP |
+                                        JSON_HEX_QUOT
+                                ) ?>;
 
-    const tr = <?= json_encode([
-        'searching' => $tr['searching'],
-        'no_matches' => $tr['no_matches'],
-        'search_error' => $tr['search_error'],
-        'remove' => $tr['remove'],
-        'code' => $tr['code'],
-        'national_id' => $tr['national_id'],
-        'mobile' => $tr['mobile'],
-        'arabic_name' => $tr['arabic_name'],
-        'english_name' => $tr['english_name'],
-        'full_name_ar_placeholder' => $tr['full_name_ar_placeholder'],
-        'full_name_placeholder' => $tr['full_name_placeholder'],
-        'personal_information' => $tr['personal_information'],
-        'employment_information' => $tr['employment_information'],
-        'passport_number' => $tr['passport_number'],
-        'email' => $tr['email'],
-        'gender' => $tr['gender'],
-        'male' => $tr['male'],
-        'female' => $tr['female'],
-        'nationality' => $tr['nationality'],
-        'select_nationality' => $tr['select_nationality'],
-        'date_of_birth' => $tr['date_of_birth'],
-        'personal_notes' => $tr['personal_notes'],
-        'employee_number' => $tr['employee_number'],
-        'position' => $tr['position'],
-        'department' => $tr['department'],
-        'participant_name' => $tr['participant_name'],
-    ], JSON_UNESCAPED_UNICODE |
-       JSON_HEX_TAG |
-       JSON_HEX_APOS |
-       JSON_HEX_AMP |
-       JSON_HEX_QUOT) ?>;
+        const tr = <?= json_encode([
+                        'searching' => $tr['searching'],
+                        'no_matches' => $tr['no_matches'],
+                        'search_error' => $tr['search_error'],
+                        'remove' => $tr['remove'],
+                        'code' => $tr['code'],
+                        'national_id' => $tr['national_id'],
+                        'mobile' => $tr['mobile'],
+                        'arabic_name' => $tr['arabic_name'],
+                        'english_name' => $tr['english_name'],
+                        'full_name_ar_placeholder' => $tr['full_name_ar_placeholder'],
+                        'full_name_placeholder' => $tr['full_name_placeholder'],
+                        'personal_information' => $tr['personal_information'],
+                        'employment_information' => $tr['employment_information'],
+                        'passport_number' => $tr['passport_number'],
+                        'email' => $tr['email'],
+                        'gender' => $tr['gender'],
+                        'male' => $tr['male'],
+                        'female' => $tr['female'],
+                        'nationality' => $tr['nationality'],
+                        'select_nationality' => $tr['select_nationality'],
+                        'date_of_birth' => $tr['date_of_birth'],
+                        'personal_notes' => $tr['personal_notes'],
+                        'employee_number' => $tr['employee_number'],
+                        'position' => $tr['position'],
+                        'department' => $tr['department'],
+                        'participant_name' => $tr['participant_name'],
 
-    let rowIndex = 1;
-    let searchTimer = null;
 
-    const selectedIds = new Set();
+                        'duplicate_review' => $tr['duplicate_review'],
+                        'duplicate_database' => $tr['duplicate_database'],
+                        'duplicate_submission' => $tr['duplicate_submission'],
+                        'possible_match' => $tr['possible_match'],
+                        'confirm_different' => $tr['confirm_different'],
+                        'select_existing_instruction' => $tr['select_existing_instruction'],
+                        'checking_duplicates' => $tr['checking_duplicates'],
+                        'duplicate_check_error' => $tr['duplicate_check_error'],
 
-    /*
-     * HTML ESCAPING
-     */
+                    ], JSON_UNESCAPED_UNICODE |
+                        JSON_HEX_TAG |
+                        JSON_HEX_APOS |
+                        JSON_HEX_AMP |
+                        JSON_HEX_QUOT) ?>;
 
-    function escapeHtml(value) {
-        return String(value ?? '').replace(/[&<>"']/g, function (character) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[character];
-        });
-    }
+        let rowIndex = 1;
+        let searchTimer = null;
 
-    /*
-     * BUILD NATIONALITY OPTIONS
-     */
+        const selectedIds = new Set();
 
-    function nationalityOptions() {
+        /*
+         * HTML ESCAPING
+         */
 
-        let options = `
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, function(character) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                } [character];
+            });
+        }
+
+        /*
+         * BUILD NATIONALITY OPTIONS
+         */
+
+        function nationalityOptions() {
+
+            let options = `
             <option value="">${escapeHtml(tr.select_nationality)}</option>
         `;
 
-        nationalities.forEach(function (nationality) {
+            nationalities.forEach(function(nationality) {
 
-            const name = <?= json_encode($isArabic) ?>
-                ? (nationality.nationality_name_ar || nationality.nationality_name)
-                : nationality.nationality_name;
+                const name = <?= json_encode($isArabic) ?> ?
+                    (nationality.nationality_name_ar || nationality.nationality_name) :
+                    nationality.nationality_name;
 
-            options += `
+                options += `
                 <option value="${Number(nationality.nationality_id)}">
                     ${escapeHtml(name)}
                 </option>
             `;
-        });
+            });
 
-        return options;
-    }
+            return options;
+        }
 
-    /*
-     * CREATE A NEW PARTICIPANT CARD
-     */
+        /*
+         * CREATE A NEW PARTICIPANT CARD
+         */
 
-    function createParticipantCard(index) {
+        function createParticipantCard(index) {
 
-        const employmentOpen = isCorporateGroup ? 'open' : '';
+            const employmentOpen = isCorporateGroup ? 'open' : '';
 
-        const card = document.createElement('div');
+            const card = document.createElement('div');
 
-        card.className = 'card mb-3 participant-entry';
+            card.className = 'card mb-3 participant-entry';
 
-        card.innerHTML = `
+            card.innerHTML = `
 
             <div class="card-header d-flex justify-content-between align-items-center">
 
@@ -1244,90 +1257,90 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
         `;
 
-        return card;
-    }
+            return card;
+        }
 
-    /*
-     * UPDATE PARTICIPANT CARD NUMBERS
-     */
+        /*
+         * UPDATE PARTICIPANT CARD NUMBERS
+         */
 
-    function updateCardNumbers() {
+        function updateCardNumbers() {
 
-        const cards = gridBody.querySelectorAll('.participant-entry');
+            const cards = gridBody.querySelectorAll('.participant-entry');
 
-        cards.forEach(function (card, index) {
+            cards.forEach(function(card, index) {
 
-            const title = card.querySelector('.participant-row-title');
+                const title = card.querySelector('.participant-row-title');
 
-            if (title) {
-                title.textContent = tr.participant_name + ' ' + (index + 1);
+                if (title) {
+                    title.textContent = tr.participant_name + ' ' + (index + 1);
+                }
+            });
+        }
+
+        /*
+         * ADD PARTICIPANT CARD
+         */
+
+        addRowButton.addEventListener('click', function() {
+
+            const card = createParticipantCard(rowIndex);
+
+            gridBody.appendChild(card);
+
+            rowIndex++;
+
+            updateCardNumbers();
+        });
+
+        /*
+         * REMOVE PARTICIPANT CARD
+         */
+
+        gridBody.addEventListener('click', function(event) {
+
+            const button = event.target.closest('.remove-row');
+
+            if (!button) {
+                return;
+            }
+
+            const card = button.closest('.participant-entry');
+
+            if (card) {
+                card.remove();
+                updateCardNumbers();
             }
         });
-    }
 
-    /*
-     * ADD PARTICIPANT CARD
-     */
+        /*
+         * SELECT AN EXISTING PARTICIPANT
+         */
 
-    addRowButton.addEventListener('click', function () {
+        function addExistingParticipant(participant) {
 
-        const card = createParticipantCard(rowIndex);
+            const participantId = Number(participant.participant_id);
 
-        gridBody.appendChild(card);
+            if (!participantId || selectedIds.has(participantId)) {
+                return;
+            }
 
-        rowIndex++;
+            selectedIds.add(participantId);
 
-        updateCardNumbers();
-    });
+            const row = document.createElement('div');
 
-    /*
-     * REMOVE PARTICIPANT CARD
-     */
+            row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
 
-    gridBody.addEventListener('click', function (event) {
+            const displayName = participant.full_name_ar ||
+                participant.full_name ||
+                '';
 
-        const button = event.target.closest('.remove-row');
+            const secondaryName = participant.full_name &&
+                participant.full_name_ar ?
+                participant.full_name :
+                '';
 
-        if (!button) {
-            return;
-        }
-
-        const card = button.closest('.participant-entry');
-
-        if (card) {
-            card.remove();
-            updateCardNumbers();
-        }
-    });
-
-    /*
-     * SELECT AN EXISTING PARTICIPANT
-     */
-
-    function addExistingParticipant(participant) {
-
-        const participantId = Number(participant.participant_id);
-
-        if (!participantId || selectedIds.has(participantId)) {
-            return;
-        }
-
-        selectedIds.add(participantId);
-
-        const row = document.createElement('div');
-
-        row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
-
-        const displayName = participant.full_name_ar ||
-            participant.full_name ||
-            '';
-
-        const secondaryName = participant.full_name &&
-            participant.full_name_ar
-            ? participant.full_name
-            : '';
-
-        row.innerHTML = `
+            row.innerHTML = `
 
             <div>
 
@@ -1357,84 +1370,83 @@ document.addEventListener('DOMContentLoaded', function () {
 
         `;
 
-        row.querySelector('.remove-selected').addEventListener('click', function () {
+            row.querySelector('.remove-selected').addEventListener('click', function() {
 
-            selectedIds.delete(participantId);
+                selectedIds.delete(participantId);
 
-            row.remove();
-        });
+                row.remove();
+            });
 
-        selectedContainer.appendChild(row);
+            selectedContainer.appendChild(row);
 
-        rowIndex++;
-    }
-
-    /*
-     * SEARCH EXISTING PARTICIPANTS
-     */
-
-    searchInput.addEventListener('input', function () {
-
-        clearTimeout(searchTimer);
-
-        const query = searchInput.value.trim();
-
-        searchResults.innerHTML = '';
-
-        if (query.length < 2) {
-            return;
+            rowIndex++;
         }
 
-        searchResults.innerHTML = `
+        /*
+         * SEARCH EXISTING PARTICIPANTS
+         */
+
+        searchInput.addEventListener('input', function() {
+
+            clearTimeout(searchTimer);
+
+            const query = searchInput.value.trim();
+
+            searchResults.innerHTML = '';
+
+            if (query.length < 2) {
+                return;
+            }
+
+            searchResults.innerHTML = `
             <div class="list-group-item text-muted">
                 ${escapeHtml(tr.searching)}
             </div>
         `;
 
-        searchTimer = setTimeout(async function () {
+            searchTimer = setTimeout(async function() {
 
-            try {
+                try {
 
-                const response = await fetch(
-                    searchUrl + '?q=' + encodeURIComponent(query),
-                    {
-                        headers: {
-                            'Accept': 'application/json'
+                    const response = await fetch(
+                        searchUrl + '?q=' + encodeURIComponent(query), {
+                            headers: {
+                                'Accept': 'application/json'
+                            }
                         }
+                    );
+
+                    if (!response.ok) {
+                        throw new Error('Search request failed.');
                     }
-                );
 
-                if (!response.ok) {
-                    throw new Error('Search request failed.');
-                }
+                    const result = await response.json();
 
-                const result = await response.json();
+                    searchResults.innerHTML = '';
 
-                searchResults.innerHTML = '';
+                    if (!result.success || !result.data || !result.data.length) {
 
-                if (!result.success || !result.data || !result.data.length) {
-
-                    searchResults.innerHTML = `
+                        searchResults.innerHTML = `
                         <div class="list-group-item text-muted">
                             ${escapeHtml(tr.no_matches)}
                         </div>
                     `;
 
-                    return;
-                }
+                        return;
+                    }
 
-                result.data.forEach(function (participant) {
+                    result.data.forEach(function(participant) {
 
-                    const item = document.createElement('button');
+                        const item = document.createElement('button');
 
-                    item.type = 'button';
-                    item.className = 'list-group-item list-group-item-action';
+                        item.type = 'button';
+                        item.className = 'list-group-item list-group-item-action';
 
-                    const displayName = participant.full_name_ar ||
-                        participant.full_name ||
-                        '';
+                        const displayName = participant.full_name_ar ||
+                            participant.full_name ||
+                            '';
 
-                    item.innerHTML = `
+                        item.innerHTML = `
 
                         <strong>${escapeHtml(displayName)}</strong>
 
@@ -1458,73 +1470,593 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     `;
 
-                    item.addEventListener('click', function () {
+                        item.addEventListener('click', function() {
 
-                        addExistingParticipant(participant);
+                            addExistingParticipant(participant);
 
-                        searchInput.value = '';
-                        searchResults.innerHTML = '';
+                            searchInput.value = '';
+                            searchResults.innerHTML = '';
+                        });
+
+                        searchResults.appendChild(item);
                     });
 
-                    searchResults.appendChild(item);
-                });
+                } catch (error) {
 
-            } catch (error) {
-
-                searchResults.innerHTML = `
+                    searchResults.innerHTML = `
                     <div class="list-group-item text-danger">
                         ${escapeHtml(tr.search_error)}
                     </div>
                 `;
-            }
+                }
 
-        }, 350);
+            }, 350);
+        });
+
+        
+/*
+ * DUPLICATE REVIEW
+ */
+
+let duplicateCheckRunning = false;
+let duplicateCheckPassed = false;
+
+
+/*
+ * GET NON-EMPTY MANUAL PARTICIPANT CARDS
+ */
+
+function getNonEmptyParticipantCards() {
+
+    return Array.from(
+        gridBody.querySelectorAll('.participant-entry')
+    ).filter(function (card) {
+
+        const fields = card.querySelectorAll(
+            'input:not([type="hidden"]), select, textarea'
+        );
+
+        return Array.from(fields).some(function (field) {
+            return field.value.trim() !== '';
+        });
+    });
+}
+
+
+/*
+ * GET PASTED ARABIC NAMES
+ */
+
+function getPastedNames() {
+
+    const textarea = document.getElementById('pastedNames');
+
+    if (!textarea || !textarea.value.trim()) {
+        return [];
+    }
+
+    return textarea.value
+        .split(/[\r\n,;]+/)
+        .map(name => name.trim())
+        .filter(name => name !== '');
+}
+
+
+/*
+ * MAP CONTROLLER ROW INDEXES TO THEIR FORM ELEMENTS
+ *
+ * prepareRows() processes:
+ * 1. Selected existing participants.
+ * 2. Non-empty manual participant cards.
+ * 3. Pasted names.
+ *
+ * The selected participant container appears before
+ * the manual cards in the HTML form.
+ */
+
+function getPreparedRowTargets() {
+
+    const targets = [];
+
+    // 1. Existing selected participants.
+
+    const selectedRows = selectedContainer.querySelectorAll(
+        'input[name$="[participant_id]"]'
+    );
+
+    selectedRows.forEach(function (input) {
+
+        targets.push({
+            type: 'existing',
+            element: input
+        });
     });
 
-    /*
-     * VALIDATE ARABIC NAMES BEFORE SUBMISSION
-     */
 
-    form.addEventListener('submit', function (event) {
+    // 2. Non-empty manual cards.
 
-        const cards = gridBody.querySelectorAll('.participant-entry');
+    getNonEmptyParticipantCards().forEach(function (card) {
 
-        for (const card of cards) {
+        const arabicInput = card.querySelector(
+            '[name$="[full_name_ar]"]'
+        );
 
-            const inputs = card.querySelectorAll('input, select, textarea');
+        if (!arabicInput) {
+            return;
+        }
 
-            let hasEnteredData = false;
+        const match = arabicInput.name.match(
+            /participants\[(\d+)\]/
+        );
 
-            inputs.forEach(function (input) {
+        targets.push({
+            type: 'card',
+            card: card,
+            index: match ? match[1] : null
+        });
+    });
 
-                if (input.value.trim() !== '') {
-                    hasEnteredData = true;
-                }
+
+    // 3. Pasted names.
+
+    getPastedNames().forEach(function (name, index) {
+
+        targets.push({
+            type: 'paste',
+            index: index,
+            name: name
+        });
+    });
+
+    return targets;
+}
+
+
+/*
+ * GET DUPLICATE CONFIRMATION INPUT
+ */
+
+function getConfirmationInput(target) {
+
+    if (target.type === 'card' && target.index !== null) {
+
+        return target.card.querySelector(
+            '[name="participants[' +
+            target.index +
+            '][allow_duplicate_name]"]'
+        );
+    }
+
+    if (target.type === 'paste') {
+
+        return form.querySelector(
+            '[name="pasted_duplicate_confirmations[' +
+            target.index +
+            ']"]'
+        );
+    }
+
+    return null;
+}
+
+
+/*
+ * CHECK WHETHER THE USER HAS CONFIRMED A DUPLICATE
+ */
+
+function isDuplicateConfirmed(target) {
+
+    const input = getConfirmationInput(target);
+
+    return input && input.value === '1';
+}
+
+
+/*
+ * SAVE DUPLICATE CONFIRMATION
+ */
+
+function setDuplicateConfirmation(target, confirmed) {
+
+    let input = getConfirmationInput(target);
+
+    if (!input) {
+
+        input = document.createElement('input');
+
+        input.type = 'hidden';
+
+        if (target.type === 'card') {
+
+            input.name =
+                'participants[' +
+                target.index +
+                '][allow_duplicate_name]';
+
+            target.card.appendChild(input);
+
+        } else if (target.type === 'paste') {
+
+            input.name =
+                'pasted_duplicate_confirmations[' +
+                target.index +
+                ']';
+
+            form.appendChild(input);
+        }
+    }
+
+    input.value = confirmed ? '1' : '0';
+}
+
+
+/*
+ * RENDER DUPLICATE REVIEW
+ */
+
+function renderDuplicateReview(matches, targets) {
+
+    const panel = document.getElementById(
+        'duplicateReviewPanel'
+    );
+
+    const message = document.getElementById(
+        'duplicateReviewMessage'
+    );
+
+    const list = document.getElementById(
+        'duplicateReviewList'
+    );
+
+    list.innerHTML = '';
+
+    message.textContent = tr.continue_after_review;
+
+
+    matches.forEach(function (duplicate) {
+
+        const target = targets[
+            Number(duplicate.row_index)
+        ];
+
+        if (!target || target.type === 'existing') {
+            return;
+        }
+
+
+        const reviewCard = document.createElement('div');
+
+        reviewCard.className =
+            'border rounded bg-white p-3 mb-3';
+
+
+        const submittedName =
+            duplicate.full_name_ar ||
+            duplicate.full_name ||
+            target.name ||
+            '';
+
+
+        let html = `
+            <div class="fw-bold mb-2">
+                ${escapeHtml(submittedName)}
+            </div>
+        `;
+
+
+        // Duplicate within the current submission.
+
+        if (duplicate.duplicate_in_submission) {
+
+            html += `
+                <div class="alert alert-warning py-2">
+                    ${escapeHtml(tr.duplicate_submission)}
+                </div>
+            `;
+        }
+
+
+        // Possible matches in the database.
+
+        if (
+            duplicate.matches &&
+            duplicate.matches.length > 0
+        ) {
+
+            html += `
+                <div class="fw-semibold mb-2">
+                    ${escapeHtml(tr.duplicate_database)}
+                </div>
+            `;
+
+
+            duplicate.matches.forEach(function (participant) {
+
+                const displayName =
+                    participant.full_name_ar ||
+                    participant.full_name ||
+                    '';
+
+                html += `
+                    <div class="border rounded p-2 mb-2">
+
+                        <div class="fw-semibold">
+                            ${escapeHtml(displayName)}
+                        </div>
+
+                        ${
+                            participant.full_name &&
+                            participant.full_name_ar
+                            ? `
+                                <div class="small text-muted">
+                                    ${escapeHtml(participant.full_name)}
+                                </div>
+                            `
+                            : ''
+                        }
+
+                        <div class="small text-muted">
+                            ${escapeHtml(tr.code)}:
+                            ${escapeHtml(
+                                participant.participant_code || ''
+                            )}
+                        </div>
+
+                        <div class="small text-muted">
+                            ${escapeHtml(tr.national_id)}:
+                            ${escapeHtml(
+                                participant.national_id || ''
+                            )}
+                        </div>
+
+                        <div class="small text-muted">
+                            ${escapeHtml(tr.mobile)}:
+                            ${escapeHtml(
+                                participant.mobile || ''
+                            )}
+                        </div>
+
+                    </div>
+                `;
             });
 
-            // Ignore a completely empty card.
-            if (!hasEnteredData) {
-                continue;
+            html += `
+                <div class="small text-muted mb-3">
+                    ${escapeHtml(
+                        tr.select_existing_instruction
+                    )}
+                </div>
+            `;
+        }
+
+
+        html += `
+            <div class="form-check">
+
+                <input
+                    class="form-check-input duplicate-confirmation"
+                    type="checkbox"
+                >
+
+                <label class="form-check-label">
+                    ${escapeHtml(tr.confirm_different)}
+                </label>
+
+            </div>
+        `;
+
+
+        reviewCard.innerHTML = html;
+
+
+        const checkbox = reviewCard.querySelector(
+            '.duplicate-confirmation'
+        );
+
+
+        // Restore an earlier confirmation.
+
+        checkbox.checked = isDuplicateConfirmed(target);
+
+
+        checkbox.addEventListener('change', function () {
+
+            setDuplicateConfirmation(
+                target,
+                checkbox.checked
+            );
+        });
+
+
+        list.appendChild(reviewCard);
+    });
+
+
+    panel.classList.remove('d-none');
+
+    panel.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+    });
+}
+
+
+/*
+ * SUBMIT FORM WITH DUPLICATE CHECK
+ */
+
+form.addEventListener('submit', async function (event) {
+
+    if (duplicateCheckPassed) {
+        return;
+    }
+
+    event.preventDefault();
+
+    if (duplicateCheckRunning) {
+        return;
+    }
+
+
+    /*
+     * Validate Arabic names in manual entries.
+     */
+
+    const cards = getNonEmptyParticipantCards();
+
+    for (const card of cards) {
+
+        const arabicName = card.querySelector(
+            '[name$="[full_name_ar]"]'
+        );
+
+        if (
+            !arabicName ||
+            arabicName.value.trim() === ''
+        ) {
+
+            alert(tr.arabic_name + ' is required.');
+
+            if (arabicName) {
+                arabicName.focus();
             }
 
-            const arabicName = card.querySelector(
-                '[name$="[full_name_ar]"]'
+            return;
+        }
+    }
+
+
+    const selectedCount = selectedContainer.querySelectorAll(
+        'input[name$="[participant_id]"]'
+    ).length;
+
+    const pastedNames = getPastedNames();
+
+
+    if (
+        cards.length === 0 &&
+        selectedCount === 0 &&
+        pastedNames.length === 0
+    ) {
+
+        alert(tr.duplicate_check_error);
+
+        return;
+    }
+
+
+    duplicateCheckRunning = true;
+
+    const saveButton = document.getElementById(
+        'saveEnrollments'
+    );
+
+    const originalButtonText = saveButton.textContent;
+
+    saveButton.disabled = true;
+
+    saveButton.textContent = tr.checking_duplicates;
+
+
+    try {
+
+        const response = await fetch(
+            duplicateCheckUrl,
+            {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'Accept': 'application/json'
+                }
+            }
+        );
+
+
+        if (!response.ok) {
+            throw new Error('Duplicate check request failed.');
+        }
+
+
+        const result = await response.json();
+
+
+        if (!result.success) {
+            throw new Error(
+                result.message || 'Duplicate check failed.'
+            );
+        }
+
+
+        const panel = document.getElementById(
+            'duplicateReviewPanel'
+        );
+
+
+        if (
+            result.has_matches &&
+            Array.isArray(result.data) &&
+            result.data.length > 0
+        ) {
+
+            const targets = getPreparedRowTargets();
+
+
+            // Check whether every duplicate was confirmed.
+
+            const allConfirmed = result.data.every(
+                function (duplicate) {
+
+                    const target = targets[
+                        Number(duplicate.row_index)
+                    ];
+
+                    return (
+                        target &&
+                        isDuplicateConfirmed(target)
+                    );
+                }
             );
 
-            if (!arabicName || arabicName.value.trim() === '') {
 
-                event.preventDefault();
+            if (!allConfirmed) {
 
-                alert(tr.arabic_name + ' is required.');
-
-                if (arabicName) {
-                    arabicName.focus();
-                }
+                renderDuplicateReview(
+                    result.data,
+                    targets
+                );
 
                 return;
             }
         }
-    });
+
+
+        // All checks passed or duplicates were confirmed.
+
+        panel.classList.add('d-none');
+
+        duplicateCheckPassed = true;
+
+        form.submit();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(tr.duplicate_check_error);
+
+
+    } finally {
+
+        duplicateCheckRunning = false;
+
+        saveButton.disabled = false;
+
+        saveButton.textContent = originalButtonText;
+    }
 
 });
+
+
+    });
 </script>
