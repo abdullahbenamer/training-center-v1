@@ -5,11 +5,13 @@ declare(strict_types=1);
 final class EnrollmentController extends Controller
 {
     private EnrollmentModel $enrollmentModel;
+    private ParticipantModel $participantModel;
 
-    public function __construct()
-    {
-        $this->enrollmentModel = new EnrollmentModel();
-    }
+   public function __construct()
+{
+    $this->enrollmentModel = new EnrollmentModel();
+    $this->participantModel = new ParticipantModel();
+}
 
     /**
      * Display enrollments for a training group.
@@ -35,12 +37,13 @@ final class EnrollmentController extends Controller
         $this->view('training_groups.enrollments', [
             'group'        => $group,
             'participants' => $participants,
+             'nationalities' => $this->participantModel->activeNationalities(),
             'csrfToken'    => Auth::csrfToken(),
             'currentUser'  => Auth::user(),
             'message'      => $this->getSuccessMessage(),
             'errors'       => [],
             'postedRows'   => [],
-        ]);
+                   ]);
     }
 
     /**
@@ -124,123 +127,122 @@ final class EnrollmentController extends Controller
         }
     }
 
-/**
- * Check submitted names against existing participants
- * and detect repeated names within the same submission.
- *
- * Does not create or modify participant records.
- */
-public function checkDuplicates(): void
-{
-    Auth::requireLogin();
+    /**
+     * Check submitted names against existing participants
+     * and detect repeated names within the same submission.
+     *
+     * Does not create or modify participant records.
+     */
+    public function checkDuplicates(): void
+    {
+        Auth::requireLogin();
 
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        $this->abort(405, 'Method not allowed.');
-    }
-
-    if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
-        $this->abort(419, 'Invalid or expired security token.');
-    }
-
-    try {
-
-        $rows = $this->prepareRows();
-
-        $matches = [];
-        $seenNames = [];
-
-        foreach ($rows as $index => $row) {
-
-            // Existing participants have already been selected.
-            if (!empty($row['participant_id'])) {
-                continue;
-            }
-
-            $fullName = trim(
-                (string) ($row['full_name'] ?? '')
-            );
-
-            $fullNameAr = trim(
-                (string) ($row['full_name_ar'] ?? '')
-            );
-
-            if ($fullName === '' && $fullNameAr === '') {
-                continue;
-            }
-
-            // Normalize names for comparison.
-            $nameKey = mb_strtolower(
-                preg_replace('/\s+/u', ' ', $fullName) ?? $fullName,
-                'UTF-8'
-            );
-
-            $nameArKey = mb_strtolower(
-                preg_replace('/\s+/u', ' ', $fullNameAr) ?? $fullNameAr,
-                'UTF-8'
-            );
-
-            // Check for repeated names in this submission.
-            $submissionMatches = [];
-
-            if (
-                $nameKey !== '' &&
-                isset($seenNames['en:' . $nameKey])
-            ) {
-                $submissionMatches[] = $seenNames['en:' . $nameKey];
-            }
-
-            if (
-                $nameArKey !== '' &&
-                isset($seenNames['ar:' . $nameArKey])
-            ) {
-                $submissionMatches[] = $seenNames['ar:' . $nameArKey];
-            }
-
-            // Check existing participant records.
-            $possibleMatches = $this->enrollmentModel
-                ->findPossibleMatches($fullName, $fullNameAr);
-
-            if (
-                !empty($possibleMatches) ||
-                !empty($submissionMatches)
-            ) {
-
-                $matches[] = [
-                    'row_index' => $index,
-                    'full_name' => $fullName,
-                    'full_name_ar' => $fullNameAr,
-                    'matches' => $possibleMatches,
-                    'duplicate_in_submission' => !empty($submissionMatches),
-                    'submission_match_rows' => array_values(
-                        array_unique($submissionMatches)
-                    ),
-                ];
-            }
-
-            // Remember this row for subsequent comparisons.
-            if ($nameKey !== '') {
-                $seenNames['en:' . $nameKey] = $index;
-            }
-
-            if ($nameArKey !== '') {
-                $seenNames['ar:' . $nameArKey] = $index;
-            }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->abort(405, 'Method not allowed.');
         }
 
-        $this->json([
-            'success' => true,
-            'has_matches' => !empty($matches),
-            'data' => $matches,
-        ]);
+        if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
+            $this->abort(419, 'Invalid or expired security token.');
+        }
 
-    } catch (Throwable $e) {
+        try {
 
-        $this->json([
-            'success' => false,
-            'message' => 'Unable to check possible duplicate participants.',
-        ], 500);
+            $rows = $this->prepareRows();
+
+            $matches = [];
+            $seenNames = [];
+
+            foreach ($rows as $index => $row) {
+
+                // Existing participants have already been selected.
+                if (!empty($row['participant_id'])) {
+                    continue;
+                }
+
+                $fullName = trim(
+                    (string) ($row['full_name'] ?? '')
+                );
+
+                $fullNameAr = trim(
+                    (string) ($row['full_name_ar'] ?? '')
+                );
+
+                if ($fullName === '' && $fullNameAr === '') {
+                    continue;
+                }
+
+                // Normalize names for comparison.
+                $nameKey = mb_strtolower(
+                    preg_replace('/\s+/u', ' ', $fullName) ?? $fullName,
+                    'UTF-8'
+                );
+
+                $nameArKey = mb_strtolower(
+                    preg_replace('/\s+/u', ' ', $fullNameAr) ?? $fullNameAr,
+                    'UTF-8'
+                );
+
+                // Check for repeated names in this submission.
+                $submissionMatches = [];
+
+                if (
+                    $nameKey !== '' &&
+                    isset($seenNames['en:' . $nameKey])
+                ) {
+                    $submissionMatches[] = $seenNames['en:' . $nameKey];
+                }
+
+                if (
+                    $nameArKey !== '' &&
+                    isset($seenNames['ar:' . $nameArKey])
+                ) {
+                    $submissionMatches[] = $seenNames['ar:' . $nameArKey];
+                }
+
+                // Check existing participant records.
+                $possibleMatches = $this->enrollmentModel
+                    ->findPossibleMatches($fullName, $fullNameAr);
+
+                if (
+                    !empty($possibleMatches) ||
+                    !empty($submissionMatches)
+                ) {
+
+                    $matches[] = [
+                        'row_index' => $index,
+                        'full_name' => $fullName,
+                        'full_name_ar' => $fullNameAr,
+                        'matches' => $possibleMatches,
+                        'duplicate_in_submission' => !empty($submissionMatches),
+                        'submission_match_rows' => array_values(
+                            array_unique($submissionMatches)
+                        ),
+                    ];
+                }
+
+                // Remember this row for subsequent comparisons.
+                if ($nameKey !== '') {
+                    $seenNames['en:' . $nameKey] = $index;
+                }
+
+                if ($nameArKey !== '') {
+                    $seenNames['ar:' . $nameArKey] = $index;
+                }
+            }
+
+            $this->json([
+                'success' => true,
+                'has_matches' => !empty($matches),
+                'data' => $matches,
+            ]);
+        } catch (Throwable $e) {
+
+            $this->json([
+                'success' => false,
+                'message' => 'Unable to check possible duplicate participants.',
+            ], 500);
+        }
     }
-}
 
     /**
      * Withdraw a participant from a training group.
@@ -299,6 +301,7 @@ public function checkDuplicates(): void
             $this->view('training_groups.enrollments', [
                 'group' => $group,
                 'participants' => $this->enrollmentModel->allByGroup($groupId),
+                'nationalities' => $this->participantModel->activeNationalities(),
                 'csrfToken' => Auth::csrfToken(),
                 'currentUser' => Auth::user(),
                 'message' => null,
@@ -310,6 +313,7 @@ public function checkDuplicates(): void
             $this->view('training_groups.enrollments', [
                 'group' => $group,
                 'participants' => $this->enrollmentModel->allByGroup($groupId),
+                'nationalities' => $this->participantModel->activeNationalities(),
                 'csrfToken' => Auth::csrfToken(),
                 'currentUser' => Auth::user(),
                 'message' => null,
@@ -319,136 +323,201 @@ public function checkDuplicates(): void
         }
     }
 
-   /**
- * Prepare participant rows from the editable grid
- * and/or the pasted names field.
- */
-private function prepareRows(): array
-{
-    $rows = [];
-
-    /*
-     * 1. Editable grid.
+    /**
+     * Prepare participant rows from the editable grid
+     * and/or the pasted Arabic names field.
      */
-    $gridRows = $_POST['participants'] ?? [];
+    private function prepareRows(): array
+    {
+        $rows = [];
 
-    if (is_array($gridRows)) {
-        foreach ($gridRows as $row) {
+        /*
+         * 1. Editable grid.
+         */
+        $gridRows = $_POST['participants'] ?? [];
 
-            if (!is_array($row)) {
-                continue;
+        if (is_array($gridRows)) {
+            foreach ($gridRows as $row) {
+
+                if (!is_array($row)) {
+                    continue;
+                }
+
+                $participantId = filter_var(
+                    $row['participant_id'] ?? null,
+                    FILTER_VALIDATE_INT
+                );
+
+                $fullName = trim(
+                    (string) ($row['full_name'] ?? '')
+                );
+
+                $fullNameAr = trim(
+                    (string) ($row['full_name_ar'] ?? '')
+                );
+
+                // Employment information.
+                $employeeNumber = trim(
+                    (string) ($row['employee_number'] ?? '')
+                );
+
+                $position = trim(
+                    (string) ($row['position'] ?? '')
+                );
+
+                $department = trim(
+                    (string) ($row['department'] ?? '')
+                );
+
+                // Personal information.
+                $nationalId = trim(
+                    (string) ($row['national_id'] ?? '')
+                );
+
+                $passportNumber = trim(
+                    (string) ($row['passport_number'] ?? '')
+                );
+
+                $email = trim(
+                    (string) ($row['email'] ?? '')
+                );
+
+                $mobile = trim(
+                    (string) ($row['mobile'] ?? '')
+                );
+
+                $gender = trim(
+                    (string) ($row['gender'] ?? '')
+                );
+
+                $nationalityId = trim(
+                    (string) ($row['nationality_id'] ?? '')
+                );
+
+                $dateOfBirth = trim(
+                    (string) ($row['date_of_birth'] ?? '')
+                );
+
+                $participantNotes = trim(
+                    (string) ($row['participant_notes'] ?? '')
+                );
+
+                $allowDuplicateName = filter_var(
+                    $row['allow_duplicate_name'] ?? false,
+                    FILTER_VALIDATE_BOOLEAN
+                );
+
+                // Ignore completely empty grid rows.
+                if (
+                    !$participantId &&
+                    $fullName === '' &&
+                    $fullNameAr === '' &&
+                    $employeeNumber === '' &&
+                    $position === '' &&
+                    $department === '' &&
+                    $nationalId === '' &&
+                    $passportNumber === '' &&
+                    $email === '' &&
+                    $mobile === '' &&
+                    $gender === '' &&
+                    $nationalityId === '' &&
+                    $dateOfBirth === '' &&
+                    $participantNotes === ''
+                ) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'participant_id' => $participantId ?: null,
+
+                    'full_name' => $fullName,
+                    'full_name_ar' => $fullNameAr,
+
+                    'national_id' => $nationalId,
+                    'passport_number' => $passportNumber,
+                    'email' => $email,
+                    'mobile' => $mobile,
+                    'gender' => $gender,
+                    'nationality_id' => $nationalityId,
+                    'date_of_birth' => $dateOfBirth,
+                    'participant_notes' => $participantNotes,
+
+                    'employee_number' => $employeeNumber,
+                    'position' => $position,
+                    'department' => $department,
+
+                    'allow_duplicate_name' => $allowDuplicateName,
+                ];
             }
+        }
 
-            $participantId = filter_var(
-                $row['participant_id'] ?? null,
-                FILTER_VALIDATE_INT
+        /*
+         * 2. Pasted Arabic participant names.
+         *
+         * Names can be separated by:
+         * - New lines
+         * - Commas
+         * - Semicolons
+         */
+        $pastedNames = trim(
+            (string) ($_POST['pasted_names'] ?? '')
+        );
+
+        if ($pastedNames !== '') {
+
+            $names = preg_split(
+                '/[\r\n,;]+/u',
+                $pastedNames,
+                -1,
+                PREG_SPLIT_NO_EMPTY
             );
 
-            $fullName = trim(
-                (string) ($row['full_name'] ?? '')
-            );
+            $confirmations = $_POST['pasted_duplicate_confirmations'] ?? [];
 
-            $fullNameAr = trim(
-                (string) ($row['full_name_ar'] ?? '')
-            );
+            foreach ($names ?: [] as $pasteIndex => $name) {
 
-            $employeeNumber = trim(
-                (string) ($row['employee_number'] ?? '')
-            );
+                $name = trim($name);
 
-            $position = trim(
-                (string) ($row['position'] ?? '')
-            );
+                if ($name === '') {
+                    continue;
+                }
 
-            $department = trim(
-                (string) ($row['department'] ?? '')
-            );
+                $allowDuplicate = false;
 
-            $allowDuplicateName = filter_var(
-                $row['allow_duplicate_name'] ?? false,
-                FILTER_VALIDATE_BOOLEAN
-            );
+                if (is_array($confirmations)) {
+                    $allowDuplicate = filter_var(
+                        $confirmations[$pasteIndex] ?? false,
+                        FILTER_VALIDATE_BOOLEAN
+                    );
+                }
 
-            // Ignore completely empty grid rows.
-            if (
-                !$participantId &&
-                $fullName === '' &&
-                $fullNameAr === '' &&
-                $employeeNumber === '' &&
-                $position === '' &&
-                $department === ''
-            ) {
-                continue;
+                $rows[] = [
+                    'participant_id' => null,
+
+                    // Pasted names are treated as Arabic names.
+                    'full_name' => '',
+                    'full_name_ar' => $name,
+
+                    'national_id' => '',
+                    'passport_number' => '',
+                    'email' => '',
+                    'mobile' => '',
+                    'gender' => '',
+                    'nationality_id' => '',
+                    'date_of_birth' => '',
+                    'participant_notes' => '',
+
+                    'employee_number' => '',
+                    'position' => '',
+                    'department' => '',
+
+                    'allow_duplicate_name' => $allowDuplicate,
+                ];
             }
-
-            $rows[] = [
-                'participant_id' => $participantId ?: null,
-                'full_name' => $fullName,
-                'full_name_ar' => $fullNameAr,
-                'employee_number' => $employeeNumber,
-                'position' => $position,
-                'department' => $department,
-                'allow_duplicate_name' => $allowDuplicateName,
-            ];
         }
+
+        return $rows;
     }
-        
-    /*
- * 2. Pasted participant names.
- *
- * Names can be separated by:
- * - New lines
- * - Commas
- * - Semicolons
- */
-$pastedNames = trim(
-    (string) ($_POST['pasted_names'] ?? '')
-);
-
-if ($pastedNames !== '') {
-
-    $names = preg_split(
-        '/[\r\n,;]+/u',
-        $pastedNames,
-        -1,
-        PREG_SPLIT_NO_EMPTY
-    );
-
-    $confirmations = $_POST['pasted_duplicate_confirmations'] ?? [];
-
-    foreach ($names ?: [] as $pasteIndex => $name) {
-
-        $name = trim($name);
-
-        if ($name === '') {
-            continue;
-        }
-
-        $allowDuplicate = false;
-
-        if (is_array($confirmations)) {
-            $allowDuplicate = filter_var(
-                $confirmations[$pasteIndex] ?? false,
-                FILTER_VALIDATE_BOOLEAN
-            );
-        }
-
-        $rows[] = [
-            'participant_id' => null,
-            'full_name' => $name,
-            'full_name_ar' => '',
-            'employee_number' => '',
-            'position' => '',
-            'department' => '',
-            'allow_duplicate_name' => $allowDuplicate,
-        ];
-    }
-}
-    
- // Return all prepared participant rows.
-return $rows;
-
-}
 
     /**
      * Search existing participants for enrollment.
@@ -501,6 +570,7 @@ return $rows;
         $this->view('training_groups.enrollments', [
             'group'        => $group,
             'participants' => $participants,
+            'nationalities' => $this->participantModel->activeNationalities(),
             'csrfToken'    => Auth::csrfToken(),
             'currentUser'  => Auth::user(),
             'message'      => null,

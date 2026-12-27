@@ -601,7 +601,6 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 
                     </div>
 
-
                     <div class="table-responsive">
 
                         <table class="table table-bordered align-middle"
