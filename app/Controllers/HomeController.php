@@ -3,19 +3,25 @@ declare(strict_types=1);
 
 class HomeController extends Controller
 {
-    public function index(): void
-    {
-        Auth::requireLogin();
+   public function index(): void
+{
+    Auth::requireLogin();
 
-        $user = Auth::user();
+    $user = Auth::user();
 
-        $this->view('home.index', [
-            'title' => APP_NAME,
-            'user' => $user,
-            'avatarUrl' => Auth::avatarUrl($user['avatar'] ?? null),
-            'csrfToken' => Auth::csrfToken(),
-        ]);
-    }
+    require_once APP_PATH . '/Models/DashboardModel.php';
+
+    $dashboardModel = new DashboardModel();
+    $summary = $dashboardModel->getSummaryCounts();
+
+    $this->view('home.index', [
+        'title' => APP_NAME,
+        'user' => $user,
+        'avatarUrl' => Auth::avatarUrl($user['avatar'] ?? null),
+        'csrfToken' => Auth::csrfToken(),
+        'summary' => $summary,
+    ]);
+}
 
     /**
      * Temporary protected endpoint used to verify role authorization.

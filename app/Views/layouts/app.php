@@ -46,10 +46,99 @@ if ($requestPath === '//') {
 $isDashboard = $requestPath === '/';
 $isAdminTest = $requestPath === '/admin-access-test';
 
+// Navigation Side bar menu
 $dashboardLabel = $isArabic ? 'لوحة التحكم' : 'Dashboard';
 $adminTestLabel = $isArabic
     ? 'اختبار صلاحيات المدير'
     : 'Admin Access Test';
+
+$menuItems = [
+    [
+        'url' => '/',
+        'label_en' => 'Dashboard',
+        'label_ar' => 'لوحة التحكم',
+        'icon' => '⌂',
+        'roles' => [],
+    ],
+    [
+        'url' => '/orders',
+        'label_en' => 'Orders',
+        'label_ar' => 'الطلبات',
+        'icon' => '▤',
+        'roles' => [],
+    ],
+    [
+        'url' => '/quotations',
+        'label_en' => 'Quotations',
+        'label_ar' => 'عروض الأسعار',
+        'icon' => '▧',
+        'roles' => [],
+    ],
+    [
+        'url' => '/training-events',
+        'label_en' => 'Training Events',
+        'label_ar' => 'الفعاليات التدريبية',
+        'icon' => '▦',
+        'roles' => [],
+    ],
+    [
+        'url' => '/training-groups',
+        'label_en' => 'Training Groups',
+        'label_ar' => 'المجموعات التدريبية',
+        'icon' => '♧',
+        'roles' => [],
+    ],
+    [
+        'url' => '/participants',
+        'label_en' => 'Participants',
+        'label_ar' => 'المشاركون',
+        'icon' => '♙',
+        'roles' => [],
+    ],
+    [
+        'url' => '/users',
+        'label_en' => 'User Management',
+        'label_ar' => 'إدارة المستخدمين',
+        'icon' => '⚙',
+        'roles' => ['ADMIN'],
+    ],
+    [
+        'url' => '/admin-access-test',
+        'label_en' => 'Admin Access Test',
+        'label_ar' => 'اختبار صلاحيات المدير',
+        'icon' => '✓',
+        'roles' => ['ADMIN'],
+    ],
+];
+
+$visibleMenuItems = [];
+
+foreach ($menuItems as $item) {
+
+    $allowed = empty($item['roles']);
+
+    foreach ($item['roles'] as $role) {
+        if (Auth::hasRole($role)) {
+            $allowed = true;
+            break;
+        }
+    }
+
+    if ($allowed) {
+        $visibleMenuItems[] = $item;
+    }
+}
+
+function menuItemActive(string $url, string $currentPath): bool
+{
+    if ($url === '/') {
+        return $currentPath === '/';
+    }
+
+    return $currentPath === $url ||
+        str_starts_with($currentPath, $url . '/');
+}
+
 
 $mainMenuLabel = $isArabic ? 'القائمة الرئيسية' : 'MAIN MENU';
 $systemName = $isArabic
@@ -117,27 +206,32 @@ $footerRights = $isArabic
 
         <nav class="nav flex-column app-nav">
 
-            <a
-                class="nav-link <?= $isDashboard ? 'active' : '' ?>"
-                href="<?= $base ?>/"
-                <?= $isDashboard ? 'aria-current="page"' : '' ?>
-            >
-                <span class="nav-symbol">⌂</span>
-                <span><?= $dashboardLabel ?></span>
-            </a>
+          
+<?php foreach ($visibleMenuItems as $item): ?>
 
-            <?php if (Auth::hasRole('ADMIN')): ?>
+    <?php
+    $active = menuItemActive(
+        $item['url'],
+        $requestPath
+    );
+    ?>
 
-                <a
-                    class="nav-link <?= $isAdminTest ? 'active' : '' ?>"
-                    href="<?= $base ?>/admin-access-test"
-                    <?= $isAdminTest ? 'aria-current="page"' : '' ?>
-                >
-                    <span class="nav-symbol">✓</span>
-                    <span><?= $adminTestLabel ?></span>
-                </a>
+    <a
+        class="nav-link <?= $active ? 'active' : '' ?>"
+        href="<?= $base . $item['url'] ?>"
+        <?= $active ? 'aria-current="page"' : '' ?>
+    >
+        <span class="nav-symbol">
+            <?= htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8') ?>
+        </span>
 
-            <?php endif; ?>
+        <span>
+            <?= $isArabic ? $item['label_ar'] : $item['label_en'] ?>
+        </span>
+    </a>
+
+<?php endforeach; ?>
+
 
         </nav>
 
@@ -370,25 +464,32 @@ $footerRights = $isArabic
 
         <nav class="nav flex-column app-nav">
 
-            <a
-                class="nav-link <?= $isDashboard ? 'active' : '' ?>"
-                href="<?= $base ?>/"
-            >
-                <span class="nav-symbol">⌂</span>
-                <span><?= $dashboardLabel ?></span>
-            </a>
+            
+<?php foreach ($visibleMenuItems as $item): ?>
 
-            <?php if (Auth::hasRole('ADMIN')): ?>
+    <?php
+    $active = menuItemActive(
+        $item['url'],
+        $requestPath
+    );
+    ?>
 
-                <a
-                    class="nav-link <?= $isAdminTest ? 'active' : '' ?>"
-                    href="<?= $base ?>/admin-access-test"
-                >
-                    <span class="nav-symbol">✓</span>
-                    <span><?= $adminTestLabel ?></span>
-                </a>
+    <a
+        class="nav-link <?= $active ? 'active' : '' ?>"
+        href="<?= $base . $item['url'] ?>"
+        <?= $active ? 'aria-current="page"' : '' ?>
+    >
+        <span class="nav-symbol">
+            <?= htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8') ?>
+        </span>
 
-            <?php endif; ?>
+        <span>
+            <?= $isArabic ? $item['label_ar'] : $item['label_en'] ?>
+        </span>
+    </a>
+
+<?php endforeach; ?>
+
 
         </nav>
 

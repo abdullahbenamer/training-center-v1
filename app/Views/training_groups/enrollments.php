@@ -918,12 +918,12 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 
                 <div class="d-flex flex-wrap justify-content-end gap-2">
 
-                    <a href="<?= $e($groupUrl) ?>"
-                        class="btn btn-outline-secondary">
+                  <a href="<?= $e($enrollmentUrl) ?>"
+    class="btn btn-outline-secondary">
 
-                        <?= $e($tr['cancel']) ?>
+    <?= $e($tr['cancel']) ?>
 
-                    </a>
+</a>
 
                     <button type="submit"
                         class="btn btn-primary"
