@@ -73,7 +73,6 @@ $tr = [
     'gender' => 'Gender',
     'male' => 'Male',
     'female' => 'Female',
-    // 'other' => 'Other',
     'nationality' => 'Nationality',
     'select_nationality' => 'Select Nationality',
     'date_of_birth' => 'Date of Birth',
@@ -96,6 +95,15 @@ $tr = [
     'existing_reused' => 'Existing participants reused',
     'successful_enrollments' => 'Successful enrollments',
     'not_specified' => 'Not specified',
+    'duplicate_review' => 'POSSIBLE DUPLICATES — REVIEW REQUIRED',
+'duplicate_database' => 'A participant with a similar name already exists.',
+'duplicate_submission' => 'A similar name appears more than once in this submission.',
+'possible_match' => 'POSSIBLE EXISTING PARTICIPANT',
+'confirm_different' => 'I confirm this is a different person and should be created as a new participant.',
+'select_existing_instruction' => 'If this is the same person, remove this entry and select the existing participant using the search above.',
+'checking_duplicates' => 'Checking participant names...',
+'continue_after_review' => 'Please review and confirm all possible duplicates before saving.',
+'duplicate_check_error' => 'Unable to complete the duplicate check. Please try again.',
 ];
 
 if ($isArabic) {
@@ -114,7 +122,6 @@ if ($isArabic) {
         'gender' => 'الجنس',
         'male' => 'ذكر',
         'female' => 'أنثى',
-        // 'other' => 'أخرى',
         'nationality' => 'الجنسية',
         'select_nationality' => 'اختر الجنسية',
         'date_of_birth' => 'تاريخ الميلاد',
@@ -177,6 +184,15 @@ if ($isArabic) {
         'existing_reused' => 'المشاركون الموجودون الذين تمت إعادة استخدام سجلاتهم',
         'successful_enrollments' => 'التسجيلات الناجحة',
         'not_specified' => 'غير محدد',
+        'duplicate_review' => 'أسماء متشابهة محتملة — تتطلب المراجعة',
+'duplicate_database' => 'يوجد مشارك مسجل مسبقاً باسم مشابه.',
+'duplicate_submission' => 'ظهر اسم مشابه أكثر من مرة في هذه العملية.',
+'possible_match' => 'مشارك موجود محتمل',
+'confirm_different' => 'أؤكد أن هذا شخص مختلف ويجب إنشاء سجل جديد له.',
+'select_existing_instruction' => 'إذا كان هذا هو الشخص نفسه، احذف هذا الإدخال واختر المشارك الموجود باستخدام خاصية البحث أعلاه.',
+'checking_duplicates' => 'جارٍ التحقق من أسماء المشاركين...',
+'continue_after_review' => 'يرجى مراجعة جميع الأسماء المتشابهة وتأكيدها قبل الحفظ.',
+'duplicate_check_error' => 'تعذر إكمال التحقق من الأسماء المتشابهة. حاول مرة أخرى.',
     ]);
 }
 
@@ -758,7 +774,6 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                 <option value="">--</option>
                                 <option value="MALE"><?= $e($tr['male']) ?></option>
                                 <option value="FEMALE"><?= $e($tr['female']) ?></option>
-                                <!-- <option value="OTHER"><?//= $e($tr['other']) ?></option> -->
 
                             </select>
                         </div>
@@ -877,6 +892,20 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 
 
                 <!-- FORM ACTIONS -->
+                 <!-- DUPLICATE REVIEW PANEL -->
+
+<div id="duplicateReviewPanel"
+     class="alert alert-warning d-none mb-4">
+
+    <h5 class="alert-heading">
+        <?= $e($tr['duplicate_review']) ?>
+    </h5>
+
+    <p id="duplicateReviewMessage" class="mb-3"></p>
+
+    <div id="duplicateReviewList"></div>
+
+</div>
 
                 <div class="d-flex flex-wrap justify-content-end gap-2">
 
