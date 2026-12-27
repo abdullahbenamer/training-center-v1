@@ -981,7 +981,6 @@ document.addEventListener('DOMContentLoaded', function () {
         'gender' => $tr['gender'],
         'male' => $tr['male'],
         'female' => $tr['female'],
-        'other' => $tr['other'],
         'nationality' => $tr['nationality'],
         'select_nationality' => $tr['select_nationality'],
         'date_of_birth' => $tr['date_of_birth'],
@@ -1150,8 +1149,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <option value="">--</option>
                                 <option value="MALE">${escapeHtml(tr.male)}</option>
                                 <option value="FEMALE">${escapeHtml(tr.female)}</option>
-                                <option value="OTHER">${escapeHtml(tr.other)}</option>
-
+                             
                             </select>
 
                         </div>
