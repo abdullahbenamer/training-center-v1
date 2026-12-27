@@ -107,6 +107,7 @@ $tr = [
     'checking_duplicates' => 'Checking participant names...',
     'continue_after_review' => 'Please review and confirm all possible duplicates before saving.',
     'duplicate_check_error' => 'Unable to complete the duplicate check. Please try again.',
+    'use_existing' => 'Use This Existing Participant',
 
 ];
 
@@ -197,6 +198,7 @@ if ($isArabic) {
         'checking_duplicates' => 'جارٍ التحقق من أسماء المشاركين...',
         'continue_after_review' => 'يرجى مراجعة جميع الأسماء المتشابهة وتأكيدها قبل الحفظ.',
         'duplicate_check_error' => 'تعذر إكمال التحقق من الأسماء المتشابهة. حاول مرة أخرى.',
+    'use_existing' => 'استخدام سجل هذا المشارك',
     ]);
 }
 
@@ -991,8 +993,6 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                         'position' => $tr['position'],
                         'department' => $tr['department'],
                         'participant_name' => $tr['participant_name'],
-
-
                         'duplicate_review' => $tr['duplicate_review'],
                         'duplicate_database' => $tr['duplicate_database'],
                         'duplicate_submission' => $tr['duplicate_submission'],
@@ -1001,6 +1001,7 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                         'select_existing_instruction' => $tr['select_existing_instruction'],
                         'checking_duplicates' => $tr['checking_duplicates'],
                         'duplicate_check_error' => $tr['duplicate_check_error'],
+                        'use_existing' => $tr['use_existing'],
 
                     ], JSON_UNESCAPED_UNICODE |
                         JSON_HEX_TAG |
@@ -1559,59 +1560,88 @@ function getPastedNames() {
  * the manual cards in the HTML form.
  */
 
+
 function getPreparedRowTargets() {
 
-    const targets = [];
+    const gridTargets = [];
 
-    // 1. Existing selected participants.
+    /*
+     * Collect selected existing participants.
+     */
 
-    const selectedRows = selectedContainer.querySelectorAll(
+    selectedContainer.querySelectorAll(
         'input[name$="[participant_id]"]'
-    );
+    ).forEach(function (input) {
 
-    selectedRows.forEach(function (input) {
-
-        targets.push({
-            type: 'existing',
-            element: input
-        });
-    });
-
-
-    // 2. Non-empty manual cards.
-
-    getNonEmptyParticipantCards().forEach(function (card) {
-
-        const arabicInput = card.querySelector(
-            '[name$="[full_name_ar]"]'
-        );
-
-        if (!arabicInput) {
-            return;
-        }
-
-        const match = arabicInput.name.match(
+        const match = input.name.match(
             /participants\[(\d+)\]/
         );
 
+        if (match) {
+            gridTargets.push({
+                type: 'existing',
+                formIndex: Number(match[1]),
+                element: input
+            });
+        }
+    });
+
+
+    /*
+     * Collect non-empty manual participant cards.
+     */
+
+    getNonEmptyParticipantCards().forEach(function (card) {
+
+        const input = card.querySelector(
+            '[name$="[full_name_ar]"]'
+        );
+
+        if (!input) {
+            return;
+        }
+
+        const match = input.name.match(
+            /participants\[(\d+)\]/
+        );
+
+        if (match) {
+            gridTargets.push({
+                type: 'card',
+                formIndex: Number(match[1]),
+                index: match[1],
+                card: card
+            });
+        }
+    });
+
+
+    /*
+     * IMPORTANT:
+     * PHP processes participants[] in numeric-key order.
+     * Match that exact order here.
+     */
+
+    gridTargets.sort(function (a, b) {
+        return a.formIndex - b.formIndex;
+    });
+
+
+    const targets = gridTargets;
+
+
+    /*
+     * Pasted names are processed after the grid.
+     */
+
+    getPastedNames().forEach(function (item) {
+
         targets.push({
-            type: 'card',
-            card: card,
-            index: match ? match[1] : null
+            type: 'paste',
+            index: item.index,
+            name: item.name
         });
     });
-
-
- // 3. Pasted names.
-
-getPastedNames().forEach(function (item) {
-
-    targets.push({
-        type: 'paste',
-        index: item.index,
-        name: item.name
-    });
-});
 
     return targets;
 }
@@ -1699,6 +1729,7 @@ function setDuplicateConfirmation(target, confirmed) {
  * RENDER DUPLICATE REVIEW
  */
 
+
 function renderDuplicateReview(matches, targets) {
 
     const panel = document.getElementById(
@@ -1743,13 +1774,11 @@ function renderDuplicateReview(matches, targets) {
 
 
         let html = `
-            <div class="fw-bold mb-2">
+            <div class="fw-bold mb-3">
                 ${escapeHtml(submittedName)}
             </div>
         `;
 
-
-        // Duplicate within the current submission.
 
         if (duplicate.duplicate_in_submission) {
 
@@ -1760,8 +1789,6 @@ function renderDuplicateReview(matches, targets) {
             `;
         }
 
-
-        // Possible matches in the database.
 
         if (
             duplicate.matches &&
@@ -1775,7 +1802,7 @@ function renderDuplicateReview(matches, targets) {
             `;
 
 
-            duplicate.matches.forEach(function (participant) {
+            duplicate.matches.forEach(function (participant, index) {
 
                 const displayName =
                     participant.full_name_ar ||
@@ -1783,7 +1810,7 @@ function renderDuplicateReview(matches, targets) {
                     '';
 
                 html += `
-                    <div class="border rounded p-2 mb-2">
+                    <div class="border rounded p-3 mb-2">
 
                         <div class="fw-semibold">
                             ${escapeHtml(displayName)}
@@ -1814,37 +1841,42 @@ function renderDuplicateReview(matches, targets) {
                             )}
                         </div>
 
-                        <div class="small text-muted">
+                        <div class="small text-muted mb-2">
                             ${escapeHtml(tr.mobile)}:
                             ${escapeHtml(
                                 participant.mobile || ''
                             )}
                         </div>
 
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary use-existing-participant"
+                            data-match-index="${index}">
+
+                            ${escapeHtml(tr.use_existing)}
+
+                        </button>
+
                     </div>
                 `;
             });
-
-            html += `
-                <div class="small text-muted mb-3">
-                    ${escapeHtml(
-                        tr.select_existing_instruction
-                    )}
-                </div>
-            `;
         }
 
 
         html += `
-            <div class="form-check">
+            <div class="form-check border-top pt-3 mt-3">
 
                 <input
                     class="form-check-input duplicate-confirmation"
                     type="checkbox"
-                >
+                    id="duplicate-confirm-${Number(duplicate.row_index)}">
 
-                <label class="form-check-label">
+                <label
+                    class="form-check-label"
+                    for="duplicate-confirm-${Number(duplicate.row_index)}">
+
                     ${escapeHtml(tr.confirm_different)}
+
                 </label>
 
             </div>
@@ -1854,15 +1886,15 @@ function renderDuplicateReview(matches, targets) {
         reviewCard.innerHTML = html;
 
 
+        /*
+         * DIFFERENT PERSON CONFIRMATION
+         */
+
         const checkbox = reviewCard.querySelector(
             '.duplicate-confirmation'
         );
 
-
-        // Restore an earlier confirmation.
-
         checkbox.checked = isDuplicateConfirmed(target);
-
 
         checkbox.addEventListener('change', function () {
 
@@ -1870,6 +1902,83 @@ function renderDuplicateReview(matches, targets) {
                 target,
                 checkbox.checked
             );
+        });
+
+
+        /*
+         * USE AN EXISTING PARTICIPANT
+         */
+
+        reviewCard.querySelectorAll(
+            '.use-existing-participant'
+        ).forEach(function (button) {
+
+            button.addEventListener('click', function () {
+
+                const matchIndex = Number(
+                    button.dataset.matchIndex
+                );
+
+                const participant =
+                    duplicate.matches[matchIndex];
+
+                if (!participant) {
+                    return;
+                }
+
+
+                // Remove the new manual entry.
+
+                if (target.type === 'card') {
+
+                    target.card.remove();
+
+                    updateCardNumbers();
+                }
+
+
+                // Remove the corresponding pasted name.
+
+                if (target.type === 'paste') {
+
+                    const textarea = document.getElementById(
+                        'pastedNames'
+                    );
+
+                    const names = textarea.value.split(
+                        /[\r\n,;]+/
+                    );
+
+                    names[target.index] = '';
+
+                    textarea.value = names
+                        .filter(name => name.trim() !== '')
+                        .join('\n');
+                }
+
+
+                // Add the existing participant to the selection.
+
+                addExistingParticipant(participant);
+
+
+                // Remove the confirmation for this entry.
+
+                const confirmation =
+                    getConfirmationInput(target);
+
+                if (confirmation) {
+                    confirmation.remove();
+                }
+
+
+                // Close the review panel.
+
+                panel.classList.add('d-none');
+
+                list.innerHTML = '';
+
+            });
         });
 
 
@@ -1884,7 +1993,6 @@ function renderDuplicateReview(matches, targets) {
         block: 'start'
     });
 }
-
 
 /*
  * SUBMIT FORM WITH DUPLICATE CHECK
@@ -1929,7 +2037,6 @@ form.addEventListener('submit', async function (event) {
             return;
         }
     }
-
 
     const selectedCount = selectedContainer.querySelectorAll(
         'input[name$="[participant_id]"]'
