@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -54,28 +55,41 @@ $tr = [
 
     'paste_names' => '2. PASTE MULTIPLE PARTICIPANT NAMES',
     'paste_label' => 'Paste names separated by new lines, commas or semicolons.',
-    'paste_placeholder' => "Ahmed Ali\nMohamed Omar\nSalem Ibrahim",
+  'paste_placeholder' => "محمد علي\nأحمد عمر\nسالم إبراهيم",
     'paste_help' => 'Each name will be treated as a new participant. Existing participants should be selected using the search above.',
 
     'manual_entry' => '3. ENTER PARTICIPANTS MANUALLY',
     'add_row' => '+ Add Row',
-    'participant_name' => 'Participant Name',
-    'full_name_placeholder' => 'Full name',
+    'arabic_name' => 'Arabic Full Name',
+    'english_name' => 'English Full Name',
+    'full_name_ar_placeholder' => 'Enter Arabic full name',
+    'full_name_placeholder' => 'Enter English full name',
+    'personal_information' => 'PERSONAL INFORMATION',
+    'employment_information' => 'EMPLOYMENT INFORMATION',
+    'national_id' => 'National ID',
+    'passport_number' => 'Passport Number',
+    'email' => 'Email',
+    'mobile' => 'Mobile',
+    'gender' => 'Gender',
+    'male' => 'Male',
+    'female' => 'Female',
+    'other' => 'Other',
+    'nationality' => 'Nationality',
+    'select_nationality' => 'Select Nationality',
+    'date_of_birth' => 'Date of Birth',
+    'personal_notes' => 'Personal Notes',
     'employee_number' => 'Employee Number',
     'position' => 'Position',
     'department' => 'Department',
+    'required' => 'Required',
+    'optional' => 'Optional',
     'action' => 'Action',
     'remove' => 'Remove',
-
     'save' => 'Save Enrollments',
     'cancel' => 'Cancel',
-
     'participant_code' => 'Participant Code',
     'status' => 'Status',
     'code' => 'Code',
-    'national_id' => 'National ID',
-    'mobile' => 'Mobile',
-
     'please_review' => 'Please review the following:',
     'enrollment_success' => 'Enrollment completed.',
     'new_participants' => 'New participants',
@@ -87,6 +101,29 @@ $tr = [
 if ($isArabic) {
     $tr = array_replace($tr, [
 
+        'arabic_name' => 'الاسم الكامل باللغة العربية',
+        'english_name' => 'الاسم الكامل باللغة الإنجليزية',
+        'full_name_ar_placeholder' => 'أدخل الاسم الكامل باللغة العربية',
+        'full_name_placeholder' => 'أدخل الاسم باللغة الإنجليزية',
+        'personal_information' => 'البيانات الشخصية',
+        'employment_information' => 'البيانات الوظيفية',
+        'national_id' => 'الرقم الوطني',
+        'passport_number' => 'رقم جواز السفر',
+        'email' => 'البريد الإلكتروني',
+        'mobile' => 'رقم الهاتف',
+        'gender' => 'الجنس',
+        'male' => 'ذكر',
+        'female' => 'أنثى',
+        'other' => 'أخرى',
+        'nationality' => 'الجنسية',
+        'select_nationality' => 'اختر الجنسية',
+        'date_of_birth' => 'تاريخ الميلاد',
+        'personal_notes' => 'ملاحظات شخصية',
+        'employee_number' => 'الرقم الوظيفي',
+        'position' => 'المسمى الوظيفي',
+        'department' => 'القسم',
+        'required' => 'مطلوب',
+        'optional' => 'اختياري',
         'page_title' => 'تسجيل المشاركين في المجموعات',
         'page_description' => 'إدارة المشاركين المسجلين في هذه المجموعة التدريبية.',
         'back_group' => 'العودة إلى المجموعة',
@@ -123,10 +160,7 @@ if ($isArabic) {
         'manual_entry' => '3. إدخال بيانات المشاركين يدوياً',
         'add_row' => '+ إضافة صف',
         'participant_name' => 'اسم المشارك',
-        'full_name_placeholder' => 'الاسم الكامل',
-        'employee_number' => 'الرقم الوظيفي',
-        'position' => 'المسمى الوظيفي',
-        'department' => 'القسم',
+
         'action' => 'الإجراء',
         'remove' => 'حذف',
 
@@ -136,9 +170,7 @@ if ($isArabic) {
         'participant_code' => 'رمز المشارك',
         'status' => 'الحالة',
         'code' => 'الرمز',
-        'national_id' => 'الرقم الوطني',
-        'mobile' => 'الهاتف',
-
+   
         'please_review' => 'يرجى مراجعة الأخطاء التالية:',
         'enrollment_success' => 'تمت عملية التسجيل بنجاح.',
         'new_participants' => 'المشاركون الجدد',
@@ -184,6 +216,10 @@ $groupStatus = $group['group_status']
 $participants = $participants ?? [];
 $errors = $errors ?? [];
 
+$nationalities = $nationalities ?? [];
+
+$isCorporateGroup = !empty($group['customer_id']);
+
 $baseUrl = rtrim(BASE_URL, '/');
 
 $searchUrl = $baseUrl . '/participants/search';
@@ -193,8 +229,8 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 ?>
 
 <div class="container-fluid py-3"
-     dir="<?= $dir ?>"
-     lang="<?= $isArabic ? 'ar' : 'en' ?>">
+    dir="<?= $dir ?>"
+    lang="<?= $isArabic ? 'ar' : 'en' ?>">
 
     <!-- PAGE HEADER -->
 
@@ -211,7 +247,7 @@ $enrollmentUrl = $groupUrl . '/enrollments';
         </div>
 
         <a href="<?= $e($groupUrl) ?>"
-           class="btn btn-outline-secondary">
+            class="btn btn-outline-secondary">
 
             <?= $e($tr['back_group']) ?>
 
@@ -252,35 +288,35 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                     </div>
                 </div>
 
-               <div class="col-md-3">
-    <div class="text-muted small">
-        <?= $e($tr['course']) ?>
-    </div>
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['course']) ?>
+                    </div>
 
-    <div class="fw-bold text-primary">
-        <?= $e(
-            $isArabic
-                ? ($group['course_title_ar'] ?: $group['course_title'])
-                : $group['course_title']
-        ) ?>
-    </div>
-</div>
+                    <div class="fw-bold text-primary">
+                        <?= $e(
+                            $isArabic
+                                ? ($group['course_title_ar'] ?: $group['course_title'])
+                                : $group['course_title']
+                        ) ?>
+                    </div>
+                </div>
 
-              <div class="col-md-3">
-    <div class="text-muted small">
-        <?= $e($tr['customer']) ?>
-    </div>
+                <div class="col-md-3">
+                    <div class="text-muted small">
+                        <?= $e($tr['customer']) ?>
+                    </div>
 
-    <div class="fw-semibold">
-        <?php
-        $customerDisplayName = $isArabic
-            ? ($group['customer_name_ar'] ?: $group['customer_name'])
-            : $group['customer_name'];
-        ?>
+                    <div class="fw-semibold">
+                        <?php
+                        $customerDisplayName = $isArabic
+                            ? ($group['customer_name_ar'] ?: $group['customer_name'])
+                            : $group['customer_name'];
+                        ?>
 
-        <?= $e($customerDisplayName ?: $tr['individual_public']) ?>
-    </div>
-</div>
+                        <?= $e($customerDisplayName ?: $tr['individual_public']) ?>
+                    </div>
+                </div>
 
                 <div class="col-md-3">
                     <div class="text-muted small">
@@ -337,9 +373,9 @@ $enrollmentUrl = $groupUrl . '/enrollments';
             <?= $e($message) ?>
 
             <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close">
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
             </button>
 
         </div>
@@ -459,8 +495,8 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                     <td>
                                         <?= $e(
                                             $participant['enrollment_status']
-                                            ?? $participant['status']
-                                            ?? ''
+                                                ?? $participant['status']
+                                                ?? ''
                                         ) ?>
                                     </td>
 
@@ -491,12 +527,12 @@ $enrollmentUrl = $groupUrl . '/enrollments';
         <div class="card-body">
 
             <form method="POST"
-                  action="<?= $e($enrollmentUrl) ?>"
-                  id="enrollmentForm">
+                action="<?= $e($enrollmentUrl) ?>"
+                id="enrollmentForm">
 
                 <input type="hidden"
-                       name="_token"
-                       value="<?= $e($csrfToken) ?>">
+                    name="_token"
+                    value="<?= $e($csrfToken) ?>">
 
 
                 <!-- EXISTING PARTICIPANT SEARCH -->
@@ -512,17 +548,17 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                         <div class="col-md-8">
 
                             <label for="participantSearch"
-                                   class="form-label">
+                                class="form-label">
 
                                 <?= $e($tr['search_label']) ?>
 
                             </label>
 
                             <input type="search"
-                                   id="participantSearch"
-                                   class="form-control"
-                                   placeholder="<?= $e($tr['search_placeholder']) ?>"
-                                   autocomplete="off">
+                                id="participantSearch"
+                                class="form-control"
+                                placeholder="<?= $e($tr['search_placeholder']) ?>"
+                                autocomplete="off">
 
                         </div>
 
@@ -537,11 +573,11 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                     </div>
 
                     <div id="participantSearchResults"
-                         class="list-group mt-2">
+                        class="list-group mt-2">
                     </div>
 
                     <div id="selectedParticipants"
-                         class="mt-3">
+                        class="mt-3">
                     </div>
 
                 </section>
@@ -559,17 +595,17 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                     </h5>
 
                     <label for="pastedNames"
-                           class="form-label">
+                        class="form-label">
 
                         <?= $e($tr['paste_label']) ?>
 
                     </label>
 
                     <textarea name="pasted_names"
-                              id="pastedNames"
-                              class="form-control"
-                              rows="5"
-                              placeholder="<?= $e($tr['paste_placeholder']) ?>"></textarea>
+                        id="pastedNames"
+                        class="form-control"
+                        rows="5"
+                        placeholder="<?= $e($tr['paste_placeholder']) ?>"></textarea>
 
                     <div class="form-text">
                         <?= $e($tr['paste_help']) ?>
@@ -592,8 +628,8 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                         </h5>
 
                         <button type="button"
-                                class="btn btn-sm btn-outline-primary"
-                                id="addParticipantRow">
+                            class="btn btn-sm btn-outline-primary"
+                            id="addParticipantRow">
 
                             <?= $e($tr['add_row']) ?>
 
@@ -604,7 +640,7 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                     <div class="table-responsive">
 
                         <table class="table table-bordered align-middle"
-                               id="participantGrid">
+                            id="participantGrid">
 
                             <thead class="table-light">
 
@@ -640,33 +676,33 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 
                                     <td>
                                         <input type="text"
-                                               name="participants[0][full_name]"
-                                               class="form-control"
-                                               placeholder="<?= $e($tr['full_name_placeholder']) ?>">
+                                            name="participants[0][full_name]"
+                                            class="form-control"
+                                            placeholder="<?= $e($tr['full_name_placeholder']) ?>">
                                     </td>
 
                                     <td>
                                         <input type="text"
-                                               name="participants[0][employee_number]"
-                                               class="form-control">
+                                            name="participants[0][employee_number]"
+                                            class="form-control">
                                     </td>
 
                                     <td>
                                         <input type="text"
-                                               name="participants[0][position]"
-                                               class="form-control">
+                                            name="participants[0][position]"
+                                            class="form-control">
                                     </td>
 
                                     <td>
                                         <input type="text"
-                                               name="participants[0][department]"
-                                               class="form-control">
+                                            name="participants[0][department]"
+                                            class="form-control">
                                     </td>
 
                                     <td class="text-center">
 
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-danger remove-row">
+                                            class="btn btn-sm btn-outline-danger remove-row">
 
                                             <?= $e($tr['remove']) ?>
 
@@ -690,15 +726,15 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                 <div class="d-flex flex-wrap justify-content-end gap-2">
 
                     <a href="<?= $e($groupUrl) ?>"
-                       class="btn btn-outline-secondary">
+                        class="btn btn-outline-secondary">
 
                         <?= $e($tr['cancel']) ?>
 
                     </a>
 
                     <button type="submit"
-                            class="btn btn-primary"
-                            id="saveEnrollments">
+                        class="btn btn-primary"
+                        id="saveEnrollments">
 
                         <?= $e($tr['save']) ?>
 
@@ -717,79 +753,79 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 <!-- JAVASCRIPT -->
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', function() {
 
-    const searchInput = document.getElementById('participantSearch');
-    const searchResults = document.getElementById('participantSearchResults');
-    const selectedContainer = document.getElementById('selectedParticipants');
+        const searchInput = document.getElementById('participantSearch');
+        const searchResults = document.getElementById('participantSearchResults');
+        const selectedContainer = document.getElementById('selectedParticipants');
 
-    const gridBody = document.getElementById('participantGridBody');
-    const addRowButton = document.getElementById('addParticipantRow');
+        const gridBody = document.getElementById('participantGridBody');
+        const addRowButton = document.getElementById('addParticipantRow');
 
-    const searchUrl = <?= json_encode($searchUrl) ?>;
+        const searchUrl = <?= json_encode($searchUrl) ?>;
 
-    const tr = <?= json_encode([
-        'searching' => $tr['searching'],
-        'no_matches' => $tr['no_matches'],
-        'search_error' => $tr['search_error'],
-        'remove' => $tr['remove'],
-        'selected' => $tr['selected'],
-        'code' => $tr['code'],
-        'national_id' => $tr['national_id'],
-        'mobile' => $tr['mobile'],
-        'full_name_placeholder' => $tr['full_name_placeholder'],
-    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+        const tr = <?= json_encode([
+                        'searching' => $tr['searching'],
+                        'no_matches' => $tr['no_matches'],
+                        'search_error' => $tr['search_error'],
+                        'remove' => $tr['remove'],
+                        'selected' => $tr['selected'],
+                        'code' => $tr['code'],
+                        'national_id' => $tr['national_id'],
+                        'mobile' => $tr['mobile'],
+                        'full_name_placeholder' => $tr['full_name_placeholder'],
+                    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 
-    let rowIndex = 1;
-    let searchTimer = null;
+        let rowIndex = 1;
+        let searchTimer = null;
 
-    const selectedIds = new Set();
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | HTML ESCAPING
-    |--------------------------------------------------------------------------
-    */
-
-    function escapeHtml(value) {
-
-        return String(value ?? '').replace(/[&<>"']/g, function (character) {
-
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[character];
-
-        });
-
-    }
+        const selectedIds = new Set();
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | SELECT EXISTING PARTICIPANT
-    |--------------------------------------------------------------------------
-    */
+        /*
+        |--------------------------------------------------------------------------
+        | HTML ESCAPING
+        |--------------------------------------------------------------------------
+        */
 
-    function addExistingParticipant(participant) {
+        function escapeHtml(value) {
 
-        const participantId = Number(participant.participant_id);
+            return String(value ?? '').replace(/[&<>"']/g, function(character) {
 
-        if (!participantId || selectedIds.has(participantId)) {
-            return;
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                } [character];
+
+            });
+
         }
 
-        selectedIds.add(participantId);
 
-        const row = document.createElement('div');
+        /*
+        |--------------------------------------------------------------------------
+        | SELECT EXISTING PARTICIPANT
+        |--------------------------------------------------------------------------
+        */
 
-        row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
+        function addExistingParticipant(participant) {
 
-        row.innerHTML = `
+            const participantId = Number(participant.participant_id);
+
+            if (!participantId || selectedIds.has(participantId)) {
+                return;
+            }
+
+            selectedIds.add(participantId);
+
+            const row = document.createElement('div');
+
+            row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
+
+            row.innerHTML = `
             <div>
                 <strong>${escapeHtml(participant.full_name)}</strong>
 
@@ -811,85 +847,84 @@ document.addEventListener('DOMContentLoaded', function () {
                    value="${participantId}">
         `;
 
-        row.querySelector('.remove-selected').addEventListener('click', function () {
+            row.querySelector('.remove-selected').addEventListener('click', function() {
 
-            selectedIds.delete(participantId);
+                selectedIds.delete(participantId);
 
-            row.remove();
+                row.remove();
 
-        });
+            });
 
-        selectedContainer.appendChild(row);
+            selectedContainer.appendChild(row);
 
-        rowIndex++;
+            rowIndex++;
 
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | SEARCH EXISTING PARTICIPANTS
-    |--------------------------------------------------------------------------
-    */
-
-    searchInput.addEventListener('input', function () {
-
-        clearTimeout(searchTimer);
-
-        const query = searchInput.value.trim();
-
-        searchResults.innerHTML = '';
-
-        if (query.length < 2) {
-            return;
         }
 
-        searchResults.innerHTML = `
+
+        /*
+        |--------------------------------------------------------------------------
+        | SEARCH EXISTING PARTICIPANTS
+        |--------------------------------------------------------------------------
+        */
+
+        searchInput.addEventListener('input', function() {
+
+            clearTimeout(searchTimer);
+
+            const query = searchInput.value.trim();
+
+            searchResults.innerHTML = '';
+
+            if (query.length < 2) {
+                return;
+            }
+
+            searchResults.innerHTML = `
             <div class="list-group-item text-muted">
                 ${escapeHtml(tr.searching)}
             </div>
         `;
 
-        searchTimer = setTimeout(async function () {
+            searchTimer = setTimeout(async function() {
 
-            try {
+                try {
 
-                const response = await fetch(
-                    searchUrl + '?q=' + encodeURIComponent(query),
-                    {
-                        headers: {
-                            'Accept': 'application/json'
+                    const response = await fetch(
+                        searchUrl + '?q=' + encodeURIComponent(query), {
+                            headers: {
+                                'Accept': 'application/json'
+                            }
                         }
+                    );
+
+                    if (!response.ok) {
+                        throw new Error('Search request failed.');
                     }
-                );
 
-                if (!response.ok) {
-                    throw new Error('Search request failed.');
-                }
+                    const result = await response.json();
 
-                const result = await response.json();
+                    searchResults.innerHTML = '';
 
-                searchResults.innerHTML = '';
+                    if (!result.success || !result.data || !result.data.length) {
 
-                if (!result.success || !result.data || !result.data.length) {
-
-                    searchResults.innerHTML = `
+                        searchResults.innerHTML = `
                         <div class="list-group-item text-muted">
                             ${escapeHtml(tr.no_matches)}
                         </div>
                     `;
 
-                    return;
-                }
+                        return;
+                    }
 
-                result.data.forEach(function (participant) {
+                    result.data.forEach(function(participant) {
 
-                    const item = document.createElement('button');
+                        const item = document.createElement('button');
 
-                    item.type = 'button';
-                    item.className = 'list-group-item list-group-item-action';
+                        item.type = 'button';
+                        item.className = 'list-group-item list-group-item-action';
 
-                    item.innerHTML = `
+                        item.innerHTML = `
                         <strong>${escapeHtml(participant.full_name)}</strong>
 
                         <div class="small text-muted">
@@ -906,45 +941,45 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     `;
 
-                    item.addEventListener('click', function () {
+                        item.addEventListener('click', function() {
 
-                        addExistingParticipant(participant);
+                            addExistingParticipant(participant);
 
-                        searchInput.value = '';
-                        searchResults.innerHTML = '';
+                            searchInput.value = '';
+                            searchResults.innerHTML = '';
+
+                        });
+
+                        searchResults.appendChild(item);
 
                     });
 
-                    searchResults.appendChild(item);
+                } catch (error) {
 
-                });
-
-            } catch (error) {
-
-                searchResults.innerHTML = `
+                    searchResults.innerHTML = `
                     <div class="list-group-item text-danger">
                         ${escapeHtml(tr.search_error)}
                     </div>
                 `;
 
-            }
+                }
 
-        }, 350);
+            }, 350);
 
-    });
+        });
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | ADD MANUAL GRID ROW
-    |--------------------------------------------------------------------------
-    */
+        /*
+        |--------------------------------------------------------------------------
+        | ADD MANUAL GRID ROW
+        |--------------------------------------------------------------------------
+        */
 
-    addRowButton.addEventListener('click', function () {
+        addRowButton.addEventListener('click', function() {
 
-        const row = document.createElement('tr');
+            const row = document.createElement('tr');
 
-        row.innerHTML = `
+            row.innerHTML = `
 
             <td>
                 <input type="text"
@@ -984,30 +1019,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
         `;
 
-        gridBody.appendChild(row);
+            gridBody.appendChild(row);
 
-        rowIndex++;
+            rowIndex++;
+
+        });
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | REMOVE GRID ROW
+        |--------------------------------------------------------------------------
+        */
+
+        gridBody.addEventListener('click', function(event) {
+
+            const button = event.target.closest('.remove-row');
+
+            if (!button) {
+                return;
+            }
+
+            button.closest('tr').remove();
+
+        });
 
     });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | REMOVE GRID ROW
-    |--------------------------------------------------------------------------
-    */
-
-    gridBody.addEventListener('click', function (event) {
-
-        const button = event.target.closest('.remove-row');
-
-        if (!button) {
-            return;
-        }
-
-        button.closest('tr').remove();
-
-    });
-
-});
 </script>
