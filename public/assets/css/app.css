@@ -573,4 +573,20 @@ html[dir="rtl"] .app-footer {
         min-width: 92px;
     }
 
+    
+}
+
+/* Dashboard Summary Cards */
+.dashboard-summary-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+}
+
+.dashboard-summary-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.10) !important;
+}
+
+.dashboard-summary-card .display-6 {
+    line-height: 1.2;
 }
