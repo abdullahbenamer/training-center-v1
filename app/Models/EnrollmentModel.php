@@ -226,13 +226,14 @@ final class EnrollmentModel extends Model
         return mb_strtolower($name, 'UTF-8');
     }
 
-    /**
+     /**
      * Save multiple enrollments in one transaction.
      *
      * Each row must contain either:
      * - participant_id for an existing participant
-     * - full_name for a new participant
+     * - full_name_ar for a new participant (mandatory)
      *
+     * English full_name is optional.
      * Possible name matches are not merged automatically.
      */
     public function addEnrollments(
@@ -376,11 +377,13 @@ final class EnrollmentModel extends Model
                     $seenParticipantIds[$participantId] = true;
 
                     $result['reused']++;
-                } else {
-
-                    if ($fullName === '') {
+                
+                    } else {
+                        
+                    // Arabic full name is mandatory.
+                    if ($fullNameAr === '') {
                         throw new InvalidArgumentException(
-                            'English name is required at row ' .
+                            'Arabic full name is required at row ' .
                                 ($index + 1) . '.'
                         );
                     }
@@ -392,11 +395,17 @@ final class EnrollmentModel extends Model
                     $hasPossibleDuplicate = false;
 
                     // Check duplicates within the current submission.
-                    if (isset($seenNames['en:' . $nameKey])) {
+                    if (
+                        $nameKey !== '' &&
+                        isset($seenNames['en:' . $nameKey])
+                    ) {
                         $hasPossibleDuplicate = true;
                     }
 
-                    if ($nameArKey !== '' && isset($seenNames['ar:' . $nameArKey])) {
+                    if (
+                        $nameArKey !== '' &&
+                        isset($seenNames['ar:' . $nameArKey])
+                    ) {
                         $hasPossibleDuplicate = true;
                     }
 
@@ -421,35 +430,90 @@ final class EnrollmentModel extends Model
                             'Possible duplicate participant found at row ' .
                                 ($index + 1) .
                                 '. Please review and confirm before creating a new record: ' .
-                                $fullName
+                                $fullNameAr
                         );
                     }
 
-                    // Remember this name for subsequent rows.
-                    $seenNames['en:' . $nameKey] = true;
+                    // Remember only names that were actually supplied.
+                    if ($nameKey !== '') {
+                        $seenNames['en:' . $nameKey] = true;
+                    }
 
                     if ($nameArKey !== '') {
                         $seenNames['ar:' . $nameArKey] = true;
                     }
 
-                    // Create participant record.
+                    // Create participant record with personal information.
                     $stmt = $this->db->prepare("
                         INSERT INTO participants (
                             full_name,
                             full_name_ar,
+                            national_id,
+                            passport_number,
+                            email,
+                            mobile,
+                            gender,
+                            nationality_id,
+                            date_of_birth,
+                            notes,
                             is_active
                         ) VALUES (
                             :full_name,
                             :full_name_ar,
+                            :national_id,
+                            :passport_number,
+                            :email,
+                            :mobile,
+                            :gender,
+                            :nationality_id,
+                            :date_of_birth,
+                            :notes,
                             1
                         )
                     ");
 
+                    $nationalityId = (int) (
+                        $row['nationality_id'] ?? 0
+                    );
+
                     $stmt->execute([
-                        'full_name' => $fullName,
-                        'full_name_ar' => $fullNameAr !== ''
-                            ? $fullNameAr
-                            : null
+                        'full_name' => $fullName !== ''
+                            ? $fullName
+                            : null,
+
+                        'full_name_ar' => $fullNameAr,
+
+                        'national_id' => $this->nullableValue(
+                            $row['national_id'] ?? null
+                        ),
+
+                        'passport_number' => $this->nullableValue(
+                            $row['passport_number'] ?? null
+                        ),
+
+                        'email' => $this->nullableValue(
+                            $row['email'] ?? null
+                        ),
+
+                        'mobile' => $this->nullableValue(
+                            $row['mobile'] ?? null
+                        ),
+
+                        'gender' => $this->nullableValue(
+                            $row['gender'] ?? null
+                        ),
+
+                        'nationality_id' => $nationalityId > 0
+                            ? $nationalityId
+                            : null,
+
+                        'date_of_birth' => $this->nullableValue(
+                            $row['date_of_birth'] ?? null
+                        ),
+
+                        'notes' => $this->nullableValue(
+                            $row['participant_notes'] ?? null
+                        )
                     ]);
 
                     $participantId = (int) $this->db->lastInsertId();
