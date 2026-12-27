@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 26, 2026 at 01:41 PM
+-- Generation Time: Dec 27, 2026 at 11:13 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -994,7 +994,19 @@ CREATE TABLE `participants` (
 INSERT INTO `participants` (`participant_id`, `participant_code`, `full_name`, `full_name_ar`, `national_id`, `passport_number`, `email`, `mobile`, `gender`, `nationality_id`, `date_of_birth`, `notes`, `is_active`, `created_at`, `updated_at`) VALUES
 (1, 'P-000001', 'Sumaya Abdullah Saleh', 'سمية عبدالله صالح', NULL, 'ِABC000111', 'sumaya@mail.com', '0987652345', 'FEMALE', 1, '1993-07-27', NULL, 1, '2026-12-25 22:57:42', '2026-12-26 08:46:36'),
 (2, 'P-000002', 'Taha Hussain Muhammed', 'طه حسين محمد', NULL, 'DEF810004', NULL, '+218976542345', 'MALE', 9, '1996-06-26', NULL, 1, '2026-12-26 10:06:00', '2026-12-26 12:45:50'),
-(3, 'P-000003', 'SAAD AWADH MANSOUR', 'سعد عوض منصور', '1234598765', 'XY876123', 'saad@mail.com', '+90534888989', 'MALE', 7, '2008-01-15', NULL, 1, '2026-12-26 12:52:51', '2026-12-26 13:59:58');
+(3, 'P-000003', 'SAAD AWADH MANSOUR', 'سعد عوض منصور', '1234598765', 'XY876123', 'saad@mail.com', '+90534888989', 'MALE', 7, '2008-01-15', NULL, 1, '2026-12-26 12:52:51', '2026-12-26 13:59:58'),
+(4, 'P-000004', 'سعد سعيد مسعود', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:08:40', '2026-12-26 17:08:40'),
+(5, 'P-000005', 'ابراهيم سعيد', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:08:40', '2026-12-26 17:08:40'),
+(6, 'P-000006', 'مصطفى القوي', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:08:40', '2026-12-26 17:08:40'),
+(7, 'P-000007', 'صقر السالم', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:08:40', '2026-12-26 17:08:40'),
+(8, 'P-000008', 'حميد سعيد سعدون', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:25:04', '2026-12-26 17:25:04'),
+(9, 'P-000009', 'مصطفى عبدالله عبدالقوي', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:25:04', '2026-12-26 17:25:04'),
+(10, 'P-000010', 'نسرين احمد سامر', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:25:04', '2026-12-26 17:25:04'),
+(11, 'P-000011', 'سعد سعيد مسعود', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 17:46:30', '2026-12-26 17:46:30'),
+(12, 'P-000012', 'Taha Hussain Muhammed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 19:41:57', '2026-12-26 19:41:57'),
+(13, 'P-000013', 'Taha Hussain Muhammed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 19:42:36', '2026-12-26 19:42:36'),
+(14, 'P-000014', 'Ahmed Mansour', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 08:17:02', '2026-12-27 08:17:02'),
+(15, 'P-000015', 'ALI SUKRATES AFLATONYAN', 'علي سقراط افلطوني', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 12:01:13', '2026-12-27 12:01:13');
 
 -- --------------------------------------------------------
 
@@ -1018,6 +1030,26 @@ CREATE TABLE `participant_enrollments` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `participant_enrollments`
+--
+
+INSERT INTO `participant_enrollments` (`enrollment_id`, `participant_id`, `event_id`, `group_id`, `employee_number`, `position`, `department`, `enrollment_date`, `agreed_fee`, `currency_code`, `status`, `notes`, `created_at`, `updated_at`) VALUES
+(1, 2, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:08:40', NULL),
+(2, 1, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:08:40', NULL),
+(3, 4, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:08:40', NULL),
+(4, 5, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:08:40', NULL),
+(5, 6, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:08:40', NULL),
+(6, 7, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:08:40', NULL),
+(7, 8, 2, 2, NULL, NULL, NULL, '2026-12-26', 500.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:25:04', NULL),
+(8, 9, 2, 2, NULL, NULL, NULL, '2026-12-26', 500.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:25:04', NULL),
+(9, 10, 2, 2, NULL, NULL, NULL, '2026-12-26', 500.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:25:04', NULL),
+(10, 11, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 17:46:30', NULL),
+(11, 12, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 19:41:57', NULL),
+(12, 13, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 19:42:36', NULL),
+(13, 14, 1, 1, 'AM-1987', 'Journalist', 'Media', '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 08:17:02', NULL),
+(14, 15, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:01:13', NULL);
 
 -- --------------------------------------------------------
 
@@ -1350,7 +1382,8 @@ CREATE TABLE `training_groups` (
 --
 
 INSERT INTO `training_groups` (`group_id`, `event_id`, `customer_id`, `group_number`, `group_name`, `group_name_ar`, `expected_participants`, `agreed_fee_per_participant`, `currency_code`, `status`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 'GRP-26-0001', 'Project Management Fundamentals for Test Customer', 'اساسيات إدارة المشروعات لعميل تجريبي', 5, 1650.00, 'USD', 'ACTIVE', NULL, 1, '2026-12-25 20:58:22', NULL);
+(1, 1, 1, 'GRP-26-0001', 'Project Management Fundamentals', 'اساسيات إدارة المشروعات', 5, 1650.00, 'USD', 'ACTIVE', NULL, 1, '2026-12-25 20:58:22', '2026-12-26 18:57:44'),
+(2, 2, 3, 'GRP-26-0002', 'basics of digital marketing', 'اساسيات التسويق الرقمي', 7, 500.00, 'USD', 'ACTIVE', NULL, 1, '2026-12-26 17:22:38', NULL);
 
 -- --------------------------------------------------------
 
@@ -1380,7 +1413,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `role_id`, `username`, `email`, `password_hash`, `full_name`, `full_name_ar`, `mobile`, `avatar`, `preferred_language`, `is_active`, `last_login_at`, `created_at`, `updated_at`) VALUES
-(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'ar', 1, '2026-12-26 12:07:01', '2026-12-23 11:46:03', '2026-12-26 14:36:30'),
+(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'en', 1, '2026-12-26 12:07:01', '2026-12-23 11:46:03', '2026-12-27 11:43:10'),
 (2, 4, 'usr', NULL, '$2y$10$X3fk2bZe5Wf0FXhh9gefleEdKhUQIuTgsj3PEiIdBpCnL3xt2lgS2', 'Test User', 'مستخدم تجريبي', 'anymail@mail.com', 'public/assets/images/default-avatar.svg', 'ar', 0, '2026-12-23 21:08:02', '2026-12-23 15:40:12', '2026-12-24 09:26:05'),
 (3, 1, 'abdullah', 'benamer@gmail.com', '$2y$10$wEYj/390zUPfkbdxi/qQq.kB9peumjxafGHPeS1/HbeT/VBcfsBay', 'Abdullah Saleh', 'عبدالله صالح', '+905349216965', 'uploads/avatars/7931fcf2fbb3a9f2df3b0f8ded622983.png', 'en', 1, '2026-12-24 09:07:33', '2026-12-24 09:01:56', '2026-12-24 09:27:03'),
 (4, 3, 'account', 'sameer@mail.com', '$2y$10$5lrzW91Z21v6RLgmVk21S.U//VkSGrBoLbMjCpV.tQd1sR4NDiAHO', 'Sameer Rami', 'سمير رامي', '+21897652348', 'uploads/avatars/74d1db47f2c9a11c9f5cbeab73f290ef.jpg', 'ar', 1, '2026-12-24 09:07:04', '2026-12-24 09:06:47', '2026-12-24 09:07:04');
@@ -1954,7 +1987,7 @@ ALTER TABLE `participants`
 -- AUTO_INCREMENT for table `participant_enrollments`
 --
 ALTER TABLE `participant_enrollments`
-  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT for table `payment_allocations`
@@ -2026,7 +2059,7 @@ ALTER TABLE `training_events`
 -- AUTO_INCREMENT for table `training_groups`
 --
 ALTER TABLE `training_groups`
-  MODIFY `group_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `group_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `users`
