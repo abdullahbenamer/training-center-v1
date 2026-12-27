@@ -615,9 +615,7 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 
 
                 <hr>
-
-
-  <!-- MANUAL PARTICIPANT ENTRY -->
+<!-- MANUAL PARTICIPANT ENTRY -->
 
 <section class="mb-4">
 
@@ -638,255 +636,237 @@ $enrollmentUrl = $groupUrl . '/enrollments';
     </div>
 
     <div class="alert alert-info small">
-        <?= $e($tr['arabic_name']) ?>:
-        <strong><?= $e($tr['required']) ?></strong>
+        <strong><?= $e($tr['arabic_name']) ?> *</strong>
+        — <?= $e($tr['required']) ?>
         |
-        <?= $e($tr['english_name']) ?>:
-        <?= $e($tr['optional']) ?>
+        <?= $e($tr['english_name']) ?>
+        — <?= $e($tr['optional']) ?>
     </div>
 
-    <div class="table-responsive">
+    <div id="participantGridBody">
 
-        <table class="table table-bordered align-middle"
-               id="participantGrid">
+        <!-- FIRST PARTICIPANT ROW -->
 
-            <thead class="table-light">
-                <tr>
-                    <th style="min-width:200px;">
-                        <?= $e($tr['arabic_name']) ?> *
-                    </th>
+        <div class="card mb-3 participant-entry">
 
-                    <th style="min-width:200px;">
-                        <?= $e($tr['english_name']) ?>
-                    </th>
+            <div class="card-header d-flex justify-content-between align-items-center">
 
-                    <th style="min-width:100px;">
-                        <?= $e($tr['action']) ?>
-                    </th>
-                </tr>
-            </thead>
+                <strong class="participant-row-title">
+                    <?= $e($tr['participant_name']) ?> 1
+                </strong>
 
-            <tbody id="participantGridBody">
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger remove-row">
 
-                <tr class="participant-row">
+                    <?= $e($tr['remove']) ?>
 
-                    <td>
+                </button>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            <?= $e($tr['arabic_name']) ?> *
+                        </label>
+
                         <input type="text"
                                name="participants[0][full_name_ar]"
                                class="form-control"
                                placeholder="<?= $e($tr['full_name_ar_placeholder']) ?>"
                                required>
-                    </td>
 
-                    <td>
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            <?= $e($tr['english_name']) ?>
+                        </label>
+
                         <input type="text"
                                name="participants[0][full_name]"
                                class="form-control"
                                placeholder="<?= $e($tr['full_name_placeholder']) ?>">
-                    </td>
 
-                    <td class="text-center">
+                    </div>
 
-                        <button type="button"
-                                class="btn btn-sm btn-outline-danger remove-row">
+                </div>
 
-                            <?= $e($tr['remove']) ?>
+                <hr>
 
-                        </button>
+                <details>
 
-                    </td>
+                    <summary class="fw-semibold mb-3">
+                        <?= $e($tr['personal_information']) ?>
+                    </summary>
 
-                </tr>
+                    <div class="row g-3">
 
-            </tbody>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['national_id']) ?>
+                            </label>
 
-        </table>
+                            <input type="text"
+                                   name="participants[0][national_id]"
+                                   class="form-control">
+                        </div>
 
-    </div>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['passport_number']) ?>
+                            </label>
 
-    <hr>
+                            <input type="text"
+                                   name="participants[0][passport_number]"
+                                   class="form-control">
+                        </div>
 
-    <!-- PERSONAL INFORMATION -->
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['email']) ?>
+                            </label>
 
-    <h6 class="fw-semibold mb-3">
-        <?= $e($tr['personal_information']) ?>
-    </h6>
+                            <input type="email"
+                                   name="participants[0][email]"
+                                   class="form-control">
+                        </div>
 
-    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['mobile']) ?>
+                            </label>
 
-        <div class="col-md-4">
-            <label class="form-label">
-                <?= $e($tr['national_id']) ?>
-            </label>
+                            <input type="text"
+                                   name="participants[0][mobile]"
+                                   class="form-control">
+                        </div>
 
-            <input type="text"
-                   name="participants[0][national_id]"
-                   id="participantNationalId"
-                   class="form-control">
-        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['gender']) ?>
+                            </label>
 
-        <div class="col-md-4">
-            <label class="form-label">
-                <?= $e($tr['passport_number']) ?>
-            </label>
+                            <select name="participants[0][gender]"
+                                    class="form-select">
 
-            <input type="text"
-                   name="participants[0][passport_number]"
-                   id="participantPassport"
-                   class="form-control">
-        </div>
+                                <option value="">--</option>
+                                <option value="MALE"><?= $e($tr['male']) ?></option>
+                                <option value="FEMALE"><?= $e($tr['female']) ?></option>
+                                <option value="OTHER"><?= $e($tr['other']) ?></option>
 
-        <div class="col-md-4">
-            <label class="form-label">
-                <?= $e($tr['email']) ?>
-            </label>
+                            </select>
+                        </div>
 
-            <input type="email"
-                   name="participants[0][email]"
-                   id="participantEmail"
-                   class="form-control">
-        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['nationality']) ?>
+                            </label>
 
-        <div class="col-md-4">
-            <label class="form-label">
-                <?= $e($tr['mobile']) ?>
-            </label>
+                            <select name="participants[0][nationality_id]"
+                                    class="form-select">
 
-            <input type="text"
-                   name="participants[0][mobile]"
-                   id="participantMobile"
-                   class="form-control">
-        </div>
+                                <option value="">
+                                    <?= $e($tr['select_nationality']) ?>
+                                </option>
 
-        <div class="col-md-4">
-            <label class="form-label">
-                <?= $e($tr['gender']) ?>
-            </label>
+                                <?php foreach ($nationalities as $nationality): ?>
 
-            <select name="participants[0][gender]"
-                    id="participantGender"
-                    class="form-select">
+                                    <option value="<?= (int) $nationality['nationality_id'] ?>">
 
-                <option value="">--</option>
-                <option value="MALE"><?= $e($tr['male']) ?></option>
-                <option value="FEMALE"><?= $e($tr['female']) ?></option>
-                <option value="OTHER"><?= $e($tr['other']) ?></option>
+                                        <?= $e(
+                                            $isArabic
+                                                ? ($nationality['nationality_name_ar'] ?: $nationality['nationality_name'])
+                                                : $nationality['nationality_name']
+                                        ) ?>
 
-            </select>
-        </div>
+                                    </option>
 
-        <div class="col-md-4">
-            <label class="form-label">
-                <?= $e($tr['nationality']) ?>
-            </label>
+                                <?php endforeach; ?>
 
-            <select name="participants[0][nationality_id]"
-                    id="participantNationality"
-                    class="form-select">
+                            </select>
+                        </div>
 
-                <option value="">
-                    <?= $e($tr['select_nationality']) ?>
-                </option>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['date_of_birth']) ?>
+                            </label>
 
-                <?php foreach ($nationalities as $nationality): ?>
+                            <input type="date"
+                                   name="participants[0][date_of_birth]"
+                                   class="form-control">
+                        </div>
 
-                    <option value="<?= (int) $nationality['nationality_id'] ?>">
+                        <div class="col-12">
+                            <label class="form-label">
+                                <?= $e($tr['personal_notes']) ?>
+                            </label>
 
-                        <?= $e(
-                            $isArabic
-                                ? ($nationality['nationality_name_ar'] ?: $nationality['nationality_name'])
-                                : $nationality['nationality_name']
-                        ) ?>
+                            <textarea name="participants[0][participant_notes]"
+                                      class="form-control"
+                                      rows="2"></textarea>
+                        </div>
 
-                    </option>
+                    </div>
 
-                <?php endforeach; ?>
+                </details>
 
-            </select>
-        </div>
+                <hr>
 
-        <div class="col-md-4">
-            <label class="form-label">
-                <?= $e($tr['date_of_birth']) ?>
-            </label>
+                <details <?= $isCorporateGroup ? 'open' : '' ?>>
 
-            <input type="date"
-                   name="participants[0][date_of_birth]"
-                   id="participantDateOfBirth"
-                   class="form-control">
-        </div>
+                    <summary class="fw-semibold mb-3">
+                        <?= $e($tr['employment_information']) ?>
 
-        <div class="col-12">
-            <label class="form-label">
-                <?= $e($tr['personal_notes']) ?>
-            </label>
+                        <?php if (!$isCorporateGroup): ?>
+                            <span class="text-muted small">
+                                (<?= $e($tr['optional']) ?>)
+                            </span>
+                        <?php endif; ?>
 
-            <textarea name="participants[0][participant_notes]"
-                      id="participantNotes"
-                      class="form-control"
-                      rows="2"></textarea>
-        </div>
+                    </summary>
 
-    </div>
+                    <div class="row g-3">
 
-    <hr>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['employee_number']) ?>
+                            </label>
 
-    <!-- EMPLOYMENT INFORMATION -->
+                            <input type="text"
+                                   name="participants[0][employee_number]"
+                                   class="form-control">
+                        </div>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['position']) ?>
+                            </label>
 
-        <h6 class="fw-semibold mb-0">
-            <?= $e($tr['employment_information']) ?>
-        </h6>
+                            <input type="text"
+                                   name="participants[0][position]"
+                                   class="form-control">
+                        </div>
 
-        <?php if (!$isCorporateGroup): ?>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                <?= $e($tr['department']) ?>
+                            </label>
 
-            <button type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#employmentInformation">
+                            <input type="text"
+                                   name="participants[0][department]"
+                                   class="form-control">
+                        </div>
 
-                <?= $e($tr['optional']) ?>
+                    </div>
 
-            </button>
+                </details>
 
-        <?php endif; ?>
-
-    </div>
-
-    <div class="<?= $isCorporateGroup ? '' : 'collapse' ?>"
-         id="employmentInformation">
-
-        <div class="row g-3">
-
-            <div class="col-md-4">
-                <label class="form-label">
-                    <?= $e($tr['employee_number']) ?>
-                </label>
-
-                <input type="text"
-                       name="participants[0][employee_number]"
-                       class="form-control">
-            </div>
-
-            <div class="col-md-4">
-                <label class="form-label">
-                    <?= $e($tr['position']) ?>
-                </label>
-
-                <input type="text"
-                       name="participants[0][position]"
-                       class="form-control">
-            </div>
-
-            <div class="col-md-4">
-                <label class="form-label">
-                    <?= $e($tr['department']) ?>
-                </label>
-
-                <input type="text"
-                       name="participants[0][department]"
-                       class="form-control">
             </div>
 
         </div>
