@@ -73,7 +73,7 @@ $tr = [
     'gender' => 'Gender',
     'male' => 'Male',
     'female' => 'Female',
-    'other' => 'Other',
+    // 'other' => 'Other',
     'nationality' => 'Nationality',
     'select_nationality' => 'Select Nationality',
     'date_of_birth' => 'Date of Birth',
@@ -114,7 +114,7 @@ if ($isArabic) {
         'gender' => 'الجنس',
         'male' => 'ذكر',
         'female' => 'أنثى',
-        'other' => 'أخرى',
+        // 'other' => 'أخرى',
         'nationality' => 'الجنسية',
         'select_nationality' => 'اختر الجنسية',
         'date_of_birth' => 'تاريخ الميلاد',
@@ -678,7 +678,7 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                name="participants[0][full_name_ar]"
                                class="form-control"
                                placeholder="<?= $e($tr['full_name_ar_placeholder']) ?>"
-                               required>
+                            >
 
                     </div>
 
@@ -758,7 +758,7 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                 <option value="">--</option>
                                 <option value="MALE"><?= $e($tr['male']) ?></option>
                                 <option value="FEMALE"><?= $e($tr['female']) ?></option>
-                                <option value="OTHER"><?= $e($tr['other']) ?></option>
+                                <!-- <option value="OTHER"><?//= $e($tr['other']) ?></option> -->
 
                             </select>
                         </div>
@@ -908,179 +908,511 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 <!-- JAVASCRIPT -->
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+   
+document.addEventListener('DOMContentLoaded', function () {
 
-        const searchInput = document.getElementById('participantSearch');
-        const searchResults = document.getElementById('participantSearchResults');
-        const selectedContainer = document.getElementById('selectedParticipants');
+    const form = document.getElementById('enrollmentForm');
+    const searchInput = document.getElementById('participantSearch');
+    const searchResults = document.getElementById('participantSearchResults');
+    const selectedContainer = document.getElementById('selectedParticipants');
+    const gridBody = document.getElementById('participantGridBody');
+    const addRowButton = document.getElementById('addParticipantRow');
 
-        const gridBody = document.getElementById('participantGridBody');
-        const addRowButton = document.getElementById('addParticipantRow');
+    const searchUrl = <?= json_encode($searchUrl) ?>;
+    const isCorporateGroup = <?= json_encode($isCorporateGroup) ?>;
 
-        const searchUrl = <?= json_encode($searchUrl) ?>;
+    const nationalities = <?= json_encode(
+        $nationalities,
+        JSON_UNESCAPED_UNICODE |
+        JSON_HEX_TAG |
+        JSON_HEX_APOS |
+        JSON_HEX_AMP |
+        JSON_HEX_QUOT
+    ) ?>;
 
-        const tr = <?= json_encode([
-                        'searching' => $tr['searching'],
-                        'no_matches' => $tr['no_matches'],
-                        'search_error' => $tr['search_error'],
-                        'remove' => $tr['remove'],
-                        'selected' => $tr['selected'],
-                        'code' => $tr['code'],
-                        'national_id' => $tr['national_id'],
-                        'mobile' => $tr['mobile'],
-                        'full_name_placeholder' => $tr['full_name_placeholder'],
-                    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    const tr = <?= json_encode([
+        'searching' => $tr['searching'],
+        'no_matches' => $tr['no_matches'],
+        'search_error' => $tr['search_error'],
+        'remove' => $tr['remove'],
+        'code' => $tr['code'],
+        'national_id' => $tr['national_id'],
+        'mobile' => $tr['mobile'],
+        'arabic_name' => $tr['arabic_name'],
+        'english_name' => $tr['english_name'],
+        'full_name_ar_placeholder' => $tr['full_name_ar_placeholder'],
+        'full_name_placeholder' => $tr['full_name_placeholder'],
+        'personal_information' => $tr['personal_information'],
+        'employment_information' => $tr['employment_information'],
+        'passport_number' => $tr['passport_number'],
+        'email' => $tr['email'],
+        'gender' => $tr['gender'],
+        'male' => $tr['male'],
+        'female' => $tr['female'],
+        'other' => $tr['other'],
+        'nationality' => $tr['nationality'],
+        'select_nationality' => $tr['select_nationality'],
+        'date_of_birth' => $tr['date_of_birth'],
+        'personal_notes' => $tr['personal_notes'],
+        'employee_number' => $tr['employee_number'],
+        'position' => $tr['position'],
+        'department' => $tr['department'],
+        'participant_name' => $tr['participant_name'],
+    ], JSON_UNESCAPED_UNICODE |
+       JSON_HEX_TAG |
+       JSON_HEX_APOS |
+       JSON_HEX_AMP |
+       JSON_HEX_QUOT) ?>;
 
-        let rowIndex = 1;
-        let searchTimer = null;
+    let rowIndex = 1;
+    let searchTimer = null;
 
-        const selectedIds = new Set();
+    const selectedIds = new Set();
 
+    /*
+     * HTML ESCAPING
+     */
 
-        /*
-        |--------------------------------------------------------------------------
-        | HTML ESCAPING
-        |--------------------------------------------------------------------------
-        */
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[character];
+        });
+    }
 
-        function escapeHtml(value) {
+    /*
+     * BUILD NATIONALITY OPTIONS
+     */
 
-            return String(value ?? '').replace(/[&<>"']/g, function(character) {
+    function nationalityOptions() {
 
-                return {
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#039;'
-                } [character];
+        let options = `
+            <option value="">${escapeHtml(tr.select_nationality)}</option>
+        `;
 
-            });
+        nationalities.forEach(function (nationality) {
 
+            const name = <?= json_encode($isArabic) ?>
+                ? (nationality.nationality_name_ar || nationality.nationality_name)
+                : nationality.nationality_name;
+
+            options += `
+                <option value="${Number(nationality.nationality_id)}">
+                    ${escapeHtml(name)}
+                </option>
+            `;
+        });
+
+        return options;
+    }
+
+    /*
+     * CREATE A NEW PARTICIPANT CARD
+     */
+
+    function createParticipantCard(index) {
+
+        const employmentOpen = isCorporateGroup ? 'open' : '';
+
+        const card = document.createElement('div');
+
+        card.className = 'card mb-3 participant-entry';
+
+        card.innerHTML = `
+
+            <div class="card-header d-flex justify-content-between align-items-center">
+
+                <strong class="participant-row-title">
+                    ${escapeHtml(tr.participant_name)} ${index + 1}
+                </strong>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger remove-row">
+                    ${escapeHtml(tr.remove)}
+                </button>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            ${escapeHtml(tr.arabic_name)} *
+                        </label>
+
+                        <input type="text"
+                               name="participants[${index}][full_name_ar]"
+                               class="form-control"
+                               placeholder="${escapeHtml(tr.full_name_ar_placeholder)}">
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            ${escapeHtml(tr.english_name)}
+                        </label>
+
+                        <input type="text"
+                               name="participants[${index}][full_name]"
+                               class="form-control"
+                               placeholder="${escapeHtml(tr.full_name_placeholder)}">
+
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <details>
+
+                    <summary class="fw-semibold mb-3">
+                        ${escapeHtml(tr.personal_information)}
+                    </summary>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <label class="form-label">${escapeHtml(tr.national_id)}</label>
+                            <input type="text"
+                                   name="participants[${index}][national_id]"
+                                   class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">${escapeHtml(tr.passport_number)}</label>
+                            <input type="text"
+                                   name="participants[${index}][passport_number]"
+                                   class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">${escapeHtml(tr.email)}</label>
+                            <input type="email"
+                                   name="participants[${index}][email]"
+                                   class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">${escapeHtml(tr.mobile)}</label>
+                            <input type="text"
+                                   name="participants[${index}][mobile]"
+                                   class="form-control">
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">${escapeHtml(tr.gender)}</label>
+
+                            <select name="participants[${index}][gender]"
+                                    class="form-select">
+
+                                <option value="">--</option>
+                                <option value="MALE">${escapeHtml(tr.male)}</option>
+                                <option value="FEMALE">${escapeHtml(tr.female)}</option>
+                                <option value="OTHER">${escapeHtml(tr.other)}</option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">${escapeHtml(tr.nationality)}</label>
+
+                            <select name="participants[${index}][nationality_id]"
+                                    class="form-select">
+
+                                ${nationalityOptions()}
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">${escapeHtml(tr.date_of_birth)}</label>
+
+                            <input type="date"
+                                   name="participants[${index}][date_of_birth]"
+                                   class="form-control">
+
+                        </div>
+
+                        <div class="col-12">
+
+                            <label class="form-label">${escapeHtml(tr.personal_notes)}</label>
+
+                            <textarea name="participants[${index}][participant_notes]"
+                                      class="form-control"
+                                      rows="2"></textarea>
+
+                        </div>
+
+                    </div>
+
+                </details>
+
+                <hr>
+
+                <details ${employmentOpen}>
+
+                    <summary class="fw-semibold mb-3">
+                        ${escapeHtml(tr.employment_information)}
+                    </summary>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                ${escapeHtml(tr.employee_number)}
+                            </label>
+
+                            <input type="text"
+                                   name="participants[${index}][employee_number]"
+                                   class="form-control">
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                ${escapeHtml(tr.position)}
+                            </label>
+
+                            <input type="text"
+                                   name="participants[${index}][position]"
+                                   class="form-control">
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+                                ${escapeHtml(tr.department)}
+                            </label>
+
+                            <input type="text"
+                                   name="participants[${index}][department]"
+                                   class="form-control">
+
+                        </div>
+
+                    </div>
+
+                </details>
+
+            </div>
+        `;
+
+        return card;
+    }
+
+    /*
+     * UPDATE PARTICIPANT CARD NUMBERS
+     */
+
+    function updateCardNumbers() {
+
+        const cards = gridBody.querySelectorAll('.participant-entry');
+
+        cards.forEach(function (card, index) {
+
+            const title = card.querySelector('.participant-row-title');
+
+            if (title) {
+                title.textContent = tr.participant_name + ' ' + (index + 1);
+            }
+        });
+    }
+
+    /*
+     * ADD PARTICIPANT CARD
+     */
+
+    addRowButton.addEventListener('click', function () {
+
+        const card = createParticipantCard(rowIndex);
+
+        gridBody.appendChild(card);
+
+        rowIndex++;
+
+        updateCardNumbers();
+    });
+
+    /*
+     * REMOVE PARTICIPANT CARD
+     */
+
+    gridBody.addEventListener('click', function (event) {
+
+        const button = event.target.closest('.remove-row');
+
+        if (!button) {
+            return;
         }
 
+        const card = button.closest('.participant-entry');
 
-        /*
-        |--------------------------------------------------------------------------
-        | SELECT EXISTING PARTICIPANT
-        |--------------------------------------------------------------------------
-        */
+        if (card) {
+            card.remove();
+            updateCardNumbers();
+        }
+    });
 
-        function addExistingParticipant(participant) {
+    /*
+     * SELECT AN EXISTING PARTICIPANT
+     */
 
-            const participantId = Number(participant.participant_id);
+    function addExistingParticipant(participant) {
 
-            if (!participantId || selectedIds.has(participantId)) {
-                return;
-            }
+        const participantId = Number(participant.participant_id);
 
-            selectedIds.add(participantId);
+        if (!participantId || selectedIds.has(participantId)) {
+            return;
+        }
 
-            const row = document.createElement('div');
+        selectedIds.add(participantId);
 
-            row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
+        const row = document.createElement('div');
 
-            row.innerHTML = `
+        row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
+
+        const displayName = participant.full_name_ar ||
+            participant.full_name ||
+            '';
+
+        const secondaryName = participant.full_name &&
+            participant.full_name_ar
+            ? participant.full_name
+            : '';
+
+        row.innerHTML = `
+
             <div>
-                <strong>${escapeHtml(participant.full_name)}</strong>
+
+                <strong>${escapeHtml(displayName)}</strong>
+
+                ${secondaryName ? `
+                    <div class="small text-muted">
+                        ${escapeHtml(secondaryName)}
+                    </div>
+                ` : ''}
 
                 <div class="small text-muted">
                     ${escapeHtml(tr.code)}:
                     ${escapeHtml(participant.participant_code)}
                 </div>
+
+                <input type="hidden"
+                       name="participants[${rowIndex}][participant_id]"
+                       value="${participantId}">
+
             </div>
 
             <button type="button"
                     class="btn btn-sm btn-outline-danger remove-selected">
-
                 ${escapeHtml(tr.remove)}
-
             </button>
 
-            <input type="hidden"
-                   name="participants[${rowIndex}][participant_id]"
-                   value="${participantId}">
         `;
 
-            row.querySelector('.remove-selected').addEventListener('click', function() {
+        row.querySelector('.remove-selected').addEventListener('click', function () {
 
-                selectedIds.delete(participantId);
+            selectedIds.delete(participantId);
 
-                row.remove();
+            row.remove();
+        });
 
-            });
+        selectedContainer.appendChild(row);
 
-            selectedContainer.appendChild(row);
+        rowIndex++;
+    }
 
-            rowIndex++;
+    /*
+     * SEARCH EXISTING PARTICIPANTS
+     */
 
+    searchInput.addEventListener('input', function () {
+
+        clearTimeout(searchTimer);
+
+        const query = searchInput.value.trim();
+
+        searchResults.innerHTML = '';
+
+        if (query.length < 2) {
+            return;
         }
 
-
-        /*
-        |--------------------------------------------------------------------------
-        | SEARCH EXISTING PARTICIPANTS
-        |--------------------------------------------------------------------------
-        */
-
-        searchInput.addEventListener('input', function() {
-
-            clearTimeout(searchTimer);
-
-            const query = searchInput.value.trim();
-
-            searchResults.innerHTML = '';
-
-            if (query.length < 2) {
-                return;
-            }
-
-            searchResults.innerHTML = `
+        searchResults.innerHTML = `
             <div class="list-group-item text-muted">
                 ${escapeHtml(tr.searching)}
             </div>
         `;
 
-            searchTimer = setTimeout(async function() {
+        searchTimer = setTimeout(async function () {
 
-                try {
+            try {
 
-                    const response = await fetch(
-                        searchUrl + '?q=' + encodeURIComponent(query), {
-                            headers: {
-                                'Accept': 'application/json'
-                            }
+                const response = await fetch(
+                    searchUrl + '?q=' + encodeURIComponent(query),
+                    {
+                        headers: {
+                            'Accept': 'application/json'
                         }
-                    );
-
-                    if (!response.ok) {
-                        throw new Error('Search request failed.');
                     }
+                );
 
-                    const result = await response.json();
+                if (!response.ok) {
+                    throw new Error('Search request failed.');
+                }
 
-                    searchResults.innerHTML = '';
+                const result = await response.json();
 
-                    if (!result.success || !result.data || !result.data.length) {
+                searchResults.innerHTML = '';
 
-                        searchResults.innerHTML = `
+                if (!result.success || !result.data || !result.data.length) {
+
+                    searchResults.innerHTML = `
                         <div class="list-group-item text-muted">
                             ${escapeHtml(tr.no_matches)}
                         </div>
                     `;
 
-                        return;
-                    }
+                    return;
+                }
 
-                    result.data.forEach(function(participant) {
+                result.data.forEach(function (participant) {
 
-                        const item = document.createElement('button');
+                    const item = document.createElement('button');
 
-                        item.type = 'button';
-                        item.className = 'list-group-item list-group-item-action';
+                    item.type = 'button';
+                    item.className = 'list-group-item list-group-item-action';
 
-                        item.innerHTML = `
-                        <strong>${escapeHtml(participant.full_name)}</strong>
+                    const displayName = participant.full_name_ar ||
+                        participant.full_name ||
+                        '';
+
+                    item.innerHTML = `
+
+                        <strong>${escapeHtml(displayName)}</strong>
+
+                        ${participant.full_name && participant.full_name_ar ? `
+                            <div class="small text-muted">
+                                ${escapeHtml(participant.full_name)}
+                            </div>
+                        ` : ''}
 
                         <div class="small text-muted">
 
@@ -1088,116 +1420,81 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                             ${escapeHtml(participant.participant_code)}
 
                             | ${escapeHtml(tr.national_id)}:
-                            ${escapeHtml(participant.national_id)}
+                            ${escapeHtml(participant.national_id || '')}
 
                             | ${escapeHtml(tr.mobile)}:
-                            ${escapeHtml(participant.mobile)}
+                            ${escapeHtml(participant.mobile || '')}
 
                         </div>
                     `;
 
-                        item.addEventListener('click', function() {
+                    item.addEventListener('click', function () {
 
-                            addExistingParticipant(participant);
+                        addExistingParticipant(participant);
 
-                            searchInput.value = '';
-                            searchResults.innerHTML = '';
-
-                        });
-
-                        searchResults.appendChild(item);
-
+                        searchInput.value = '';
+                        searchResults.innerHTML = '';
                     });
 
-                } catch (error) {
+                    searchResults.appendChild(item);
+                });
 
-                    searchResults.innerHTML = `
+            } catch (error) {
+
+                searchResults.innerHTML = `
                     <div class="list-group-item text-danger">
                         ${escapeHtml(tr.search_error)}
                     </div>
                 `;
-
-                }
-
-            }, 350);
-
-        });
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | ADD MANUAL GRID ROW
-        |--------------------------------------------------------------------------
-        */
-
-        addRowButton.addEventListener('click', function() {
-
-            const row = document.createElement('tr');
-
-            row.innerHTML = `
-
-            <td>
-                <input type="text"
-                       name="participants[${rowIndex}][full_name]"
-                       class="form-control"
-                       placeholder="${escapeHtml(tr.full_name_placeholder)}">
-            </td>
-
-            <td>
-                <input type="text"
-                       name="participants[${rowIndex}][employee_number]"
-                       class="form-control">
-            </td>
-
-            <td>
-                <input type="text"
-                       name="participants[${rowIndex}][position]"
-                       class="form-control">
-            </td>
-
-            <td>
-                <input type="text"
-                       name="participants[${rowIndex}][department]"
-                       class="form-control">
-            </td>
-
-            <td class="text-center">
-
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger remove-row">
-
-                    ${escapeHtml(tr.remove)}
-
-                </button>
-
-            </td>
-
-        `;
-
-            gridBody.appendChild(row);
-
-            rowIndex++;
-
-        });
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | REMOVE GRID ROW
-        |--------------------------------------------------------------------------
-        */
-
-        gridBody.addEventListener('click', function(event) {
-
-            const button = event.target.closest('.remove-row');
-
-            if (!button) {
-                return;
             }
 
-            button.closest('tr').remove();
-
-        });
-
+        }, 350);
     });
+
+    /*
+     * VALIDATE ARABIC NAMES BEFORE SUBMISSION
+     */
+
+    form.addEventListener('submit', function (event) {
+
+        const cards = gridBody.querySelectorAll('.participant-entry');
+
+        for (const card of cards) {
+
+            const inputs = card.querySelectorAll('input, select, textarea');
+
+            let hasEnteredData = false;
+
+            inputs.forEach(function (input) {
+
+                if (input.value.trim() !== '') {
+                    hasEnteredData = true;
+                }
+            });
+
+            // Ignore a completely empty card.
+            if (!hasEnteredData) {
+                continue;
+            }
+
+            const arabicName = card.querySelector(
+                '[name$="[full_name_ar]"]'
+            );
+
+            if (!arabicName || arabicName.value.trim() === '') {
+
+                event.preventDefault();
+
+                alert(tr.arabic_name + ' is required.');
+
+                if (arabicName) {
+                    arabicName.focus();
+                }
+
+                return;
+            }
+        }
+    });
+
+});
 </script>
