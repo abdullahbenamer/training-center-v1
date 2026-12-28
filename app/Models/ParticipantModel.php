@@ -351,6 +351,87 @@ public function enrollmentHistory(int $participantId): array
     }
 
     /**
+ * Permanently delete a participant only when no
+ * enrollment or payment history exists.
+ */
+public function delete(int $participantId): void
+{
+    if ($participantId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid participant ID.'
+        );
+    }
+
+    $this->db->beginTransaction();
+
+    try {
+        // Lock the participant record.
+        $participant = $this->fetchOne("
+            SELECT participant_id
+            FROM participants
+            WHERE participant_id = :participant_id
+            FOR UPDATE
+        ", [
+            'participant_id' => $participantId
+        ]);
+
+        if (!$participant) {
+            throw new RuntimeException(
+                'Participant not found.'
+            );
+        }
+
+        // Check enrollment history.
+        $enrollmentCount = $this->fetchOne("
+            SELECT COUNT(*) AS total
+            FROM participant_enrollments
+            WHERE participant_id = :participant_id
+        ", [
+            'participant_id' => $participantId
+        ]);
+
+        if ((int) ($enrollmentCount['total'] ?? 0) > 0) {
+            throw new RuntimeException(
+                'PARTICIPANT_HAS_ENROLLMENT_HISTORY'
+            );
+        }
+
+        // Check direct customer payment references.
+        $paymentCount = $this->fetchOne("
+            SELECT COUNT(*) AS total
+            FROM customer_payments
+            WHERE participant_id = :participant_id
+        ", [
+            'participant_id' => $participantId
+        ]);
+
+        if ((int) ($paymentCount['total'] ?? 0) > 0) {
+            throw new RuntimeException(
+                'PARTICIPANT_HAS_PAYMENT_HISTORY'
+            );
+        }
+
+        // Safe to delete.
+        $this->execute("
+            DELETE FROM participants
+            WHERE participant_id = :participant_id
+        ", [
+            'participant_id' => $participantId
+        ]);
+
+        $this->db->commit();
+
+    } catch (Throwable $e) {
+
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
+    }
+}
+
+    /**
      * Activate a participant.
      */
     public function activate(int $participantId): void
