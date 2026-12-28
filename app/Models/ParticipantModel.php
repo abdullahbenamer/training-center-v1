@@ -318,108 +318,114 @@ public function all(array $filters = []): array
         }
     }
 
-    /**
-     * Validate and normalize participant information.
-     */
-    private function validateData(array $data): array
-    {
-        $fullName = trim((string) ($data['full_name'] ?? ''));
+  
+private function validateData(array $data): array
+{
+    $fullName = trim((string) ($data['full_name'] ?? ''));
+    $fullNameAr = trim((string) ($data['full_name_ar'] ?? ''));
 
-        if ($fullName === '') {
-            throw new InvalidArgumentException(
-                'Participant English name is required.'
-            );
-        }
-
-        $email = trim((string) ($data['email'] ?? ''));
-
-        if (
-            $email !== '' &&
-            !filter_var($email, FILTER_VALIDATE_EMAIL)
-        ) {
-            throw new InvalidArgumentException(
-                'Invalid email address.'
-            );
-        }
-
-        $gender = strtoupper(
-            trim((string) ($data['gender'] ?? ''))
+    // Arabic full name is mandatory.
+    // English full name is optional.
+    if ($fullNameAr === '') {
+        throw new InvalidArgumentException(
+            'Participant Arabic name is required.'
         );
-
-        if (
-            $gender !== '' &&
-            !in_array($gender, ['MALE', 'FEMALE', 'OTHER'], true)
-        ) {
-            throw new InvalidArgumentException(
-                'Invalid gender value.'
-            );
-        }
-
-        $dateOfBirth = trim(
-            (string) ($data['date_of_birth'] ?? '')
-        );
-
-        if ($dateOfBirth !== '') {
-            $date = DateTime::createFromFormat(
-                '!Y-m-d',
-                $dateOfBirth
-            );
-
-            if (
-                !$date ||
-                $date->format('Y-m-d') !== $dateOfBirth
-            ) {
-                throw new InvalidArgumentException(
-                    'Invalid date of birth.'
-                );
-            }
-        }
-
-        $nationalityId = $data['nationality_id'] ?? null;
-
-        if (
-            $nationalityId === '' ||
-            $nationalityId === null
-        ) {
-            $nationalityId = null;
-        } else {
-            $nationalityId = filter_var(
-                $nationalityId,
-                FILTER_VALIDATE_INT
-            );
-
-            if ($nationalityId === false || $nationalityId <= 0) {
-                throw new InvalidArgumentException(
-                    'Invalid nationality.'
-                );
-            }
-        }
-
-        return [
-            'full_name' => $fullName,
-            'full_name_ar' => $this->nullableString(
-                $data['full_name_ar'] ?? null
-            ),
-            'national_id' => $this->nullableString(
-                $data['national_id'] ?? null
-            ),
-            'passport_number' => $this->nullableString(
-                $data['passport_number'] ?? null
-            ),
-            'email' => $email !== '' ? $email : null,
-            'mobile' => $this->nullableString(
-                $data['mobile'] ?? null
-            ),
-            'gender' => $gender !== '' ? $gender : null,
-            'nationality_id' => $nationalityId,
-            'date_of_birth' => $dateOfBirth !== ''
-                ? $dateOfBirth
-                : null,
-            'notes' => $this->nullableString(
-                $data['notes'] ?? null
-            )
-        ];
     }
+
+    $email = trim((string) ($data['email'] ?? ''));
+
+    if (
+        $email !== '' &&
+        !filter_var($email, FILTER_VALIDATE_EMAIL)
+    ) {
+        throw new InvalidArgumentException(
+            'Invalid email address.'
+        );
+    }
+
+    $gender = strtoupper(
+        trim((string) ($data['gender'] ?? ''))
+    );
+
+    if (
+        $gender !== '' &&
+        !in_array($gender, ['MALE', 'FEMALE'], true)
+    ) {
+        throw new InvalidArgumentException(
+            'Invalid gender value.'
+        );
+    }
+
+    $dateOfBirth = trim(
+        (string) ($data['date_of_birth'] ?? '')
+    );
+
+    if ($dateOfBirth !== '') {
+        $date = DateTime::createFromFormat(
+            '!Y-m-d',
+            $dateOfBirth
+        );
+
+        if (
+            !$date ||
+            $date->format('Y-m-d') !== $dateOfBirth
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid date of birth.'
+            );
+        }
+    }
+
+    $nationalityId = $data['nationality_id'] ?? null;
+
+    if ($nationalityId === '' || $nationalityId === null) {
+        $nationalityId = null;
+    } else {
+        $nationalityId = filter_var(
+            $nationalityId,
+            FILTER_VALIDATE_INT
+        );
+
+        if ($nationalityId === false || $nationalityId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid nationality.'
+            );
+        }
+    }
+
+    return [
+        'full_name' => $fullName !== '' ? $fullName : null,
+
+        'full_name_ar' => $fullNameAr,
+
+        'national_id' => $this->nullableString(
+            $data['national_id'] ?? null
+        ),
+
+        'passport_number' => $this->nullableString(
+            $data['passport_number'] ?? null
+        ),
+
+        'email' => $email !== '' ? $email : null,
+
+        'mobile' => $this->nullableString(
+            $data['mobile'] ?? null
+        ),
+
+        'gender' => $gender !== '' ? $gender : null,
+
+        'nationality_id' => $nationalityId,
+
+        'date_of_birth' => $dateOfBirth !== ''
+            ? $dateOfBirth
+            : null,
+
+        'notes' => $this->nullableString(
+            $data['notes'] ?? null
+        )
+    ];
+}
+
 
     /**
      * Convert empty strings to NULL.

@@ -78,7 +78,7 @@ final class ParticipantController extends Controller
             $this->showForm(
                 $model,
                 $participant,
-                ['general' => $e->getMessage()],
+             ['general' => $this->translateValidationError($e->getMessage())],
                 'Create Participant'
             );
 
@@ -95,7 +95,7 @@ final class ParticipantController extends Controller
             $this->showForm(
                 $model,
                 $participant,
-                ['general' => $message],
+                ['general' => $this->translateValidationError($e->getMessage())],
                 'Create Participant'
             );
         }
@@ -203,7 +203,7 @@ final class ParticipantController extends Controller
             $this->showForm(
                 $model,
                 $participant,
-                ['general' => $e->getMessage()],
+                ['general' => $this->translateValidationError($e->getMessage())],
                 'Edit Participant'
             );
 
@@ -220,7 +220,7 @@ final class ParticipantController extends Controller
             $this->showForm(
                 $model,
                 $participant,
-                ['general' => $message],
+                ['general' => $this->translateValidationError($e->getMessage())],
                 'Edit Participant'
             );
         }
@@ -360,4 +360,38 @@ final class ParticipantController extends Controller
             );
         }
     }
+private function translateValidationError(string $message): string
+{
+    $translations = [
+        'Participant Arabic name is required.' => [
+            'en' => 'Participant Arabic name is required.',
+            'ar' => 'الاسم الكامل للمشارك باللغة العربية مطلوب.',
+        ],
+
+        'Invalid email address.' => [
+            'en' => 'Invalid email address.',
+            'ar' => 'البريد الإلكتروني غير صالح.',
+        ],
+
+        'Invalid gender value.' => [
+            'en' => 'Invalid gender value. Select Male or Female.',
+            'ar' => 'قيمة الجنس غير صالحة. اختر ذكر أو أنثى.',
+        ],
+
+        'Invalid date of birth.' => [
+            'en' => 'Invalid date of birth.',
+            'ar' => 'تاريخ الميلاد غير صالح.',
+        ],
+
+        'Invalid nationality.' => [
+            'en' => 'Invalid nationality.',
+            'ar' => 'الجنسية المحددة غير صالحة.',
+        ],
+    ];
+
+    $language = $_SESSION['lang'] ?? 'en';
+
+    return $translations[$message][$language]
+        ?? $message;
 }
+    }

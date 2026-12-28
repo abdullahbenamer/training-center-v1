@@ -191,7 +191,8 @@ $flash = $flash ?? null;
 
                         <label for="full_name" class="form-label">
 
-                            <?= $isArabic ? 'الاسم باللغة الإنجليزية' : 'Full Name (English)' ?>
+                           <?= $isArabic ? 'الاسم باللغة الإنجليزية' : 'Full Name (English)' ?>
+<span class="text-muted small">(<?= $isArabic ? 'اختياري' : 'Optional' ?>)</span>
 
                             <span class="text-danger">*</span>
 
@@ -204,7 +205,6 @@ $flash = $flash ?? null;
                             class="form-control <?= isset($errors['full_name']) ? 'is-invalid' : '' ?>"
                             value="<?= $e($participant['full_name'] ?? '') ?>"
                             maxlength="255"
-                            required
                         >
 
                         <?php if (isset($errors['full_name'])): ?>
@@ -222,7 +222,8 @@ $flash = $flash ?? null;
 
                         <label for="full_name_ar" class="form-label">
 
-                            <?= $isArabic ? 'الاسم باللغة العربية' : 'Full Name (Arabic)' ?>
+                          <?= $isArabic ? 'الاسم باللغة العربية' : 'Full Name (Arabic)' ?>
+<span class="text-danger">*</span>
 
                         </label>
 
@@ -234,6 +235,7 @@ $flash = $flash ?? null;
                             dir="rtl"
                             value="<?= $e($participant['full_name_ar'] ?? '') ?>"
                             maxlength="255"
+                            required
                         >
 
                     </div>
