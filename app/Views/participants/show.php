@@ -301,29 +301,169 @@ $baseUrl = rtrim(BASE_URL, '/');
             </div>
         </div>
 
-        <!-- ENROLLMENT HISTORY -->
-        <div class="col-12">
+     
+<!-- ENROLLMENT HISTORY -->
+<div class="col-12">
 
-            <div class="card shadow-sm">
+    <?php
+    $enrollmentHistory = $enrollmentHistory ?? [];
 
-                <div class="card-header bg-light">
-                    <h5 class="mb-0">
-                        <i class="bi bi-journal-check me-2"></i>
-                        <?= $isArabic ? 'سجل الدورات التدريبية' : 'Training Enrollment History' ?>
-                    </h5>
-                </div>
+    $statusLabels = [
+        'ENROLLED' => $isArabic ? 'مسجل' : 'Enrolled',
+        'WITHDRAWN' => $isArabic ? 'منسحب' : 'Withdrawn',
+        'COMPLETED' => $isArabic ? 'مكتمل' : 'Completed',
+        'CANCELLED' => $isArabic ? 'ملغي' : 'Cancelled',
+    ];
+    ?>
 
-                <div class="card-body">
+    <div class="card shadow-sm">
 
-                    <div class="text-muted">
-                        <?= $isArabic
-                            ? 'سيظهر سجل الدورات والمجموعات التدريبية هنا بعد استكمال وحدة تسجيل المتدربين في المجموعات.'
-                            : 'Training events, groups, and enrollment details will appear here once the group enrollment module is implemented.' ?>
-                    </div>
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
 
-                </div>
-            </div>
+            <h5 class="mb-0">
+                <i class="bi bi-journal-check me-2"></i>
+                <?= $isArabic ? 'سجل الدورات التدريبية' : 'Training Enrollment History' ?>
+            </h5>
+
+            <span class="badge bg-primary">
+                <?= count($enrollmentHistory) ?>
+                <?= $isArabic ? 'تسجيل' : 'Enrollments' ?>
+            </span>
+
         </div>
+
+        <div class="card-body">
+
+            <?php if (empty($enrollmentHistory)): ?>
+
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-journal-x fs-2 d-block mb-2"></i>
+
+                    <?= $isArabic
+                        ? 'لا يوجد سجل تسجيلات تدريبية لهذا المشارك.'
+                        : 'No training enrollment history found for this participant.' ?>
+                </div>
+
+            <?php else: ?>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover table-bordered align-middle mb-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th><?= $isArabic ? 'الدورة التدريبية' : 'Training Course' ?></th>
+                                <th><?= $isArabic ? 'رقم الفعالية' : 'Event No.' ?></th>
+                                <th><?= $isArabic ? 'المجموعة' : 'Group' ?></th>
+                                <th><?= $isArabic ? 'الجهة' : 'Customer' ?></th>
+                                <th><?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?></th>
+                                <th><?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?></th>
+                                <th><?= $isArabic ? 'رسوم التسجيل' : 'Agreed Fee' ?></th>
+                                <th><?= $isArabic ? 'الحالة' : 'Status' ?></th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <?php foreach ($enrollmentHistory as $history): ?>
+
+                                <?php
+                                $courseName = $isArabic
+                                    ? ($history['course_title_ar'] ?: $history['course_title'])
+                                    : ($history['course_title'] ?: $history['course_title_ar']);
+
+                                $groupName = $isArabic
+                                    ? ($history['group_name_ar'] ?: $history['group_name'])
+                                    : ($history['group_name'] ?: $history['group_name_ar']);
+
+                                $customerName = $isArabic
+                                    ? ($history['customer_name_ar'] ?: $history['customer_name'])
+                                    : ($history['customer_name'] ?: $history['customer_name_ar']);
+
+                                $status = strtoupper(
+                                    (string) $history['enrollment_status']
+                                );
+
+                                $statusClass = match ($status) {
+                                    'ENROLLED' => 'success',
+                                    'COMPLETED' => 'primary',
+                                    'WITHDRAWN' => 'warning',
+                                    'CANCELLED' => 'danger',
+                                    default => 'secondary',
+                                };
+
+                                $statusLabel = $statusLabels[$status] ?? $status;
+                                ?>
+
+                                <tr>
+
+                                    <td class="fw-semibold">
+                                        <?= $e($courseName ?: '—') ?>
+                                    </td>
+
+                                    <td>
+                                        <?= $e($history['event_number']) ?>
+                                    </td>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            <?= $e($history['group_number']) ?>
+                                        </div>
+
+                                        <?php if (!empty($groupName)): ?>
+                                            <small class="text-muted">
+                                                <?= $e($groupName) ?>
+                                            </small>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <td>
+                                        <?= $e($customerName ?: ($isArabic ? 'أفراد' : 'Individual')) ?>
+                                    </td>
+
+                                    <td>
+                                        <?= $e($history['start_date'] ?: '—') ?>
+                                    </td>
+
+                                    <td>
+                                        <?= $e($history['end_date'] ?: '—') ?>
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        <?= number_format(
+                                            (float) ($history['agreed_fee'] ?? 0),
+                                            2
+                                        ) ?>
+
+                                        <?= $e($history['currency_symbol'] ?: $history['currency_code'] ?: '') ?>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge bg-<?= $statusClass ?>">
+                                            <?= $e($statusLabel) ?>
+                                        </span>
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+    </div>
+
+</div>
+
 
     </div>
 
