@@ -533,3 +533,35 @@ $flash = $flash ?? null;
     </div>
 
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const isArabic = document.documentElement.lang === 'ar'
+        || document.body.dir === 'rtl';
+
+    const requiredMessage = isArabic
+        ? 'هذا الحقل مطلوب.'
+        : 'Please fill out this field.';
+
+    document.querySelectorAll('input[required], select[required], textarea[required]')
+        .forEach(function (field) {
+
+            field.addEventListener('invalid', function () {
+                if (!field.validity.valueMissing) {
+                    return;
+                }
+
+                field.setCustomValidity(requiredMessage);
+            });
+
+            field.addEventListener('input', function () {
+                field.setCustomValidity('');
+            });
+
+            field.addEventListener('change', function () {
+                field.setCustomValidity('');
+            });
+        });
+
+});
+</script>

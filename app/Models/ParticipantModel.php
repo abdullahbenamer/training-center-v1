@@ -120,6 +120,77 @@ public function all(array $filters = []): array
     }
 
     /**
+ * Retrieve the complete training enrollment history
+ * for one participant.
+ *
+ * Includes course, event, group, customer,
+ * enrollment status, dates, and agreed fee.
+ */
+public function enrollmentHistory(int $participantId): array
+{
+    if ($participantId <= 0) {
+        return [];
+    }
+
+    return $this->fetchAll("
+        SELECT
+            pe.enrollment_id,
+            pe.participant_id,
+            pe.event_id,
+            pe.group_id,
+
+            pe.enrollment_date,
+            pe.agreed_fee,
+            pe.currency_code,
+            pe.status AS enrollment_status,
+            pe.notes AS enrollment_notes,
+
+            tg.group_number,
+            tg.group_name,
+            tg.group_name_ar,
+
+            te.event_number,
+            te.start_date,
+            te.end_date,
+            te.status AS event_status,
+
+            tc.course_title,
+            tc.course_title_ar,
+
+            c.customer_name,
+            c.customer_name_ar,
+
+            cur.currency_symbol
+
+        FROM participant_enrollments pe
+
+        INNER JOIN training_groups tg
+            ON tg.group_id = pe.group_id
+           AND tg.event_id = pe.event_id
+
+        INNER JOIN training_events te
+            ON te.event_id = pe.event_id
+
+        INNER JOIN training_courses tc
+            ON tc.course_id = te.course_id
+
+        LEFT JOIN customers c
+            ON c.customer_id = tg.customer_id
+
+        LEFT JOIN currencies cur
+            ON cur.currency_code = pe.currency_code
+
+        WHERE pe.participant_id = :participant_id
+
+        ORDER BY
+            te.start_date DESC,
+            pe.enrollment_id DESC
+    ", [
+        'participant_id' => $participantId
+    ]);
+}
+
+    /**
      * Retrieve active nationalities for the form dropdown.
      */
     public function activeNationalities(): array

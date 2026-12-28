@@ -122,12 +122,16 @@ final class ParticipantController extends Controller
             $this->abort(404, 'Participant not found.');
         }
 
-        $this->view('participants/show', [
-            'pageTitle' => 'Participant Profile',
-            'participant' => $participant,
-            'flash' => Auth::pullFlash(),
-            'currentUser' => Auth::user(),
-        ]);
+        //CONNECT ENROLLMENT HISTORY TO THE CONTROLLER
+        $enrollmentHistory = $model->enrollmentHistory($participantId);
+
+       $this->view('participants/show', [
+    'pageTitle' => 'Participant Profile',
+    'participant' => $participant,
+    'enrollmentHistory' => $enrollmentHistory,
+    'flash' => Auth::pullFlash(),
+    'currentUser' => Auth::user(),
+]);
     }
 
     /**
