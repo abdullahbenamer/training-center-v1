@@ -231,6 +231,61 @@ final class ParticipantController extends Controller
     }
 
     /**
+ * Permanently delete a participant when no
+ * enrollment or payment history exists.
+ */
+public function delete(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $participantId = (int) $id;
+
+    if ($participantId <= 0) {
+        $this->abort(404, 'Participant not found.');
+    }
+
+    $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+
+    try {
+        (new ParticipantModel())->delete($participantId);
+
+        Auth::flash(
+            'success',
+            $isArabic
+                ? 'تم حذف المشارك بنجاح.'
+                : 'Participant deleted successfully.'
+        );
+
+        $this->redirect('/participants');
+
+    } catch (RuntimeException $e) {
+
+        $message = match ($e->getMessage()) {
+            'PARTICIPANT_HAS_ENROLLMENT_HISTORY' => $isArabic
+                ? 'لا يمكن حذف هذا المشارك لوجود سجل تسجيلات تدريبية. يمكنك إلغاء تفعيله بدلاً من ذلك.'
+                : 'This participant cannot be deleted because enrollment history exists. You can deactivate the participant instead.',
+
+            'PARTICIPANT_HAS_PAYMENT_HISTORY' => $isArabic
+                ? 'لا يمكن حذف هذا المشارك لوجود سجل مدفوعات مرتبط به.'
+                : 'This participant cannot be deleted because payment history exists.',
+
+            'Participant not found.' => $isArabic
+                ? 'المشارك غير موجود.'
+                : 'Participant not found.',
+
+            default => $isArabic
+                ? 'تعذر حذف المشارك.'
+                : 'Unable to delete participant.',
+        };
+
+        Auth::flash('error', $message);
+
+        $this->redirect('/participants/' . $participantId);
+    }
+}
+
+    /**
      * Deactivate participant.
      */
     public function deactivate(string $id): void
@@ -259,6 +314,7 @@ final class ParticipantController extends Controller
 
         $this->redirect('/participants/' . $participantId);
     }
+
 
     /**
      * Activate participant.

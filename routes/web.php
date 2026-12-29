@@ -99,6 +99,7 @@ $router->post('/participants/:id/update', 'ParticipantController@update');
 
 $router->post('/participants/:id/deactivate', 'ParticipantController@deactivate');
 $router->post('/participants/:id/activate', 'ParticipantController@activate');
+$router->post('/participants/:id/delete', 'ParticipantController@delete');
 
 // Check possible duplicate participants
 $router->post(

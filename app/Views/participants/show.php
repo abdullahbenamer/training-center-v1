@@ -73,6 +73,24 @@ $baseUrl = rtrim(BASE_URL, '/');
 
             </a>
 
+            <!-- Delete a participant -->
+             <form method="POST"
+      action="<?= $baseUrl ?>/participants/<?= $participantId ?>/delete"
+      onsubmit="return confirm('<?= $isArabic
+          ? 'هل أنت متأكد من حذف هذا المشارك نهائياً؟ لا يمكن التراجع عن هذه العملية.'
+          : 'Are you sure you want to permanently delete this participant? This action cannot be undone.' ?>');">
+
+    <input type="hidden"
+           name="_token"
+           value="<?= $e(Auth::csrfToken()) ?>">
+
+    <button type="submit" class="btn btn-danger">
+        <i class="bi bi-trash"></i>
+        <?= $isArabic ? 'حذف نهائي' : 'Delete Permanently' ?>
+    </button>
+
+</form>
+
         </div>
     </div>
 
