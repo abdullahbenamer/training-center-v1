@@ -158,122 +158,183 @@ final class EnrollmentController extends Controller
         }
     }
 
-    /**
-     * Check submitted names against existing participants
-     * and detect repeated names within the same submission.
-     *
-     * Does not create or modify participant records.
-     */
-    public function checkDuplicates(): void
-    {
-        Auth::requireLogin();
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->abort(405, 'Method not allowed.');
-        }
+/**
+ * Check submitted names against existing participants
+ * and detect repeated names within the same submission.
+ *
+ * Does not create or modify participant records.
+ */
+public function checkDuplicates(): void
+{
+    Auth::requireLogin();
 
-        if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
-            $this->abort(419, 'Invalid or expired security token.');
-        }
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        $this->abort(405, 'Method not allowed.');
+    }
 
-        try {
+    if (!Auth::verifyCsrf($_POST['_token'] ?? null)) {
+        $this->abort(419, 'Invalid or expired security token.');
+    }
 
-            $rows = $this->prepareRows();
+    $language = $_SESSION['lang'] ?? 'en';
+    $isArabic = $language === 'ar';
 
-            $matches = [];
-            $seenNames = [];
+    try {
+        $rows = $this->prepareRows();
 
-            foreach ($rows as $index => $row) {
+        $matches = [];
+        $seenNames = [];
 
-                // Existing participants have already been selected.
-                if (!empty($row['participant_id'])) {
-                    continue;
-                }
+        foreach ($rows as $index => $row) {
 
-                $fullName = trim(
-                    (string) ($row['full_name'] ?? '')
-                );
-
-                $fullNameAr = trim(
-                    (string) ($row['full_name_ar'] ?? '')
-                );
-
-                if ($fullName === '' && $fullNameAr === '') {
-                    continue;
-                }
-
-                // Normalize names for comparison.
-                $nameKey = mb_strtolower(
-                    preg_replace('/\s+/u', ' ', $fullName) ?? $fullName,
-                    'UTF-8'
-                );
-
-                $nameArKey = mb_strtolower(
-                    preg_replace('/\s+/u', ' ', $fullNameAr) ?? $fullNameAr,
-                    'UTF-8'
-                );
-
-                // Check for repeated names in this submission.
-                $submissionMatches = [];
-
-                if (
-                    $nameKey !== '' &&
-                    isset($seenNames['en:' . $nameKey])
-                ) {
-                    $submissionMatches[] = $seenNames['en:' . $nameKey];
-                }
-
-                if (
-                    $nameArKey !== '' &&
-                    isset($seenNames['ar:' . $nameArKey])
-                ) {
-                    $submissionMatches[] = $seenNames['ar:' . $nameArKey];
-                }
-
-                // Check existing participant records.
-                $possibleMatches = $this->enrollmentModel
-                    ->findPossibleMatches($fullName, $fullNameAr);
-
-                if (
-                    !empty($possibleMatches) ||
-                    !empty($submissionMatches)
-                ) {
-
-                    $matches[] = [
-                        'row_index' => $index,
-                        'full_name' => $fullName,
-                        'full_name_ar' => $fullNameAr,
-                        'matches' => $possibleMatches,
-                        'duplicate_in_submission' => !empty($submissionMatches),
-                        'submission_match_rows' => array_values(
-                            array_unique($submissionMatches)
-                        ),
-                    ];
-                }
-
-                // Remember this row for subsequent comparisons.
-                if ($nameKey !== '') {
-                    $seenNames['en:' . $nameKey] = $index;
-                }
-
-                if ($nameArKey !== '') {
-                    $seenNames['ar:' . $nameArKey] = $index;
-                }
+            // Existing participants have already been selected.
+            if (!empty($row['participant_id'])) {
+                continue;
             }
 
-            $this->json([
-                'success' => true,
-                'has_matches' => !empty($matches),
-                'data' => $matches,
-            ]);
-        } catch (Throwable $e) {
+            $fullName = trim(
+                (string) ($row['full_name'] ?? '')
+            );
 
-            $this->json([
-                'success' => false,
-                'message' => 'Unable to check possible duplicate participants.',
-            ], 500);
+            $fullNameAr = trim(
+                (string) ($row['full_name_ar'] ?? '')
+            );
+
+            if ($fullName === '' && $fullNameAr === '') {
+                continue;
+            }
+
+            $rowNumber = $index + 1;
+
+            // Arabic name is mandatory.
+            if ($fullNameAr === '') {
+                $this->json([
+                    'success' => false,
+                    'message' => $isArabic
+                        ? "الاسم العربي مطلوب في الصف {$rowNumber}."
+                        : "Arabic name is required in row {$rowNumber}.",
+                ], 422);
+                return;
+            }
+
+            // Arabic name must contain Arabic letters.
+            if (preg_match('/\p{Arabic}/u', $fullNameAr) !== 1) {
+                $this->json([
+                    'success' => false,
+                    'message' => $isArabic
+                        ? "يجب إدخال الاسم العربي باستخدام الحروف العربية فقط. يرجى تصحيح الاسم في الصف {$rowNumber}."
+                        : "The Arabic name must contain Arabic letters. Please correct the name in row {$rowNumber}.",
+                ], 422);
+                return;
+            }
+
+            // Arabic name must not contain Latin letters.
+            if (preg_match('/\p{Latin}/u', $fullNameAr) === 1) {
+                $this->json([
+                    'success' => false,
+                    'message' => $isArabic
+                        ? "لا يجوز إدخال حروف إنجليزية في خانة الاسم العربي. يرجى تصحيح الصف {$rowNumber}."
+                        : "Latin letters are not allowed in the Arabic name field. Please correct row {$rowNumber}.",
+                ], 422);
+                return;
+            }
+
+            // English name is optional, but must not contain Arabic letters.
+            if (
+                $fullName !== '' &&
+                preg_match('/\p{Arabic}/u', $fullName) === 1
+            ) {
+                $this->json([
+                    'success' => false,
+                    'message' => $isArabic
+                        ? "لا يجوز إدخال حروف عربية في خانة الاسم الإنجليزي. يرجى تصحيح الصف {$rowNumber}."
+                        : "Arabic letters are not allowed in the English name field. Please correct row {$rowNumber}.",
+                ], 422);
+                return;
+            }
+
+            // Normalize names for comparison.
+            $nameKey = mb_strtolower(
+                preg_replace('/\s+/u', ' ', $fullName) ?? $fullName,
+                'UTF-8'
+            );
+
+            $nameArKey = mb_strtolower(
+                preg_replace('/\s+/u', ' ', $fullNameAr) ?? $fullNameAr,
+                'UTF-8'
+            );
+
+            // Check for repeated names in this submission.
+            $submissionMatches = [];
+
+            if (
+                $nameKey !== '' &&
+                isset($seenNames['en:' . $nameKey])
+            ) {
+                $submissionMatches[] = $seenNames['en:' . $nameKey];
+            }
+
+            if (
+                $nameArKey !== '' &&
+                isset($seenNames['ar:' . $nameArKey])
+            ) {
+                $submissionMatches[] = $seenNames['ar:' . $nameArKey];
+            }
+
+            // Check existing participant records.
+            $possibleMatches = $this->enrollmentModel
+                ->findPossibleMatches($fullName, $fullNameAr);
+
+            if (
+                !empty($possibleMatches) ||
+                !empty($submissionMatches)
+            ) {
+                $matches[] = [
+                    'row_index' => $index,
+                    'full_name' => $fullName,
+                    'full_name_ar' => $fullNameAr,
+                    'matches' => $possibleMatches,
+                    'duplicate_in_submission' => !empty($submissionMatches),
+                    'submission_match_rows' => array_values(
+                        array_unique($submissionMatches)
+                    ),
+                ];
+            }
+
+            // Remember this row for subsequent comparisons.
+            if ($nameKey !== '') {
+                $seenNames['en:' . $nameKey] = $index;
+            }
+
+            if ($nameArKey !== '') {
+                $seenNames['ar:' . $nameArKey] = $index;
+            }
         }
+
+        $this->json([
+            'success' => true,
+            'has_matches' => !empty($matches),
+            'data' => $matches,
+        ]);
+
+    } catch (InvalidArgumentException $e) {
+
+        $this->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+        ], 422);
+
+    } catch (Throwable $e) {
+
+        $this->json([
+            'success' => false,
+            'message' => $isArabic
+                ? 'تعذر التحقق من أسماء المشاركين بسبب خطأ غير متوقع.'
+                : 'An unexpected error occurred while checking participant names.',
+        ], 500);
     }
+}
 
     /**
      * Withdraw a participant from a training group.
