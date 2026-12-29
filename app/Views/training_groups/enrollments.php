@@ -1049,7 +1049,7 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                         $baseUrl . '/participants/check-duplicates'
                                     ) ?>;
         const isCorporateGroup = <?= json_encode($isCorporateGroup) ?>;
-
+const isArabic = <?= json_encode($isArabic) ?>;
         const nationalities = <?= json_encode(
                                     $nationalities,
                                     JSON_UNESCAPED_UNICODE |
@@ -1641,6 +1641,153 @@ $enrollmentUrl = $groupUrl . '/enrollments';
         }
 
 
+/*
+ * VALIDATE ARABIC AND ENGLISH NAME FIELDS
+ */
+
+function validateNameFields(arabicName, englishName, rowNumber) {
+
+    const arabic = arabicName.trim();
+    const english = englishName.trim();
+
+    const messages = {
+        arabicRequired: isArabic
+            ? `الاسم العربي مطلوب في الصف ${rowNumber}.`
+            : `Arabic full name is required at row ${rowNumber}.`,
+
+        arabicLetters: isArabic
+            ? `يجب إدخال الاسم العربي بالحروف العربية فقط في الصف ${rowNumber}.`
+            : `Arabic name must contain Arabic letters only at row ${rowNumber}.`,
+
+        arabicLatin: isArabic
+            ? `لا يجوز استخدام الحروف الإنجليزية في الاسم العربي في الصف ${rowNumber}.`
+            : `Arabic name must not contain Latin letters at row ${rowNumber}.`,
+
+        englishArabic: isArabic
+            ? `لا يجوز استخدام الحروف العربية في الاسم الإنجليزي في الصف ${rowNumber}.`
+            : `English name must not contain Arabic letters at row ${rowNumber}.`
+    };
+
+    if (arabic === '') {
+        return {
+            valid: false,
+            message: messages.arabicRequired
+        };
+    }
+
+    // Arabic field must contain Arabic letters.
+    if (!/\p{Script=Arabic}/u.test(arabic)) {
+        return {
+            valid: false,
+            message: messages.arabicLetters
+        };
+    }
+
+    // Arabic field must not contain Latin letters.
+    if (/\p{Script=Latin}/u.test(arabic)) {
+        return {
+            valid: false,
+            message: messages.arabicLatin
+        };
+    }
+
+    // English field is optional but must not contain Arabic letters.
+    if (english !== '' && /\p{Script=Arabic}/u.test(english)) {
+        return {
+            valid: false,
+            message: messages.englishArabic
+        };
+    }
+
+    return {
+        valid: true,
+        message: ''
+    };
+}
+
+
+/*
+ * VALIDATE ALL MANUAL AND PASTED NAMES
+ */
+
+function validateAllParticipantNames() {
+
+    const cards = getNonEmptyParticipantCards();
+
+    // Validate manually entered participants.
+    for (let i = 0; i < cards.length; i++) {
+
+        const card = cards[i];
+
+        const arabicInput = card.querySelector(
+            '[name$="[full_name_ar]"]'
+        );
+
+        const englishInput = card.querySelector(
+            '[name$="[full_name]"]'
+        );
+
+        const result = validateNameFields(
+            arabicInput ? arabicInput.value : '',
+            englishInput ? englishInput.value : '',
+            i + 1
+        );
+
+        if (!result.valid) {
+
+            alert(result.message);
+
+            if (result.message.includes('English name') ||
+                result.message.includes('الاسم الإنجليزي')) {
+
+                englishInput?.focus();
+
+            } else {
+
+                arabicInput?.focus();
+            }
+
+            return false;
+        }
+    }
+
+    // Validate pasted Arabic names.
+    const pastedNames = getPastedNames();
+
+    for (let i = 0; i < pastedNames.length; i++) {
+
+        const name = pastedNames[i].name;
+
+        if (!/\p{Script=Arabic}/u.test(name)) {
+
+            alert(
+                isArabic
+                    ? `يجب إدخال الاسم الملصق بالحروف العربية فقط في الصف ${i + 1}.`
+                    : `Pasted name must contain Arabic letters only at row ${i + 1}.`
+            );
+
+            document.getElementById('pastedNames')?.focus();
+
+            return false;
+        }
+
+        if (/\p{Script=Latin}/u.test(name)) {
+
+            alert(
+                isArabic
+                    ? `لا يجوز استخدام الحروف الإنجليزية في الاسم الملصق في الصف ${i + 1}.`
+                    : `Pasted name must not contain Latin letters at row ${i + 1}.`
+            );
+
+            document.getElementById('pastedNames')?.focus();
+
+            return false;
+        }
+    }
+
+    return true;
+}
+
         /*
          * MAP CONTROLLER ROW INDEXES TO THEIR FORM ELEMENTS
          *
@@ -2091,215 +2238,148 @@ $enrollmentUrl = $groupUrl . '/enrollments';
          * SUBMIT FORM WITH DUPLICATE CHECK
          */
 
-        form.addEventListener('submit', async function(event) {
+   
+/*
+ * SUBMIT FORM WITH LANGUAGE VALIDATION
+ * AND DUPLICATE CHECK
+ */
 
-            if (duplicateCheckPassed) {
-                return;
-            }
+form.addEventListener('submit', async function(event) {
 
-            event.preventDefault();
+    if (duplicateCheckPassed) {
+        return;
+    }
 
-            if (duplicateCheckRunning) {
-                return;
-            }
+    event.preventDefault();
 
+    if (duplicateCheckRunning) {
+        return;
+    }
 
-            /*
-             * Validate Arabic names in manual entries.
-             */
+    // First validate Arabic and English names.
+    if (!validateAllParticipantNames()) {
+        return;
+    }
 
-            const cards = getNonEmptyParticipantCards();
+    const cards = getNonEmptyParticipantCards();
 
-            for (const card of cards) {
+    const selectedCount = selectedContainer.querySelectorAll(
+        'input[name$="[participant_id]"]'
+    ).length;
 
-                const arabicName = card.querySelector(
-                    '[name$="[full_name_ar]"]'
-                );
+    const pastedNames = getPastedNames();
 
-                if (
-                    !arabicName ||
-                    arabicName.value.trim() === ''
-                ) {
+    if (
+        cards.length === 0 &&
+        selectedCount === 0 &&
+        pastedNames.length === 0
+    ) {
+        alert(tr.duplicate_check_error);
+        return;
+    }
 
-                    alert(tr.arabic_name + ' is required.');
+    duplicateCheckRunning = true;
 
-                    if (arabicName) {
-                        arabicName.focus();
-                    }
+    const saveButton = document.getElementById('saveEnrollments');
 
-                    return;
+    const originalButtonText = saveButton.textContent;
+
+    saveButton.disabled = true;
+    saveButton.textContent = tr.checking_duplicates;
+
+    try {
+
+        const response = await fetch(
+            duplicateCheckUrl, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'Accept': 'application/json'
                 }
             }
+        );
 
-            const selectedCount = selectedContainer.querySelectorAll(
-                'input[name$="[participant_id]"]'
-            ).length;
+        // Read JSON even when the server returns HTTP 422.
+        let result;
 
-            const pastedNames = getPastedNames();
+        try {
+            result = await response.json();
+        } catch (jsonError) {
+            throw new Error('Invalid server response.');
+        }
 
-            if (
-                cards.length === 0 &&
-                selectedCount === 0 &&
-                pastedNames.length === 0
-            ) {
+        // Display server-side validation errors.
+        if (!response.ok || !result.success) {
 
-                alert(tr.duplicate_check_error);
-
-                return;
-            }
-
-
-            duplicateCheckRunning = true;
-
-            const saveButton = document.getElementById(
-                'saveEnrollments'
+            alert(
+                result.message ||
+                tr.duplicate_check_error
             );
 
-            const originalButtonText = saveButton.textContent;
-
-            saveButton.disabled = true;
-
-            saveButton.textContent = tr.checking_duplicates;
-
-
-            try {
-
-
-const response = await fetch(
-    duplicateCheckUrl, {
-        method: 'POST',
-        body: new FormData(form),
-        headers: {
-            'Accept': 'application/json'
+            return;
         }
-    }
-);
 
-// Read the JSON response even when HTTP status is 422.
-let result;
+        const panel = document.getElementById(
+            'duplicateReviewPanel'
+        );
 
-try {
-    result = await response.json();
-} catch (jsonError) {
-    throw new Error(
-        'The server returned an invalid response.'
-    );
-}
+        if (
+            result.has_matches &&
+            Array.isArray(result.data) &&
+            result.data.length > 0
+        ) {
 
-// Display the actual validation message returned by PHP.
-if (!response.ok || !result.success) {
+            const targets = getPreparedRowTargets();
 
-    alert(
-        result.message ||
-        tr.duplicate_check_error
-    );
+            const allConfirmed = result.data.every(
+                function(duplicate) {
 
-    return;
-}
+                    const target = targets[
+                        Number(duplicate.row_index)
+                    ];
 
+                    return (
+                        target &&
+                        isDuplicateConfirmed(target)
+                    );
+                }
+            );
 
-const response = await fetch(
-    duplicateCheckUrl, {
-        method: 'POST',
-        body: new FormData(form),
-        headers: {
-            'Accept': 'application/json'
-        }
-    }
-);
+            if (!allConfirmed) {
 
-// Read the JSON response even when HTTP status is 422.
-let result;
-
-try {
-    result = await response.json();
-} catch (jsonError) {
-    throw new Error(
-        'The server returned an invalid response.'
-    );
-}
-
-// Display the actual validation message returned by PHP.
-if (!response.ok || !result.success) {
-
-    alert(
-        result.message ||
-        tr.duplicate_check_error
-    );
-
-    return;
-}
-
-
-                const panel = document.getElementById(
-                    'duplicateReviewPanel'
+                renderDuplicateReview(
+                    result.data,
+                    targets
                 );
 
-
-                if (
-                    result.has_matches &&
-                    Array.isArray(result.data) &&
-                    result.data.length > 0
-                ) {
-
-                    const targets = getPreparedRowTargets();
-
-
-                    // Check whether every duplicate was confirmed.
-
-                    const allConfirmed = result.data.every(
-                        function(duplicate) {
-
-                            const target = targets[
-                                Number(duplicate.row_index)
-                            ];
-
-                            return (
-                                target &&
-                                isDuplicateConfirmed(target)
-                            );
-                        }
-                    );
-
-
-                    if (!allConfirmed) {
-
-                        renderDuplicateReview(
-                            result.data,
-                            targets
-                        );
-
-                        return;
-                    }
-                }
-
-
-                // All checks passed or duplicates were confirmed.
-
-                panel.classList.add('d-none');
-
-                duplicateCheckPassed = true;
-
-                form.submit();
-
-
-            } catch (error) {
-
-                console.error(error);
-
-                alert(tr.duplicate_check_error);
-
-
-            } finally {
-
-                duplicateCheckRunning = false;
-
-                saveButton.disabled = false;
-
-                saveButton.textContent = originalButtonText;
+                return;
             }
+        }
 
-        });
+        // All checks passed or duplicates were confirmed.
+        panel.classList.add('d-none');
+
+        duplicateCheckPassed = true;
+
+        form.submit();
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(tr.duplicate_check_error);
+
+    } finally {
+
+        duplicateCheckRunning = false;
+
+        saveButton.disabled = false;
+
+        saveButton.textContent = originalButtonText;
+    }
+
+});
+
 
 
     });
