@@ -380,13 +380,43 @@ final class EnrollmentModel extends Model
                 
                     } else {
                         
-                    // Arabic full name is mandatory.
-                    if ($fullNameAr === '') {
-                        throw new InvalidArgumentException(
-                            'Arabic full name is required at row ' .
-                                ($index + 1) . '.'
-                        );
-                    }
+                
+// Arabic full name is mandatory.
+if ($fullNameAr === '') {
+    throw new InvalidArgumentException(
+        'Arabic full name is required at row ' .
+        ($index + 1) . '.'
+    );
+}
+
+// Arabic name must contain Arabic letters only.
+// Arabic punctuation, spaces and diacritics are allowed.
+if (preg_match('/\p{Arabic}/u', $fullNameAr) !== 1) {
+    throw new InvalidArgumentException(
+        'Arabic name must contain Arabic letters at row ' .
+        ($index + 1) . '.'
+    );
+}
+
+// Arabic name must not contain Latin letters.
+if (preg_match('/\p{Latin}/u', $fullNameAr) === 1) {
+    throw new InvalidArgumentException(
+        'Arabic name must not contain Latin letters at row ' .
+        ($index + 1) . '.'
+    );
+}
+
+// English name is optional but must not contain Arabic letters.
+if (
+    $fullName !== '' &&
+    preg_match('/\p{Arabic}/u', $fullName) === 1
+) {
+    throw new InvalidArgumentException(
+        'English name must not contain Arabic letters at row ' .
+        ($index + 1) . '.'
+    );
+}
+
 
                     // Normalize names before checking duplicates.
                     $nameKey = $this->normalizeName($fullName);
