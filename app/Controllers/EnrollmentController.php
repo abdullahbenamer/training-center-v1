@@ -507,11 +507,20 @@ final class EnrollmentController extends Controller
 
             foreach ($names ?: [] as $pasteIndex => $name) {
 
-                $name = trim($name);
+            $name = trim($name);
 
-                if ($name === '') {
-                    continue;
-                }
+if ($name === '') {
+    continue;
+}
+
+// Pasted names must contain Arabic text only.
+// Latin letters are not allowed in the Arabic name field.
+if (preg_match('/\p{Latin}/u', $name)) {
+    throw new InvalidArgumentException(
+        'Pasted participant name must be in Arabic at row ' .
+            ($pasteIndex + 1) . '.'
+    );
+}
 
                 $allowDuplicate = false;
 
