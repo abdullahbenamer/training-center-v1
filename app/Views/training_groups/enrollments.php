@@ -116,6 +116,8 @@ $tr = [
     'completed' => 'Completed',
     'cancelled' => 'Cancelled',
     'enrolled' => 'Enrolled',
+    'withdraw' => 'Withdraw',
+'confirm_withdraw' => 'Are you sure you want to withdraw this participant?',
 
 ];
 
@@ -215,6 +217,8 @@ if ($isArabic) {
         'completed' => 'مكتمل',
         'cancelled' => 'ملغي',
         'enrolled' => 'مسجل',
+        'withdraw' => 'انسحاب',
+'confirm_withdraw' => 'هل أنت متأكد من رغبتك في انسحاب هذا المتدرب؟',
     ]);
 }
 
@@ -499,6 +503,9 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                 <th><?= $e($tr['position']) ?></th>
                                 <th><?= $e($tr['department']) ?></th>
                                 <th><?= $e($tr['status']) ?></th>
+                                <th class="text-center">
+    <?= $e($tr['actions'] ?? 'Actions') ?>
+</th>
                             </tr>
 
                         </thead>
@@ -543,46 +550,70 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                         <?= $e($participant['department'] ?? '') ?>
                                     </td>
 
-                                    <td>
-                                        <!-- DISPLAY PARTICIPANTS STATUS BADGES -->
-                                        <?php
-                                        $enrollmentStatus = strtoupper(
-                                            (string) (
-                                                $participant['enrollment_status']
-                                                ?? $participant['status']
-                                                ?? ''
-                                            )
-                                        );
+                                  <td>
+    <?php
+    $enrollmentStatus = strtoupper(
+        (string) ($participant['enrollment_status'] ?? '')
+    );
 
-                                        $statusConfig = [
-                                            'ENROLLED' => [
-                                                'class' => 'success',
-                                                'label' => $tr['enrolled'],
-                                            ],
-                                            'WITHDRAWN' => [
-                                                'class' => 'warning',
-                                                'label' => $tr['withdrawn'],
-                                            ],
-                                            'COMPLETED' => [
-                                                'class' => 'primary',
-                                                'label' => $tr['completed'],
-                                            ],
-                                            'CANCELLED' => [
-                                                'class' => 'danger',
-                                                'label' => $tr['cancelled'],
-                                            ],
-                                        ];
+    $statusClass = match ($enrollmentStatus) {
+        'ENROLLED'  => 'success',
+        'WITHDRAWN' => 'warning',
+        'COMPLETED' => 'primary',
+        'CANCELLED' => 'danger',
+        default     => 'secondary',
+    };
 
-                                        $statusDisplay = $statusConfig[$enrollmentStatus] ?? [
-                                            'class' => 'secondary',
-                                            'label' => $enrollmentStatus,
-                                        ];
-                                        ?>
+    $statusLabel = match ($enrollmentStatus) {
+        'ENROLLED'  => $tr['enrolled'],
+        'WITHDRAWN' => $tr['withdrawn'],
+        'COMPLETED' => $tr['completed'],
+        'CANCELLED' => $tr['cancelled'],
+        default     => $enrollmentStatus,
+    };
+    ?>
 
-                                        <span class="badge bg-<?= $e($statusDisplay['class']) ?>">
-                                            <?= $e($statusDisplay['label']) ?>
-                                        </span>
-                                    </td>
+    <span class="badge bg-<?= $e($statusClass) ?>">
+        <?= $e($statusLabel) ?>
+    </span>
+</td>
+
+<td class="text-center">
+    <?php if ($enrollmentStatus === 'ENROLLED'): ?>
+
+        <form
+            method="POST"
+            action="<?= BASE_URL ?>/training-groups/<?= (int) $group['group_id'] ?>/enrollments/<?= (int) $participant['enrollment_id'] ?>/withdraw"
+            class="d-inline"
+            onsubmit="return confirm(<?= htmlspecialchars(
+                json_encode(
+                    $tr['confirm_withdraw'],
+                    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+                ),
+                ENT_QUOTES,
+                'UTF-8'
+            ) ?>);"
+        >
+            <input
+                type="hidden"
+                name="_token"
+                value="<?= $e(Auth::csrfToken()) ?>"
+            >
+
+            <button
+                type="submit"
+                class="btn btn-sm btn-outline-warning"
+            >
+                <?= $e($tr['withdraw']) ?>
+            </button>
+        </form>
+
+    <?php else: ?>
+
+        <span class="text-muted">—</span>
+
+    <?php endif; ?>
+</td>
 
                                 </tr>
 
