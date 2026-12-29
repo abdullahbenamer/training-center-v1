@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 27, 2026 at 11:13 AM
+-- Generation Time: Dec 29, 2026 at 08:09 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -1006,7 +1006,16 @@ INSERT INTO `participants` (`participant_id`, `participant_code`, `full_name`, `
 (12, 'P-000012', 'Taha Hussain Muhammed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 19:41:57', '2026-12-26 19:41:57'),
 (13, 'P-000013', 'Taha Hussain Muhammed', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-26 19:42:36', '2026-12-26 19:42:36'),
 (14, 'P-000014', 'Ahmed Mansour', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 08:17:02', '2026-12-27 08:17:02'),
-(15, 'P-000015', 'ALI SUKRATES AFLATONYAN', 'علي سقراط افلطوني', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 12:01:13', '2026-12-27 12:01:13');
+(15, 'P-000015', 'ALI SUKRATES AFLATONYAN', 'علي سقراط افلطوني', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 12:01:13', '2026-12-27 12:01:13'),
+(16, 'P-000016', 'Muhammed matuosh', 'محمد ماطيوش', NULL, 'BNV928765', 'mu@mail.com', '+21890076548', 'MALE', 1, '1988-01-20', NULL, 1, '2026-12-27 12:22:02', '2026-12-27 12:26:41'),
+(19, 'P-000019', NULL, 'صدقي حسين', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 12:40:27', '2026-12-27 12:40:27'),
+(20, 'P-000020', NULL, 'صدقي حسين اول', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 12:40:27', '2026-12-27 12:40:27'),
+(24, 'P-000024', NULL, 'صقر السالم', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 13:28:51', '2026-12-27 13:28:51'),
+(25, 'P-000025', NULL, 'ابراهيم سعيد', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 13:32:48', '2026-12-27 13:32:48'),
+(26, 'P-000026', NULL, 'مصطفى القوي', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 13:42:18', '2026-12-27 13:42:18'),
+(27, 'P-000027', NULL, 'ALI SUKRATES AFLATONYAN', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 13:43:38', '2026-12-27 13:43:38'),
+(28, 'P-000028', NULL, 'صقر السالم', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 18:15:50', '2026-12-27 18:15:50'),
+(29, 'P-000029', NULL, 'سمية عبدالله صالح', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-27 18:31:09', '2026-12-27 18:31:09');
 
 -- --------------------------------------------------------
 
@@ -1049,7 +1058,18 @@ INSERT INTO `participant_enrollments` (`enrollment_id`, `participant_id`, `event
 (11, 12, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 19:41:57', NULL),
 (12, 13, 1, 1, NULL, NULL, NULL, '2026-12-26', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-26 19:42:36', NULL),
 (13, 14, 1, 1, 'AM-1987', 'Journalist', 'Media', '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 08:17:02', NULL),
-(14, 15, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:01:13', NULL);
+(14, 15, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:01:13', NULL),
+(15, 16, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:22:02', NULL),
+(16, 12, 2, 2, NULL, NULL, NULL, '2026-12-27', 500.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:29:09', NULL),
+(17, 16, 2, 2, NULL, NULL, NULL, '2026-12-27', 500.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:34:15', NULL),
+(20, 19, 2, 2, NULL, NULL, NULL, '2026-12-27', 500.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:40:27', NULL),
+(21, 20, 2, 2, NULL, NULL, NULL, '2026-12-27', 500.00, 'USD', 'ENROLLED', NULL, '2026-12-27 12:40:27', NULL),
+(25, 24, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 13:28:51', NULL),
+(26, 25, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 13:32:48', NULL),
+(27, 26, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 13:42:18', NULL),
+(28, 27, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 13:43:38', NULL),
+(29, 28, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 18:15:50', NULL),
+(30, 29, 1, 1, NULL, NULL, NULL, '2026-12-27', 1650.00, 'USD', 'ENROLLED', NULL, '2026-12-27 18:31:09', NULL);
 
 -- --------------------------------------------------------
 
@@ -1413,7 +1433,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `role_id`, `username`, `email`, `password_hash`, `full_name`, `full_name_ar`, `mobile`, `avatar`, `preferred_language`, `is_active`, `last_login_at`, `created_at`, `updated_at`) VALUES
-(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'en', 1, '2026-12-26 12:07:01', '2026-12-23 11:46:03', '2026-12-27 11:43:10'),
+(1, 1, 'admin', NULL, '$2y$10$Gxrat66ji9BvtbfN2U3S1.R05amln7H5z.M3yUd0laCsyZkibcto.', 'Main Admin', NULL, NULL, 'public/assets/images/default-avatar.svg', 'ar', 1, '2026-12-26 12:07:01', '2026-12-23 11:46:03', '2026-12-28 19:56:17'),
 (2, 4, 'usr', NULL, '$2y$10$X3fk2bZe5Wf0FXhh9gefleEdKhUQIuTgsj3PEiIdBpCnL3xt2lgS2', 'Test User', 'مستخدم تجريبي', 'anymail@mail.com', 'public/assets/images/default-avatar.svg', 'ar', 0, '2026-12-23 21:08:02', '2026-12-23 15:40:12', '2026-12-24 09:26:05'),
 (3, 1, 'abdullah', 'benamer@gmail.com', '$2y$10$wEYj/390zUPfkbdxi/qQq.kB9peumjxafGHPeS1/HbeT/VBcfsBay', 'Abdullah Saleh', 'عبدالله صالح', '+905349216965', 'uploads/avatars/7931fcf2fbb3a9f2df3b0f8ded622983.png', 'en', 1, '2026-12-24 09:07:33', '2026-12-24 09:01:56', '2026-12-24 09:27:03'),
 (4, 3, 'account', 'sameer@mail.com', '$2y$10$5lrzW91Z21v6RLgmVk21S.U//VkSGrBoLbMjCpV.tQd1sR4NDiAHO', 'Sameer Rami', 'سمير رامي', '+21897652348', 'uploads/avatars/74d1db47f2c9a11c9f5cbeab73f290ef.jpg', 'ar', 1, '2026-12-24 09:07:04', '2026-12-24 09:06:47', '2026-12-24 09:07:04');
@@ -1987,7 +2007,7 @@ ALTER TABLE `participants`
 -- AUTO_INCREMENT for table `participant_enrollments`
 --
 ALTER TABLE `participant_enrollments`
-  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=31;
 
 --
 -- AUTO_INCREMENT for table `payment_allocations`
