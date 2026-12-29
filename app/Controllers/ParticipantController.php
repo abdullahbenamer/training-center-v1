@@ -423,9 +423,20 @@ public function delete(string $id): void
 private function translateValidationError(string $message): string
 {
     $translations = [
+
         'Participant Arabic name is required.' => [
             'en' => 'Participant Arabic name is required.',
             'ar' => 'الاسم الكامل للمشارك باللغة العربية مطلوب.',
+        ],
+
+        'English name must not contain Arabic letters.' => [
+            'en' => 'English name must not contain Arabic letters.',
+            'ar' => ' يجب ألا يحتوي حقل الاسم باللغة الإنجليزية على أحرف عربية او العكس.',
+        ],
+
+        'Arabic name must not contain English letters.' => [
+            'en' => 'Arabic name must not contain English letters.',
+            'ar' => ' يجب ألا يحتوي حقل الاسم باللغة العربية على أحرف لاتينية او العكس.',
         ],
 
         'Invalid email address.' => [

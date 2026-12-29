@@ -473,8 +473,33 @@ public function delete(int $participantId): void
   
 private function validateData(array $data): array
 {
-    $fullName = trim((string) ($data['full_name'] ?? ''));
-    $fullNameAr = trim((string) ($data['full_name_ar'] ?? ''));
+  $fullName = trim((string) ($data['full_name'] ?? ''));
+
+$fullNameAr = trim((string) ($data['full_name_ar'] ?? ''));
+
+// Arabic full name is mandatory.
+if ($fullNameAr === '') {
+    throw new InvalidArgumentException(
+        'Participant Arabic name is required.'
+    );
+}
+
+// English name is optional, but must not contain Arabic letters.
+if (
+    $fullName !== '' &&
+    preg_match('/\p{Arabic}/u', $fullName)
+) {
+    throw new InvalidArgumentException(
+        'English name must not contain Arabic letters.'
+    );
+}
+
+// Arabic name must not contain Latin letters.
+if (preg_match('/\p{Latin}/u', $fullNameAr)) {
+    throw new InvalidArgumentException(
+        'Arabic name must not contain English letters.'
+    );
+}
 
     // Arabic full name is mandatory.
     // English full name is optional.
