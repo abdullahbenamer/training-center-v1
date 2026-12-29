@@ -2164,30 +2164,71 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 
             try {
 
-                const response = await fetch(
-                    duplicateCheckUrl, {
-                        method: 'POST',
-                        body: new FormData(form),
-                        headers: {
-                            'Accept': 'application/json'
-                        }
-                    }
-                );
+
+const response = await fetch(
+    duplicateCheckUrl, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {
+            'Accept': 'application/json'
+        }
+    }
+);
+
+// Read the JSON response even when HTTP status is 422.
+let result;
+
+try {
+    result = await response.json();
+} catch (jsonError) {
+    throw new Error(
+        'The server returned an invalid response.'
+    );
+}
+
+// Display the actual validation message returned by PHP.
+if (!response.ok || !result.success) {
+
+    alert(
+        result.message ||
+        tr.duplicate_check_error
+    );
+
+    return;
+}
 
 
-                if (!response.ok) {
-                    throw new Error('Duplicate check request failed.');
-                }
+const response = await fetch(
+    duplicateCheckUrl, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {
+            'Accept': 'application/json'
+        }
+    }
+);
 
+// Read the JSON response even when HTTP status is 422.
+let result;
 
-                const result = await response.json();
+try {
+    result = await response.json();
+} catch (jsonError) {
+    throw new Error(
+        'The server returned an invalid response.'
+    );
+}
 
+// Display the actual validation message returned by PHP.
+if (!response.ok || !result.success) {
 
-                if (!result.success) {
-                    throw new Error(
-                        result.message || 'Duplicate check failed.'
-                    );
-                }
+    alert(
+        result.message ||
+        tr.duplicate_check_error
+    );
+
+    return;
+}
 
 
                 const panel = document.getElementById(
