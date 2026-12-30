@@ -590,3 +590,70 @@ html[dir="rtl"] .app-footer {
 .dashboard-summary-card .display-6 {
     line-height: 1.2;
 }
+
+
+/* ========================================
+   PARTICIPANT NAME TYPOGRAPHY
+======================================== */
+
+.participant-name-ar {
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #212529;
+    line-height: 1.7;
+    direction: rtl;
+    text-align: right;
+}
+
+.participant-name-en {
+    font-family: Arial, sans-serif;
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: #6c757d;
+    line-height: 1.5;
+    direction: ltr;
+    text-align: left;
+    margin-top: 2px;
+}
+
+/* ========================================
+   GLOBAL APPLICATION FONT
+   Arabic and English interfaces
+======================================== */
+
+body,
+button,
+input,
+select,
+textarea,
+.form-control,
+.form-select,
+.btn,
+.table {
+    font-family: 'Tajawal', sans-serif;
+}
+
+/* Primary Arabic participant name */
+.participant-name-ar {
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #212529;
+    line-height: 1.7;
+    direction: rtl;
+    text-align: right;
+}
+
+/* Secondary English participant name */
+.participant-name-en {
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: #6c757d;
+    line-height: 1.5;
+    direction: ltr;
+    text-align: left;
+    margin-top: 2px;
+}
+

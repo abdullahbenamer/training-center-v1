@@ -117,7 +117,7 @@ $tr = [
     'cancelled' => 'Cancelled',
     'enrolled' => 'Enrolled',
     'withdraw' => 'Withdraw',
-'confirm_withdraw' => 'Are you sure you want to withdraw this participant?',
+    'confirm_withdraw' => 'Are you sure you want to withdraw this participant?',
 
 ];
 
@@ -218,7 +218,7 @@ if ($isArabic) {
         'cancelled' => 'ملغي',
         'enrolled' => 'مسجل',
         'withdraw' => 'انسحاب',
-'confirm_withdraw' => 'هل أنت متأكد من رغبتك في انسحاب هذا المتدرب؟',
+        'confirm_withdraw' => 'هل أنت متأكد من رغبتك في انسحاب هذا المتدرب؟',
     ]);
 }
 
@@ -504,8 +504,8 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                 <th><?= $e($tr['department']) ?></th>
                                 <th><?= $e($tr['status']) ?></th>
                                 <th class="text-center">
-    <?= $e($tr['actions'] ?? 'Actions') ?>
-</th>
+                                    <?= $e($tr['actions'] ?? 'Actions') ?>
+                                </th>
                             </tr>
 
                         </thead>
@@ -523,19 +523,15 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                     </td>
 
                                     <td>
-
-                                        <div class="fw-semibold">
-                                            <?= $e($participant['full_name'] ?? '') ?>
+                                        <div class="participant-name-ar">
+                                            <?= $e($participant['full_name_ar'] ?? '') ?>
                                         </div>
 
-                                        <?php if (!empty($participant['full_name_ar'])): ?>
-
-                                            <div class="text-muted small">
-                                                <?= $e($participant['full_name_ar']) ?>
+                                        <?php if (!empty($participant['full_name'])): ?>
+                                            <div class="participant-name-en">
+                                                <?= $e($participant['full_name']) ?>
                                             </div>
-
                                         <?php endif; ?>
-
                                     </td>
 
                                     <td>
@@ -550,70 +546,67 @@ $enrollmentUrl = $groupUrl . '/enrollments';
                                         <?= $e($participant['department'] ?? '') ?>
                                     </td>
 
-                                  <td>
-    <?php
-    $enrollmentStatus = strtoupper(
-        (string) ($participant['enrollment_status'] ?? '')
-    );
+                                    <td>
+                                        <?php
+                                        $enrollmentStatus = strtoupper(
+                                            (string) ($participant['enrollment_status'] ?? '')
+                                        );
 
-    $statusClass = match ($enrollmentStatus) {
-        'ENROLLED'  => 'success',
-        'WITHDRAWN' => 'warning',
-        'COMPLETED' => 'primary',
-        'CANCELLED' => 'danger',
-        default     => 'secondary',
-    };
+                                        $statusClass = match ($enrollmentStatus) {
+                                            'ENROLLED'  => 'success',
+                                            'WITHDRAWN' => 'warning',
+                                            'COMPLETED' => 'primary',
+                                            'CANCELLED' => 'danger',
+                                            default     => 'secondary',
+                                        };
 
-    $statusLabel = match ($enrollmentStatus) {
-        'ENROLLED'  => $tr['enrolled'],
-        'WITHDRAWN' => $tr['withdrawn'],
-        'COMPLETED' => $tr['completed'],
-        'CANCELLED' => $tr['cancelled'],
-        default     => $enrollmentStatus,
-    };
-    ?>
+                                        $statusLabel = match ($enrollmentStatus) {
+                                            'ENROLLED'  => $tr['enrolled'],
+                                            'WITHDRAWN' => $tr['withdrawn'],
+                                            'COMPLETED' => $tr['completed'],
+                                            'CANCELLED' => $tr['cancelled'],
+                                            default     => $enrollmentStatus,
+                                        };
+                                        ?>
 
-    <span class="badge bg-<?= $e($statusClass) ?>">
-        <?= $e($statusLabel) ?>
-    </span>
-</td>
+                                        <span class="badge bg-<?= $e($statusClass) ?>">
+                                            <?= $e($statusLabel) ?>
+                                        </span>
+                                    </td>
 
-<td class="text-center">
-    <?php if ($enrollmentStatus === 'ENROLLED'): ?>
+                                    <td class="text-center">
+                                        <?php if ($enrollmentStatus === 'ENROLLED'): ?>
 
-        <form
-            method="POST"
-            action="<?= BASE_URL ?>/training-groups/<?= (int) $group['group_id'] ?>/enrollments/<?= (int) $participant['enrollment_id'] ?>/withdraw"
-            class="d-inline"
-            onsubmit="return confirm(<?= htmlspecialchars(
-                json_encode(
-                    $tr['confirm_withdraw'],
-                    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
-                ),
-                ENT_QUOTES,
-                'UTF-8'
-            ) ?>);"
-        >
-            <input
-                type="hidden"
-                name="_token"
-                value="<?= $e(Auth::csrfToken()) ?>"
-            >
+                                            <form
+                                                method="POST"
+                                                action="<?= BASE_URL ?>/training-groups/<?= (int) $group['group_id'] ?>/enrollments/<?= (int) $participant['enrollment_id'] ?>/withdraw"
+                                                class="d-inline"
+                                                onsubmit="return confirm(<?= htmlspecialchars(
+                                                                                json_encode(
+                                                                                    $tr['confirm_withdraw'],
+                                                                                    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+                                                                                ),
+                                                                                ENT_QUOTES,
+                                                                                'UTF-8'
+                                                                            ) ?>);">
+                                                <input
+                                                    type="hidden"
+                                                    name="_token"
+                                                    value="<?= $e(Auth::csrfToken()) ?>">
 
-            <button
-                type="submit"
-                class="btn btn-sm btn-outline-warning"
-            >
-                <?= $e($tr['withdraw']) ?>
-            </button>
-        </form>
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-sm btn-outline-warning">
+                                                    <?= $e($tr['withdraw']) ?>
+                                                </button>
+                                            </form>
 
-    <?php else: ?>
+                                        <?php else: ?>
 
-        <span class="text-muted">—</span>
+                                            <span class="text-muted">—</span>
 
-    <?php endif; ?>
-</td>
+                                        <?php endif; ?>
+                                    </td>
 
                                 </tr>
 
@@ -1035,133 +1028,189 @@ $enrollmentUrl = $groupUrl . '/enrollments';
 <!-- JAVASCRIPT -->
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+  
+document.addEventListener('DOMContentLoaded', function () {
 
-        const form = document.getElementById('enrollmentForm');
-        const searchInput = document.getElementById('participantSearch');
-        const searchResults = document.getElementById('participantSearchResults');
-        const selectedContainer = document.getElementById('selectedParticipants');
-        const gridBody = document.getElementById('participantGridBody');
-        const addRowButton = document.getElementById('addParticipantRow');
+    'use strict';
 
-        const searchUrl = <?= json_encode($searchUrl) ?>;
-        const duplicateCheckUrl = <?= json_encode(
-                                        $baseUrl . '/participants/check-duplicates'
-                                    ) ?>;
-        const isCorporateGroup = <?= json_encode($isCorporateGroup) ?>;
-const isArabic = <?= json_encode($isArabic) ?>;
-        const nationalities = <?= json_encode(
-                                    $nationalities,
-                                    JSON_UNESCAPED_UNICODE |
-                                        JSON_HEX_TAG |
-                                        JSON_HEX_APOS |
-                                        JSON_HEX_AMP |
-                                        JSON_HEX_QUOT
-                                ) ?>;
+    /* =========================================================
+       1. ELEMENTS AND PHP DATA
+    ========================================================= */
 
-        const tr = <?= json_encode([
-                        'searching' => $tr['searching'],
-                        'no_matches' => $tr['no_matches'],
-                        'search_error' => $tr['search_error'],
-                        'remove' => $tr['remove'],
-                        'code' => $tr['code'],
-                        'national_id' => $tr['national_id'],
-                        'mobile' => $tr['mobile'],
-                        'arabic_name' => $tr['arabic_name'],
-                        'english_name' => $tr['english_name'],
-                        'full_name_ar_placeholder' => $tr['full_name_ar_placeholder'],
-                        'full_name_placeholder' => $tr['full_name_placeholder'],
-                        'personal_information' => $tr['personal_information'],
-                        'employment_information' => $tr['employment_information'],
-                        'passport_number' => $tr['passport_number'],
-                        'email' => $tr['email'],
-                        'gender' => $tr['gender'],
-                        'male' => $tr['male'],
-                        'female' => $tr['female'],
-                        'nationality' => $tr['nationality'],
-                        'select_nationality' => $tr['select_nationality'],
-                        'date_of_birth' => $tr['date_of_birth'],
-                        'personal_notes' => $tr['personal_notes'],
-                        'employee_number' => $tr['employee_number'],
-                        'position' => $tr['position'],
-                        'department' => $tr['department'],
-                        'participant_name' => $tr['participant_name'],
-                        'duplicate_review' => $tr['duplicate_review'],
-                        'duplicate_database' => $tr['duplicate_database'],
-                        'duplicate_submission' => $tr['duplicate_submission'],
-                        'possible_match' => $tr['possible_match'],
-                        'confirm_different' => $tr['confirm_different'],
-                        'select_existing_instruction' => $tr['select_existing_instruction'],
-                        'checking_duplicates' => $tr['checking_duplicates'],
-                        'duplicate_check_error' => $tr['duplicate_check_error'],
-                        'use_existing' => $tr['use_existing'],
+    const form = document.getElementById('enrollmentForm');
+    const searchInput = document.getElementById('participantSearch');
+    const searchResults = document.getElementById('participantSearchResults');
+    const selectedContainer = document.getElementById('selectedParticipants');
+    const gridBody = document.getElementById('participantGridBody');
+    const addRowButton = document.getElementById('addParticipantRow');
+    const pastedNamesInput = document.getElementById('pastedNames');
+    const saveButton = document.getElementById('saveEnrollments');
 
-                    ], JSON_UNESCAPED_UNICODE |
-                        JSON_HEX_TAG |
-                        JSON_HEX_APOS |
-                        JSON_HEX_AMP |
-                        JSON_HEX_QUOT) ?>;
+    if (
+        !form ||
+        !searchInput ||
+        !searchResults ||
+        !selectedContainer ||
+        !gridBody ||
+        !addRowButton ||
+        !saveButton
+    ) {
+        console.error('Enrollment form elements could not be found.');
+        return;
+    }
 
-        let rowIndex = 1;
-        let searchTimer = null;
+    const searchUrl = <?= json_encode($searchUrl) ?>;
+    const duplicateCheckUrl = <?= json_encode($baseUrl . '/participants/check-duplicates') ?>;
 
-        const selectedIds = new Set();
+    const isCorporateGroup = <?= json_encode($isCorporateGroup) ?>;
+    const isArabic = <?= json_encode($isArabic) ?>;
 
-        /*
-         * HTML ESCAPING
-         */
+    const nationalities = <?= json_encode(
+        $nationalities,
+        JSON_UNESCAPED_UNICODE |
+        JSON_HEX_TAG |
+        JSON_HEX_APOS |
+        JSON_HEX_AMP |
+        JSON_HEX_QUOT
+    ) ?>;
 
-        function escapeHtml(value) {
-            return String(value ?? '').replace(/[&<>"']/g, function(character) {
-                return {
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#039;'
-                } [character];
+    const tr = <?= json_encode([
+        'searching' => $tr['searching'],
+        'no_matches' => $tr['no_matches'],
+        'search_error' => $tr['search_error'],
+        'remove' => $tr['remove'],
+        'code' => $tr['code'],
+        'national_id' => $tr['national_id'],
+        'mobile' => $tr['mobile'],
+        'arabic_name' => $tr['arabic_name'],
+        'english_name' => $tr['english_name'],
+        'full_name_ar_placeholder' => $tr['full_name_ar_placeholder'],
+        'full_name_placeholder' => $tr['full_name_placeholder'],
+        'personal_information' => $tr['personal_information'],
+        'employment_information' => $tr['employment_information'],
+        'passport_number' => $tr['passport_number'],
+        'email' => $tr['email'],
+        'gender' => $tr['gender'],
+        'male' => $tr['male'],
+        'female' => $tr['female'],
+        'nationality' => $tr['nationality'],
+        'select_nationality' => $tr['select_nationality'],
+        'date_of_birth' => $tr['date_of_birth'],
+        'personal_notes' => $tr['personal_notes'],
+        'employee_number' => $tr['employee_number'],
+        'position' => $tr['position'],
+        'department' => $tr['department'],
+        'participant_name' => $tr['participant_name'],
+        'duplicate_review' => $tr['duplicate_review'],
+        'duplicate_database' => $tr['duplicate_database'],
+        'duplicate_submission' => $tr['duplicate_submission'],
+        'confirm_different' => $tr['confirm_different'],
+        'checking_duplicates' => $tr['checking_duplicates'],
+        'continue_after_review' => $tr['continue_after_review'],
+        'duplicate_check_error' => $tr['duplicate_check_error'],
+        'use_existing' => $tr['use_existing'],
+        'select_existing_instruction' => $tr['select_existing_instruction'],
+    ], JSON_UNESCAPED_UNICODE |
+        JSON_HEX_TAG |
+        JSON_HEX_APOS |
+        JSON_HEX_AMP |
+        JSON_HEX_QUOT) ?>;
+
+    let rowIndex = 1;
+    let searchTimer = null;
+    let duplicateCheckRunning = false;
+    let selectedIds = new Set();
+
+
+    /* =========================================================
+       2. GENERAL HELPERS
+    ========================================================= */
+
+    function escapeHtml(value) {
+
+        return String(value ?? '').replace(/[&<>"']/g, function (character) {
+
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[character];
+
+        });
+    }
+
+
+    function showDuplicatePanel() {
+
+        const panel = document.getElementById('duplicateReviewPanel');
+
+        if (panel) {
+            panel.classList.remove('d-none');
+
+            panel.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
             });
         }
+    }
 
-        /*
-         * BUILD NATIONALITY OPTIONS
-         */
 
-        function nationalityOptions() {
+    function hideDuplicatePanel() {
 
-            let options = `
-            <option value="">${escapeHtml(tr.select_nationality)}</option>
+        const panel = document.getElementById('duplicateReviewPanel');
+        const list = document.getElementById('duplicateReviewList');
+
+        if (panel) {
+            panel.classList.add('d-none');
+        }
+
+        if (list) {
+            list.innerHTML = '';
+        }
+    }
+
+
+    function nationalityOptions() {
+
+        let options = `
+            <option value="">
+                ${escapeHtml(tr.select_nationality)}
+            </option>
         `;
 
-            nationalities.forEach(function(nationality) {
+        nationalities.forEach(function (nationality) {
 
-                const name = <?= json_encode($isArabic) ?> ?
-                    (nationality.nationality_name_ar || nationality.nationality_name) :
-                    nationality.nationality_name;
+            const name = isArabic
+                ? (nationality.nationality_name_ar || nationality.nationality_name)
+                : nationality.nationality_name;
 
-                options += `
+            options += `
                 <option value="${Number(nationality.nationality_id)}">
                     ${escapeHtml(name)}
                 </option>
             `;
-            });
 
-            return options;
-        }
+        });
 
-        /*
-         * CREATE A NEW PARTICIPANT CARD
-         */
+        return options;
+    }
 
-        function createParticipantCard(index) {
 
-            const employmentOpen = isCorporateGroup ? 'open' : '';
+    /* =========================================================
+       3. CREATE PARTICIPANT CARD
+    ========================================================= */
 
-            const card = document.createElement('div');
+    function createParticipantCard(index) {
 
-            card.className = 'card mb-3 participant-entry';
+        const employmentOpen = isCorporateGroup ? 'open' : '';
 
-            card.innerHTML = `
+        const card = document.createElement('div');
+
+        card.className = 'card mb-3 participant-entry';
+
+        card.innerHTML = `
 
             <div class="card-header d-flex justify-content-between align-items-center">
 
@@ -1169,9 +1218,12 @@ const isArabic = <?= json_encode($isArabic) ?>;
                     ${escapeHtml(tr.participant_name)} ${index + 1}
                 </strong>
 
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger remove-row">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger remove-row">
+
                     ${escapeHtml(tr.remove)}
+
                 </button>
 
             </div>
@@ -1186,10 +1238,11 @@ const isArabic = <?= json_encode($isArabic) ?>;
                             ${escapeHtml(tr.arabic_name)} *
                         </label>
 
-                        <input type="text"
-                               name="participants[${index}][full_name_ar]"
-                               class="form-control"
-                               placeholder="${escapeHtml(tr.full_name_ar_placeholder)}">
+                        <input
+                            type="text"
+                            name="participants[${index}][full_name_ar]"
+                            class="form-control"
+                            placeholder="${escapeHtml(tr.full_name_ar_placeholder)}">
 
                     </div>
 
@@ -1199,10 +1252,11 @@ const isArabic = <?= json_encode($isArabic) ?>;
                             ${escapeHtml(tr.english_name)}
                         </label>
 
-                        <input type="text"
-                               name="participants[${index}][full_name]"
-                               class="form-control"
-                               placeholder="${escapeHtml(tr.full_name_placeholder)}">
+                        <input
+                            type="text"
+                            name="participants[${index}][full_name]"
+                            class="form-control"
+                            placeholder="${escapeHtml(tr.full_name_placeholder)}">
 
                     </div>
 
@@ -1220,53 +1274,63 @@ const isArabic = <?= json_encode($isArabic) ?>;
 
                         <div class="col-md-4">
                             <label class="form-label">${escapeHtml(tr.national_id)}</label>
-                            <input type="text"
-                                   name="participants[${index}][national_id]"
-                                   class="form-control">
+                            <input
+                                type="text"
+                                name="participants[${index}][national_id]"
+                                class="form-control">
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label">${escapeHtml(tr.passport_number)}</label>
-                            <input type="text"
-                                   name="participants[${index}][passport_number]"
-                                   class="form-control">
+                            <input
+                                type="text"
+                                name="participants[${index}][passport_number]"
+                                class="form-control">
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label">${escapeHtml(tr.email)}</label>
-                            <input type="email"
-                                   name="participants[${index}][email]"
-                                   class="form-control">
+                            <input
+                                type="email"
+                                name="participants[${index}][email]"
+                                class="form-control">
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label">${escapeHtml(tr.mobile)}</label>
-                            <input type="text"
-                                   name="participants[${index}][mobile]"
-                                   class="form-control">
+                            <input
+                                type="text"
+                                name="participants[${index}][mobile]"
+                                class="form-control">
                         </div>
 
                         <div class="col-md-4">
 
-                            <label class="form-label">${escapeHtml(tr.gender)}</label>
+                            <label class="form-label">
+                                ${escapeHtml(tr.gender)}
+                            </label>
 
-                            <select name="participants[${index}][gender]"
-                                    class="form-select">
+                            <select
+                                name="participants[${index}][gender]"
+                                class="form-select">
 
                                 <option value="">--</option>
                                 <option value="MALE">${escapeHtml(tr.male)}</option>
                                 <option value="FEMALE">${escapeHtml(tr.female)}</option>
-                             
+
                             </select>
 
                         </div>
 
                         <div class="col-md-4">
 
-                            <label class="form-label">${escapeHtml(tr.nationality)}</label>
+                            <label class="form-label">
+                                ${escapeHtml(tr.nationality)}
+                            </label>
 
-                            <select name="participants[${index}][nationality_id]"
-                                    class="form-select">
+                            <select
+                                name="participants[${index}][nationality_id]"
+                                class="form-select">
 
                                 ${nationalityOptions()}
 
@@ -1276,21 +1340,27 @@ const isArabic = <?= json_encode($isArabic) ?>;
 
                         <div class="col-md-4">
 
-                            <label class="form-label">${escapeHtml(tr.date_of_birth)}</label>
+                            <label class="form-label">
+                                ${escapeHtml(tr.date_of_birth)}
+                            </label>
 
-                            <input type="date"
-                                   name="participants[${index}][date_of_birth]"
-                                   class="form-control">
+                            <input
+                                type="date"
+                                name="participants[${index}][date_of_birth]"
+                                class="form-control">
 
                         </div>
 
                         <div class="col-12">
 
-                            <label class="form-label">${escapeHtml(tr.personal_notes)}</label>
+                            <label class="form-label">
+                                ${escapeHtml(tr.personal_notes)}
+                            </label>
 
-                            <textarea name="participants[${index}][participant_notes]"
-                                      class="form-control"
-                                      rows="2"></textarea>
+                            <textarea
+                                name="participants[${index}][participant_notes]"
+                                class="form-control"
+                                rows="2"></textarea>
 
                         </div>
 
@@ -1314,9 +1384,10 @@ const isArabic = <?= json_encode($isArabic) ?>;
                                 ${escapeHtml(tr.employee_number)}
                             </label>
 
-                            <input type="text"
-                                   name="participants[${index}][employee_number]"
-                                   class="form-control">
+                            <input
+                                type="text"
+                                name="participants[${index}][employee_number]"
+                                class="form-control">
 
                         </div>
 
@@ -1326,9 +1397,10 @@ const isArabic = <?= json_encode($isArabic) ?>;
                                 ${escapeHtml(tr.position)}
                             </label>
 
-                            <input type="text"
-                                   name="participants[${index}][position]"
-                                   class="form-control">
+                            <input
+                                type="text"
+                                name="participants[${index}][position]"
+                                class="form-control">
 
                         </div>
 
@@ -1338,9 +1410,10 @@ const isArabic = <?= json_encode($isArabic) ?>;
                                 ${escapeHtml(tr.department)}
                             </label>
 
-                            <input type="text"
-                                   name="participants[${index}][department]"
-                                   class="form-control">
+                            <input
+                                type="text"
+                                name="participants[${index}][department]"
+                                class="form-control">
 
                         </div>
 
@@ -1351,209 +1424,211 @@ const isArabic = <?= json_encode($isArabic) ?>;
             </div>
         `;
 
-            return card;
+        return card;
+    }
+
+
+    /* =========================================================
+       4. ADD AND REMOVE MANUAL PARTICIPANT ROWS
+    ========================================================= */
+
+    addRowButton.addEventListener('click', function () {
+
+        const card = createParticipantCard(rowIndex);
+
+        gridBody.appendChild(card);
+
+        rowIndex++;
+
+        updateCardNumbers();
+
+    });
+
+
+    function updateCardNumbers() {
+
+        const cards = gridBody.querySelectorAll('.participant-entry');
+
+        cards.forEach(function (card, index) {
+
+            const title = card.querySelector('.participant-row-title');
+
+            if (title) {
+                title.textContent = tr.participant_name + ' ' + (index + 1);
+            }
+
+        });
+    }
+
+
+    gridBody.addEventListener('click', function (event) {
+
+        const button = event.target.closest('.remove-row');
+
+        if (!button) {
+            return;
         }
 
-        /*
-         * UPDATE PARTICIPANT CARD NUMBERS
-         */
+        const card = button.closest('.participant-entry');
 
-        function updateCardNumbers() {
-
-            const cards = gridBody.querySelectorAll('.participant-entry');
-
-            cards.forEach(function(card, index) {
-
-                const title = card.querySelector('.participant-row-title');
-
-                if (title) {
-                    title.textContent = tr.participant_name + ' ' + (index + 1);
-                }
-            });
-        }
-
-        /*
-         * ADD PARTICIPANT CARD
-         */
-
-        addRowButton.addEventListener('click', function() {
-
-            const card = createParticipantCard(rowIndex);
-
-            gridBody.appendChild(card);
-
-            rowIndex++;
-
+        if (card) {
+            card.remove();
             updateCardNumbers();
-        });
+        }
 
-        /*
-         * REMOVE PARTICIPANT CARD
-         */
+    });
 
-        gridBody.addEventListener('click', function(event) {
 
-            const button = event.target.closest('.remove-row');
+    /* =========================================================
+       5. SELECT AN EXISTING PARTICIPANT
+    ========================================================= */
 
-            if (!button) {
-                return;
-            }
+    function addExistingParticipant(participant) {
 
-            const card = button.closest('.participant-entry');
+        const participantId = Number(participant.participant_id);
 
-            if (card) {
-                card.remove();
-                updateCardNumbers();
-            }
-        });
+        if (!participantId || selectedIds.has(participantId)) {
+            return;
+        }
 
-        /*
-         * SELECT AN EXISTING PARTICIPANT
-         */
+        selectedIds.add(participantId);
 
-        function addExistingParticipant(participant) {
+        const row = document.createElement('div');
 
-            const participantId = Number(participant.participant_id);
+        row.className =
+            'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
 
-            if (!participantId || selectedIds.has(participantId)) {
-                return;
-            }
+        row.innerHTML = `
 
-            selectedIds.add(participantId);
+            <div class="flex-grow-1">
 
-            const row = document.createElement('div');
+                <div class="participant-name-ar">
+                    ${escapeHtml(participant.full_name_ar || '')}
+                </div>
 
-            row.className = 'border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2';
-
-            const displayName = participant.full_name_ar ||
-                participant.full_name ||
-                '';
-
-            const secondaryName = participant.full_name &&
-                participant.full_name_ar ?
-                participant.full_name :
-                '';
-
-            row.innerHTML = `
-
-            <div>
-
-                <strong>${escapeHtml(displayName)}</strong>
-
-                ${secondaryName ? `
-                    <div class="small text-muted">
-                        ${escapeHtml(secondaryName)}
+                ${participant.full_name ? `
+                    <div class="participant-name-en">
+                        ${escapeHtml(participant.full_name)}
                     </div>
                 ` : ''}
 
-                <div class="small text-muted">
+                <div class="small text-muted mt-1">
                     ${escapeHtml(tr.code)}:
-                    ${escapeHtml(participant.participant_code)}
+                    ${escapeHtml(participant.participant_code || '')}
                 </div>
 
-                <input type="hidden"
-                       name="participants[${rowIndex}][participant_id]"
-                       value="${participantId}">
+                <input
+                    type="hidden"
+                    name="participants[${rowIndex}][participant_id]"
+                    value="${participantId}">
 
             </div>
 
-            <button type="button"
-                    class="btn btn-sm btn-outline-danger remove-selected">
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-danger remove-selected">
+
                 ${escapeHtml(tr.remove)}
+
             </button>
 
         `;
 
-            row.querySelector('.remove-selected').addEventListener('click', function() {
+        row.querySelector('.remove-selected').addEventListener('click', function () {
 
-                selectedIds.delete(participantId);
+            selectedIds.delete(participantId);
 
-                row.remove();
-            });
+            row.remove();
 
-            selectedContainer.appendChild(row);
+        });
 
-            rowIndex++;
+        selectedContainer.appendChild(row);
+
+        rowIndex++;
+    }
+
+
+    /* =========================================================
+       6. SEARCH EXISTING PARTICIPANTS
+    ========================================================= */
+
+    searchInput.addEventListener('input', function () {
+
+        clearTimeout(searchTimer);
+
+        const query = searchInput.value.trim();
+
+        searchResults.innerHTML = '';
+
+        if (query.length < 2) {
+            return;
         }
 
-        /*
-         * SEARCH EXISTING PARTICIPANTS
-         */
-
-        searchInput.addEventListener('input', function() {
-
-            clearTimeout(searchTimer);
-
-            const query = searchInput.value.trim();
-
-            searchResults.innerHTML = '';
-
-            if (query.length < 2) {
-                return;
-            }
-
-            searchResults.innerHTML = `
+        searchResults.innerHTML = `
             <div class="list-group-item text-muted">
                 ${escapeHtml(tr.searching)}
             </div>
         `;
 
-            searchTimer = setTimeout(async function() {
+        searchTimer = setTimeout(async function () {
 
-                try {
+            try {
 
-                    const response = await fetch(
-                        searchUrl + '?q=' + encodeURIComponent(query), {
-                            headers: {
-                                'Accept': 'application/json'
-                            }
+                const response = await fetch(
+                    searchUrl + '?q=' + encodeURIComponent(query),
+                    {
+                        headers: {
+                            'Accept': 'application/json'
                         }
-                    );
-
-                    if (!response.ok) {
-                        throw new Error('Search request failed.');
                     }
+                );
 
-                    const result = await response.json();
+                if (!response.ok) {
+                    throw new Error('Search request failed.');
+                }
 
-                    searchResults.innerHTML = '';
+                const result = await response.json();
 
-                    if (!result.success || !result.data || !result.data.length) {
+                searchResults.innerHTML = '';
 
-                        searchResults.innerHTML = `
+                if (
+                    !result.success ||
+                    !result.data ||
+                    result.data.length === 0
+                ) {
+
+                    searchResults.innerHTML = `
                         <div class="list-group-item text-muted">
                             ${escapeHtml(tr.no_matches)}
                         </div>
                     `;
 
-                        return;
-                    }
+                    return;
+                }
 
-                    result.data.forEach(function(participant) {
+                result.data.forEach(function (participant) {
 
-                        const item = document.createElement('button');
+                    const item = document.createElement('button');
 
-                        item.type = 'button';
-                        item.className = 'list-group-item list-group-item-action';
+                    item.type = 'button';
+                    item.className = 'list-group-item list-group-item-action';
 
-                        const displayName = participant.full_name_ar ||
-                            participant.full_name ||
-                            '';
+                    item.innerHTML = `
 
-                        item.innerHTML = `
+                        <div class="participant-name-ar">
+                            ${escapeHtml(participant.full_name_ar || '')}
+                        </div>
 
-                        <strong>${escapeHtml(displayName)}</strong>
-
-                        ${participant.full_name && participant.full_name_ar ? `
-                            <div class="small text-muted">
+                        ${participant.full_name ? `
+                            <div class="participant-name-en">
                                 ${escapeHtml(participant.full_name)}
                             </div>
                         ` : ''}
 
-                        <div class="small text-muted">
+                        <div class="small text-muted mt-1">
 
                             ${escapeHtml(tr.code)}:
-                            ${escapeHtml(participant.participant_code)}
+                            ${escapeHtml(participant.participant_code || '')}
 
                             | ${escapeHtml(tr.national_id)}:
                             ${escapeHtml(participant.national_id || '')}
@@ -1562,788 +1637,752 @@ const isArabic = <?= json_encode($isArabic) ?>;
                             ${escapeHtml(participant.mobile || '')}
 
                         </div>
+
                     `;
 
-                        item.addEventListener('click', function() {
+                    item.addEventListener('click', function () {
 
-                            addExistingParticipant(participant);
+                        addExistingParticipant(participant);
 
-                            searchInput.value = '';
-                            searchResults.innerHTML = '';
-                        });
+                        searchInput.value = '';
+                        searchResults.innerHTML = '';
 
-                        searchResults.appendChild(item);
                     });
 
-                } catch (error) {
+                    searchResults.appendChild(item);
 
-                    searchResults.innerHTML = `
+                });
+
+            } catch (error) {
+
+                console.error(error);
+
+                searchResults.innerHTML = `
                     <div class="list-group-item text-danger">
                         ${escapeHtml(tr.search_error)}
                     </div>
                 `;
+
+            }
+
+        }, 350);
+
+    });
+
+
+    /* =========================================================
+       7. GET NON-EMPTY MANUAL PARTICIPANT CARDS
+    ========================================================= */
+
+    function getNonEmptyParticipantCards() {
+
+        return Array.from(
+            gridBody.querySelectorAll('.participant-entry')
+        ).filter(function (card) {
+
+            const fields = card.querySelectorAll(
+                'input:not([type="hidden"]), select, textarea'
+            );
+
+            return Array.from(fields).some(function (field) {
+                return field.value.trim() !== '';
+            });
+
+        });
+
+    }
+
+
+    /* =========================================================
+       8. GET PASTED NAMES
+    ========================================================= */
+
+    function getPastedNames() {
+
+        if (!pastedNamesInput || !pastedNamesInput.value.trim()) {
+            return [];
+        }
+
+        return pastedNamesInput.value
+            .split(/[\r\n,;]+/)
+            .map(function (name, index) {
+
+                return {
+                    index: index,
+                    name: name.trim()
+                };
+
+            })
+            .filter(function (item) {
+                return item.name !== '';
+            });
+
+    }
+
+
+    /* =========================================================
+       9. VALIDATE ARABIC AND ENGLISH NAME FIELDS
+    ========================================================= */
+
+    function validateNameFields(arabicName, englishName, rowNumber) {
+
+        const arabic = arabicName.trim();
+        const english = englishName.trim();
+
+        const messages = {
+
+            arabicRequired: isArabic
+                ? `الاسم العربي مطلوب في الصف ${rowNumber}.`
+                : `Arabic full name is required at row ${rowNumber}.`,
+
+            arabicLetters: isArabic
+                ? `يجب إدخال الاسم العربي بالحروف العربية في الصف ${rowNumber}.`
+                : `The Arabic name must contain Arabic letters at row ${rowNumber}.`,
+
+            arabicLatin: isArabic
+                ? `لا يجوز استخدام الحروف الإنجليزية في الاسم العربي في الصف ${rowNumber}.`
+                : `Arabic name must not contain Latin letters at row ${rowNumber}.`,
+
+            englishArabic: isArabic
+                ? `لا يجوز استخدام الحروف العربية في الاسم الإنجليزي في الصف ${rowNumber}.`
+                : `English name must not contain Arabic letters at row ${rowNumber}.`
+
+        };
+
+        if (arabic === '') {
+            return {
+                valid: false,
+                message: messages.arabicRequired,
+                field: 'arabic'
+            };
+        }
+
+        if (!/\p{Script=Arabic}/u.test(arabic)) {
+            return {
+                valid: false,
+                message: messages.arabicLetters,
+                field: 'arabic'
+            };
+        }
+
+        if (/\p{Script=Latin}/u.test(arabic)) {
+            return {
+                valid: false,
+                message: messages.arabicLatin,
+                field: 'arabic'
+            };
+        }
+
+        if (
+            english !== '' &&
+            /\p{Script=Arabic}/u.test(english)
+        ) {
+            return {
+                valid: false,
+                message: messages.englishArabic,
+                field: 'english'
+            };
+        }
+
+        return {
+            valid: true,
+            message: '',
+            field: ''
+        };
+
+    }
+
+
+    /* =========================================================
+       10. VALIDATE ALL MANUAL AND PASTED NAMES
+    ========================================================= */
+
+    function validateAllParticipantNames() {
+
+        const cards = getNonEmptyParticipantCards();
+
+        // Validate manually entered participants.
+
+        for (let i = 0; i < cards.length; i++) {
+
+            const card = cards[i];
+
+            const arabicInput = card.querySelector(
+                '[name$="[full_name_ar]"]'
+            );
+
+            const englishInput = card.querySelector(
+                '[name$="[full_name]"]'
+            );
+
+            const result = validateNameFields(
+                arabicInput ? arabicInput.value : '',
+                englishInput ? englishInput.value : '',
+                i + 1
+            );
+
+            if (!result.valid) {
+
+                alert(result.message);
+
+                if (result.field === 'english') {
+                    englishInput?.focus();
+                } else {
+                    arabicInput?.focus();
                 }
 
-            }, 350);
+                return false;
+            }
+
+        }
+
+
+        // Validate pasted names.
+
+        const pastedNames = getPastedNames();
+
+        for (let i = 0; i < pastedNames.length; i++) {
+
+            const name = pastedNames[i].name;
+
+            if (!/\p{Script=Arabic}/u.test(name)) {
+
+                alert(
+                    isArabic
+                        ? `يجب إدخال الاسم الملصق بالحروف العربية في الصف ${i + 1}.`
+                        : `Pasted name must contain Arabic letters at row ${i + 1}.`
+                );
+
+                pastedNamesInput?.focus();
+
+                return false;
+            }
+
+            if (/\p{Script=Latin}/u.test(name)) {
+
+                alert(
+                    isArabic
+                        ? `لا يجوز استخدام الحروف الإنجليزية في الاسم الملصق في الصف ${i + 1}.`
+                        : `Pasted name must not contain Latin letters at row ${i + 1}.`
+                );
+
+                pastedNamesInput?.focus();
+
+                return false;
+            }
+
+        }
+
+        return true;
+
+    }
+
+
+    /* =========================================================
+       11. CHECK THAT SOMETHING HAS BEEN ENTERED
+    ========================================================= */
+
+    function hasEnrollmentInput() {
+
+        const hasSelected =
+            selectedContainer.querySelector(
+                'input[name$="[participant_id]"]'
+            ) !== null;
+
+        const hasManual =
+            getNonEmptyParticipantCards().length > 0;
+
+        const hasPasted =
+            getPastedNames().length > 0;
+
+        if (!hasSelected && !hasManual && !hasPasted) {
+
+            alert(
+                isArabic
+                    ? 'يرجى اختيار مشارك موجود أو إدخال اسم مشارك واحد على الأقل.'
+                    : 'Please select an existing participant or enter at least one participant name.'
+            );
+
+            return false;
+        }
+
+        return true;
+
+    }
+
+
+    /* =========================================================
+       12. MAP FORM ROWS TO DUPLICATE-CHECK ROWS
+       
+       Keep the same order as prepareRows():
+       1. Selected existing participants.
+       2. Manual participant cards.
+       3. Pasted names.
+    ========================================================= */
+
+    function getPreparedRowTargets() {
+
+        const targets = [];
+
+        // Selected existing participants first.
+
+        selectedContainer.querySelectorAll(
+            'input[name$="[participant_id]"]'
+        ).forEach(function (input) {
+
+            targets.push({
+                type: 'existing',
+                element: input
+            });
+
         });
 
 
-        /*
-         * DUPLICATE REVIEW
-         */
+        // Then manual participant cards.
 
-        let duplicateCheckRunning = false;
-        let duplicateCheckPassed = false;
+        getNonEmptyParticipantCards().forEach(function (card) {
 
-
-        /*
-         * GET NON-EMPTY MANUAL PARTICIPANT CARDS
-         */
-
-        function getNonEmptyParticipantCards() {
-
-            return Array.from(
-                gridBody.querySelectorAll('.participant-entry')
-            ).filter(function(card) {
-
-                const fields = card.querySelectorAll(
-                    'input:not([type="hidden"]), select, textarea'
-                );
-
-                return Array.from(fields).some(function(field) {
-                    return field.value.trim() !== '';
-                });
+            targets.push({
+                type: 'card',
+                card: card
             });
-        }
+
+        });
 
 
-        /*
-         * GET PASTED ARABIC NAMES
-         */
+        // Finally pasted names.
 
-        function getPastedNames() {
+        getPastedNames().forEach(function (item) {
 
-            const textarea = document.getElementById('pastedNames');
+            targets.push({
+                type: 'paste',
+                index: item.index,
+                name: item.name
+            });
 
-            if (!textarea || !textarea.value.trim()) {
-                return [];
-            }
+        });
 
-            return textarea.value
-                .split(/[\r\n,;]+/)
-                .map(function(name, index) {
-                    return {
-                        index: index,
-                        name: name.trim()
-                    };
-                })
-                .filter(item => item.name !== '');
-        }
+        return targets;
 
-
-/*
- * VALIDATE ARABIC AND ENGLISH NAME FIELDS
- */
-
-function validateNameFields(arabicName, englishName, rowNumber) {
-
-    const arabic = arabicName.trim();
-    const english = englishName.trim();
-
-    const messages = {
-        arabicRequired: isArabic
-            ? `الاسم العربي مطلوب في الصف ${rowNumber}.`
-            : `Arabic full name is required at row ${rowNumber}.`,
-
-        arabicLetters: isArabic
-            ? `يجب إدخال الاسم العربي بالحروف العربية فقط في الصف ${rowNumber}.`
-            : `Arabic name must contain Arabic letters only at row ${rowNumber}.`,
-
-        arabicLatin: isArabic
-            ? `لا يجوز استخدام الحروف الإنجليزية في الاسم العربي في الصف ${rowNumber}.`
-            : `Arabic name must not contain Latin letters at row ${rowNumber}.`,
-
-        englishArabic: isArabic
-            ? `لا يجوز استخدام الحروف العربية في الاسم الإنجليزي في الصف ${rowNumber}.`
-            : `English name must not contain Arabic letters at row ${rowNumber}.`
-    };
-
-    if (arabic === '') {
-        return {
-            valid: false,
-            message: messages.arabicRequired
-        };
     }
 
-    // Arabic field must contain Arabic letters.
-    if (!/\p{Script=Arabic}/u.test(arabic)) {
-        return {
-            valid: false,
-            message: messages.arabicLetters
-        };
-    }
 
-    // Arabic field must not contain Latin letters.
-    if (/\p{Script=Latin}/u.test(arabic)) {
-        return {
-            valid: false,
-            message: messages.arabicLatin
-        };
-    }
+    /* =========================================================
+       13. DUPLICATE CONFIRMATION INPUTS
+    ========================================================= */
 
-    // English field is optional but must not contain Arabic letters.
-    if (english !== '' && /\p{Script=Arabic}/u.test(english)) {
-        return {
-            valid: false,
-            message: messages.englishArabic
-        };
-    }
+    function getConfirmationInput(target) {
 
-    return {
-        valid: true,
-        message: ''
-    };
-}
+        if (target.type === 'card') {
 
-
-/*
- * VALIDATE ALL MANUAL AND PASTED NAMES
- */
-
-function validateAllParticipantNames() {
-
-    const cards = getNonEmptyParticipantCards();
-
-    // Validate manually entered participants.
-    for (let i = 0; i < cards.length; i++) {
-
-        const card = cards[i];
-
-        const arabicInput = card.querySelector(
-            '[name$="[full_name_ar]"]'
-        );
-
-        const englishInput = card.querySelector(
-            '[name$="[full_name]"]'
-        );
-
-        const result = validateNameFields(
-            arabicInput ? arabicInput.value : '',
-            englishInput ? englishInput.value : '',
-            i + 1
-        );
-
-        if (!result.valid) {
-
-            alert(result.message);
-
-            if (result.message.includes('English name') ||
-                result.message.includes('الاسم الإنجليزي')) {
-
-                englishInput?.focus();
-
-            } else {
-
-                arabicInput?.focus();
-            }
-
-            return false;
-        }
-    }
-
-    // Validate pasted Arabic names.
-    const pastedNames = getPastedNames();
-
-    for (let i = 0; i < pastedNames.length; i++) {
-
-        const name = pastedNames[i].name;
-
-        if (!/\p{Script=Arabic}/u.test(name)) {
-
-            alert(
-                isArabic
-                    ? `يجب إدخال الاسم الملصق بالحروف العربية فقط في الصف ${i + 1}.`
-                    : `Pasted name must contain Arabic letters only at row ${i + 1}.`
+            return target.card.querySelector(
+                '[name$="[allow_duplicate_name]"]'
             );
 
-            document.getElementById('pastedNames')?.focus();
-
-            return false;
         }
 
-        if (/\p{Script=Latin}/u.test(name)) {
+        if (target.type === 'paste') {
 
-            alert(
-                isArabic
-                    ? `لا يجوز استخدام الحروف الإنجليزية في الاسم الملصق في الصف ${i + 1}.`
-                    : `Pasted name must not contain Latin letters at row ${i + 1}.`
+            return form.querySelector(
+                '[name="pasted_duplicate_confirmations[' +
+                target.index +
+                ']"]'
             );
 
-            document.getElementById('pastedNames')?.focus();
-
-            return false;
         }
+
+        return null;
+
     }
 
-    return true;
-}
 
-        /*
-         * MAP CONTROLLER ROW INDEXES TO THEIR FORM ELEMENTS
-         *
-         * prepareRows() processes:
-         * 1. Selected existing participants.
-         * 2. Non-empty manual participant cards.
-         * 3. Pasted names.
-         *
-         * The selected participant container appears before
-         * the manual cards in the HTML form.
-         */
+    function isDuplicateConfirmed(target) {
+
+        const input = getConfirmationInput(target);
+
+        return input !== null && input.value === '1';
+
+    }
 
 
-        function getPreparedRowTargets() {
+    function setDuplicateConfirmation(target, confirmed) {
 
-            const gridTargets = [];
+        let input = getConfirmationInput(target);
 
-            /*
-             * Collect selected existing participants.
-             */
+        if (!input) {
 
-            selectedContainer.querySelectorAll(
-                'input[name$="[participant_id]"]'
-            ).forEach(function(input) {
+            input = document.createElement('input');
 
-                const match = input.name.match(
-                    /participants\[(\d+)\]/
-                );
+            input.type = 'hidden';
 
-                if (match) {
-                    gridTargets.push({
-                        type: 'existing',
-                        formIndex: Number(match[1]),
-                        element: input
-                    });
-                }
-            });
+            if (target.type === 'card') {
 
+                input.name = 'allow_duplicate_name';
 
-            /*
-             * Collect non-empty manual participant cards.
-             */
+                target.card.appendChild(input);
 
-            getNonEmptyParticipantCards().forEach(function(card) {
+            } else if (target.type === 'paste') {
 
-                const input = card.querySelector(
-                    '[name$="[full_name_ar]"]'
-                );
-
-                if (!input) {
-                    return;
-                }
-
-                const match = input.name.match(
-                    /participants\[(\d+)\]/
-                );
-
-                if (match) {
-                    gridTargets.push({
-                        type: 'card',
-                        formIndex: Number(match[1]),
-                        index: match[1],
-                        card: card
-                    });
-                }
-            });
-
-
-            /*
-             * IMPORTANT:
-             * PHP processes participants[] in numeric-key order.
-             * Match that exact order here.
-             */
-
-            gridTargets.sort(function(a, b) {
-                return a.formIndex - b.formIndex;
-            });
-
-
-            const targets = gridTargets;
-
-
-            /*
-             * Pasted names are processed after the grid.
-             */
-
-            getPastedNames().forEach(function(item) {
-
-                targets.push({
-                    type: 'paste',
-                    index: item.index,
-                    name: item.name
-                });
-            });
-
-            return targets;
-        }
-
-
-        /*
-         * GET DUPLICATE CONFIRMATION INPUT
-         */
-
-        function getConfirmationInput(target) {
-
-            if (target.type === 'card' && target.index !== null) {
-
-                return target.card.querySelector(
-                    '[name="participants[' +
+                input.name =
+                    'pasted_duplicate_confirmations[' +
                     target.index +
-                    '][allow_duplicate_name]"]'
-                );
+                    ']';
+
+                form.appendChild(input);
+
             }
 
-            if (target.type === 'paste') {
-
-                return form.querySelector(
-                    '[name="pasted_duplicate_confirmations[' +
-                    target.index +
-                    ']"]'
-                );
-            }
-
-            return null;
         }
 
-
-        /*
-         * CHECK WHETHER THE USER HAS CONFIRMED A DUPLICATE
-         */
-
-        function isDuplicateConfirmed(target) {
-
-            const input = getConfirmationInput(target);
-
-            return input && input.value === '1';
-        }
-
-
-        /*
-         * SAVE DUPLICATE CONFIRMATION
-         */
-
-        function setDuplicateConfirmation(target, confirmed) {
-
-            let input = getConfirmationInput(target);
-
-            if (!input) {
-
-                input = document.createElement('input');
-
-                input.type = 'hidden';
-
-                if (target.type === 'card') {
-
-                    input.name =
-                        'participants[' +
-                        target.index +
-                        '][allow_duplicate_name]';
-
-                    target.card.appendChild(input);
-
-                } else if (target.type === 'paste') {
-
-                    input.name =
-                        'pasted_duplicate_confirmations[' +
-                        target.index +
-                        ']';
-
-                    form.appendChild(input);
-                }
-            }
-
+        if (input) {
             input.value = confirmed ? '1' : '0';
         }
 
-
-        /*
-         * RENDER DUPLICATE REVIEW
-         */
+    }
 
 
-        function renderDuplicateReview(matches, targets) {
+    /* =========================================================
+       14. RENDER DUPLICATE REVIEW
+    ========================================================= */
 
-            const panel = document.getElementById(
-                'duplicateReviewPanel'
+    function renderDuplicateReview(matches, targets) {
+
+        const panel = document.getElementById('duplicateReviewPanel');
+        const message = document.getElementById('duplicateReviewMessage');
+        const list = document.getElementById('duplicateReviewList');
+
+        if (!panel || !message || !list) {
+            console.error('Duplicate review elements could not be found.');
+            return;
+        }
+
+        list.innerHTML = '';
+
+        message.textContent = tr.continue_after_review;
+
+        matches.forEach(function (duplicate) {
+
+            const target = targets[Number(duplicate.row_index)];
+
+            if (!target || target.type === 'existing') {
+                return;
+            }
+
+            const reviewCard = document.createElement('div');
+
+            reviewCard.className =
+                'border rounded bg-white p-3 mb-3';
+
+            let html = `
+
+                <div class="mb-3">
+
+                    <div class="participant-name-ar">
+                        ${escapeHtml(duplicate.full_name_ar || '')}
+                    </div>
+
+                    ${duplicate.full_name ? `
+                        <div class="participant-name-en">
+                            ${escapeHtml(duplicate.full_name)}
+                        </div>
+                    ` : ''}
+
+                </div>
+
+            `;
+
+            if (duplicate.duplicate_in_submission) {
+
+                html += `
+
+                    <div class="alert alert-warning py-2">
+                        ${escapeHtml(tr.duplicate_submission)}
+                    </div>
+
+                `;
+
+            }
+
+            if (
+                duplicate.matches &&
+                duplicate.matches.length > 0
+            ) {
+
+                html += `
+
+                    <div class="fw-semibold mb-2">
+                        ${escapeHtml(tr.duplicate_database)}
+                    </div>
+
+                `;
+
+                duplicate.matches.forEach(function (participant, index) {
+
+                    html += `
+
+                        <div class="border rounded p-3 mb-2">
+
+                            <div class="participant-name-ar">
+                                ${escapeHtml(participant.full_name_ar || '')}
+                            </div>
+
+                            ${participant.full_name ? `
+                                <div class="participant-name-en">
+                                    ${escapeHtml(participant.full_name)}
+                                </div>
+                            ` : ''}
+
+                            <div class="small text-muted mt-1">
+                                ${escapeHtml(tr.code)}:
+                                ${escapeHtml(participant.participant_code || '')}
+                            </div>
+
+                            <div class="small text-muted">
+                                ${escapeHtml(tr.national_id)}:
+                                ${escapeHtml(participant.national_id || '')}
+                            </div>
+
+                            <div class="small text-muted mb-2">
+                                ${escapeHtml(tr.mobile)}:
+                                ${escapeHtml(participant.mobile || '')}
+                            </div>
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-primary use-existing-participant"
+                                data-match-index="${index}">
+
+                                ${escapeHtml(tr.use_existing)}
+
+                            </button>
+
+                        </div>
+
+                    `;
+
+                });
+
+            }
+
+            html += `
+
+                <div class="form-check border-top pt-3 mt-3">
+
+                    <input
+                        class="form-check-input duplicate-confirmation"
+                        type="checkbox"
+                        id="duplicate-confirm-${Number(duplicate.row_index)}">
+
+                    <label
+                        class="form-check-label"
+                        for="duplicate-confirm-${Number(duplicate.row_index)}">
+
+                        ${escapeHtml(tr.confirm_different)}
+
+                    </label>
+
+                </div>
+
+            `;
+
+            reviewCard.innerHTML = html;
+
+
+            // Restore any previous confirmation.
+
+            const checkbox = reviewCard.querySelector(
+                '.duplicate-confirmation'
             );
 
-            const message = document.getElementById(
-                'duplicateReviewMessage'
+            checkbox.checked = isDuplicateConfirmed(target);
+
+
+            // Save confirmation when checkbox changes.
+
+            checkbox.addEventListener('change', function () {
+
+                setDuplicateConfirmation(
+                    target,
+                    checkbox.checked
+                );
+
+            });
+
+
+            // Reuse an existing participant.
+
+            reviewCard.querySelectorAll(
+                '.use-existing-participant'
+            ).forEach(function (button) {
+
+                button.addEventListener('click', function () {
+
+                    const matchIndex = Number(
+                        button.dataset.matchIndex
+                    );
+
+                    const participant =
+                        duplicate.matches[matchIndex];
+
+                    if (!participant) {
+                        return;
+                    }
+
+                    if (target.type === 'card') {
+
+                        target.card.remove();
+
+                        updateCardNumbers();
+
+                    }
+
+                    if (target.type === 'paste') {
+
+                        const names = pastedNamesInput.value.split(/[\r\n,;]+/);
+
+                        names[target.index] = '';
+
+                        pastedNamesInput.value = names
+                            .filter(name => name.trim() !== '')
+                            .join('\n');
+
+                    }
+
+                    addExistingParticipant(participant);
+
+                    const confirmation = getConfirmationInput(target);
+
+                    if (confirmation) {
+                        confirmation.remove();
+                    }
+
+                    hideDuplicatePanel();
+
+                });
+
+            });
+
+
+            list.appendChild(reviewCard);
+
+        });
+
+        showDuplicatePanel();
+
+    }
+
+
+    /* =========================================================
+       15. DUPLICATE CHECK REQUEST
+    ========================================================= */
+
+    async function checkDuplicates() {
+
+        const formData = new FormData(form);
+
+        const response = await fetch(duplicateCheckUrl, {
+
+            method: 'POST',
+
+            body: formData,
+
+            headers: {
+                'Accept': 'application/json'
+            }
+
+        });
+
+        let result;
+
+        try {
+            result = await response.json();
+        } catch (error) {
+            throw new Error('Invalid response from the server.');
+        }
+
+        if (!response.ok || !result.success) {
+
+            throw new Error(
+                result.message || tr.duplicate_check_error
             );
 
-            const list = document.getElementById(
-                'duplicateReviewList'
-            );
+        }
 
-            list.innerHTML = '';
+        return result;
 
-            message.textContent = tr.continue_after_review;
+    }
 
 
-            matches.forEach(function(duplicate) {
+    /* =========================================================
+       16. FORM SUBMISSION
+    ========================================================= */
 
-                const target = targets[
-                    Number(duplicate.row_index)
-                ];
+    form.addEventListener('submit', async function (event) {
+
+        event.preventDefault();
+
+        if (duplicateCheckRunning) {
+            return;
+        }
+
+        hideDuplicatePanel();
+
+        // Validate that at least one participant was entered.
+
+        if (!hasEnrollmentInput()) {
+            return;
+        }
+
+        // Validate Arabic and English names.
+
+        if (!validateAllParticipantNames()) {
+            return;
+        }
+
+        duplicateCheckRunning = true;
+
+        saveButton.disabled = true;
+
+        const originalButtonText = saveButton.textContent;
+
+        saveButton.textContent = tr.checking_duplicates;
+
+        try {
+
+            const targets = getPreparedRowTargets();
+
+            const result = await checkDuplicates();
+
+            // No possible duplicates: submit normally.
+
+            if (!result.has_matches || !result.data || result.data.length === 0) {
+
+                form.submit();
+
+                return;
+            }
+
+
+            // Check whether every duplicate has been confirmed.
+
+            let allConfirmed = true;
+
+            result.data.forEach(function (duplicate) {
+
+                const target = targets[Number(duplicate.row_index)];
 
                 if (!target || target.type === 'existing') {
                     return;
                 }
 
-
-                const reviewCard = document.createElement('div');
-
-                reviewCard.className =
-                    'border rounded bg-white p-3 mb-3';
-
-
-                const submittedName =
-                    duplicate.full_name_ar ||
-                    duplicate.full_name ||
-                    target.name ||
-                    '';
-
-
-                let html = `
-            <div class="fw-bold mb-3">
-                ${escapeHtml(submittedName)}
-            </div>
-        `;
-
-
-                if (duplicate.duplicate_in_submission) {
-
-                    html += `
-                <div class="alert alert-warning py-2">
-                    ${escapeHtml(tr.duplicate_submission)}
-                </div>
-            `;
+                if (!isDuplicateConfirmed(target)) {
+                    allConfirmed = false;
                 }
 
-
-                if (
-                    duplicate.matches &&
-                    duplicate.matches.length > 0
-                ) {
-
-                    html += `
-                <div class="fw-semibold mb-2">
-                    ${escapeHtml(tr.duplicate_database)}
-                </div>
-            `;
-
-
-                    duplicate.matches.forEach(function(participant, index) {
-
-                        const displayName =
-                            participant.full_name_ar ||
-                            participant.full_name ||
-                            '';
-
-                        html += `
-                    <div class="border rounded p-3 mb-2">
-
-                        <div class="fw-semibold">
-                            ${escapeHtml(displayName)}
-                        </div>
-
-                        ${
-                            participant.full_name &&
-                            participant.full_name_ar
-                            ? `
-                                <div class="small text-muted">
-                                    ${escapeHtml(participant.full_name)}
-                                </div>
-                            `
-                            : ''
-                        }
-
-                        <div class="small text-muted">
-                            ${escapeHtml(tr.code)}:
-                            ${escapeHtml(
-                                participant.participant_code || ''
-                            )}
-                        </div>
-
-                        <div class="small text-muted">
-                            ${escapeHtml(tr.national_id)}:
-                            ${escapeHtml(
-                                participant.national_id || ''
-                            )}
-                        </div>
-
-                        <div class="small text-muted mb-2">
-                            ${escapeHtml(tr.mobile)}:
-                            ${escapeHtml(
-                                participant.mobile || ''
-                            )}
-                        </div>
-
-                        <button
-                            type="button"
-                            class="btn btn-sm btn-outline-primary use-existing-participant"
-                            data-match-index="${index}">
-
-                            ${escapeHtml(tr.use_existing)}
-
-                        </button>
-
-                    </div>
-                `;
-                    });
-                }
-
-
-                html += `
-            <div class="form-check border-top pt-3 mt-3">
-
-                <input
-                    class="form-check-input duplicate-confirmation"
-                    type="checkbox"
-                    id="duplicate-confirm-${Number(duplicate.row_index)}">
-
-                <label
-                    class="form-check-label"
-                    for="duplicate-confirm-${Number(duplicate.row_index)}">
-
-                    ${escapeHtml(tr.confirm_different)}
-
-                </label>
-
-            </div>
-        `;
-
-
-                reviewCard.innerHTML = html;
-
-
-                /*
-                 * DIFFERENT PERSON CONFIRMATION
-                 */
-
-                const checkbox = reviewCard.querySelector(
-                    '.duplicate-confirmation'
-                );
-
-                checkbox.checked = isDuplicateConfirmed(target);
-
-                checkbox.addEventListener('change', function() {
-
-                    setDuplicateConfirmation(
-                        target,
-                        checkbox.checked
-                    );
-                });
-
-
-                /*
-                 * USE AN EXISTING PARTICIPANT
-                 */
-
-                reviewCard.querySelectorAll(
-                    '.use-existing-participant'
-                ).forEach(function(button) {
-
-                    button.addEventListener('click', function() {
-
-                        const matchIndex = Number(
-                            button.dataset.matchIndex
-                        );
-
-                        const participant =
-                            duplicate.matches[matchIndex];
-
-                        if (!participant) {
-                            return;
-                        }
-
-
-                        // Remove the new manual entry.
-
-                        if (target.type === 'card') {
-
-                            target.card.remove();
-
-                            updateCardNumbers();
-                        }
-
-
-                        // Remove the corresponding pasted name.
-
-                        if (target.type === 'paste') {
-
-                            const textarea = document.getElementById(
-                                'pastedNames'
-                            );
-
-                            const names = textarea.value.split(
-                                /[\r\n,;]+/
-                            );
-
-                            names[target.index] = '';
-
-                            textarea.value = names
-                                .filter(name => name.trim() !== '')
-                                .join('\n');
-                        }
-
-
-                        // Add the existing participant to the selection.
-
-                        addExistingParticipant(participant);
-
-
-                        // Remove the confirmation for this entry.
-
-                        const confirmation =
-                            getConfirmationInput(target);
-
-                        if (confirmation) {
-                            confirmation.remove();
-                        }
-
-
-                        // Close the review panel.
-
-                        panel.classList.add('d-none');
-
-                        list.innerHTML = '';
-
-                    });
-                });
-
-
-                list.appendChild(reviewCard);
             });
 
 
-            panel.classList.remove('d-none');
-
-            panel.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }
-
-        /*
-         * SUBMIT FORM WITH DUPLICATE CHECK
-         */
-
-   
-/*
- * SUBMIT FORM WITH LANGUAGE VALIDATION
- * AND DUPLICATE CHECK
- */
-
-form.addEventListener('submit', async function(event) {
-
-    if (duplicateCheckPassed) {
-        return;
-    }
-
-    event.preventDefault();
-
-    if (duplicateCheckRunning) {
-        return;
-    }
-
-    // First validate Arabic and English names.
-    if (!validateAllParticipantNames()) {
-        return;
-    }
-
-    const cards = getNonEmptyParticipantCards();
-
-    const selectedCount = selectedContainer.querySelectorAll(
-        'input[name$="[participant_id]"]'
-    ).length;
-
-    const pastedNames = getPastedNames();
-
-    if (
-        cards.length === 0 &&
-        selectedCount === 0 &&
-        pastedNames.length === 0
-    ) {
-        alert(tr.duplicate_check_error);
-        return;
-    }
-
-    duplicateCheckRunning = true;
-
-    const saveButton = document.getElementById('saveEnrollments');
-
-    const originalButtonText = saveButton.textContent;
-
-    saveButton.disabled = true;
-    saveButton.textContent = tr.checking_duplicates;
-
-    try {
-
-        const response = await fetch(
-            duplicateCheckUrl, {
-                method: 'POST',
-                body: new FormData(form),
-                headers: {
-                    'Accept': 'application/json'
-                }
-            }
-        );
-
-        // Read JSON even when the server returns HTTP 422.
-        let result;
-
-        try {
-            result = await response.json();
-        } catch (jsonError) {
-            throw new Error('Invalid server response.');
-        }
-
-        // Display server-side validation errors.
-        if (!response.ok || !result.success) {
-
-            alert(
-                result.message ||
-                tr.duplicate_check_error
-            );
-
-            return;
-        }
-
-        const panel = document.getElementById(
-            'duplicateReviewPanel'
-        );
-
-        if (
-            result.has_matches &&
-            Array.isArray(result.data) &&
-            result.data.length > 0
-        ) {
-
-            const targets = getPreparedRowTargets();
-
-            const allConfirmed = result.data.every(
-                function(duplicate) {
-
-                    const target = targets[
-                        Number(duplicate.row_index)
-                    ];
-
-                    return (
-                        target &&
-                        isDuplicateConfirmed(target)
-                    );
-                }
-            );
+            // Show review if any duplicate is not confirmed.
 
             if (!allConfirmed) {
 
@@ -2354,33 +2393,40 @@ form.addEventListener('submit', async function(event) {
 
                 return;
             }
+
+
+            // All possible duplicates have been reviewed.
+            // Submit the original form to the enrollment route.
+
+            form.submit();
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert(
+                error.message || tr.duplicate_check_error
+            );
+
+        } finally {
+
+            duplicateCheckRunning = false;
+
+            saveButton.disabled = false;
+
+            saveButton.textContent = originalButtonText;
+
         }
 
-        // All checks passed or duplicates were confirmed.
-        panel.classList.add('d-none');
+    });
 
-        duplicateCheckPassed = true;
 
-        form.submit();
+    /* =========================================================
+       17. INITIALIZATION
+    ========================================================= */
 
-    } catch (error) {
-
-        console.error(error);
-
-        alert(tr.duplicate_check_error);
-
-    } finally {
-
-        duplicateCheckRunning = false;
-
-        saveButton.disabled = false;
-
-        saveButton.textContent = originalButtonText;
-    }
+    updateCardNumbers();
 
 });
 
-
-
-    });
 </script>
