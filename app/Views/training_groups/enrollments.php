@@ -1971,29 +1971,42 @@ document.addEventListener('DOMContentLoaded', function () {
        13. DUPLICATE CONFIRMATION INPUTS
     ========================================================= */
 
-    function getConfirmationInput(target) {
+ 
+function getConfirmationInput(target) {
 
-        if (target.type === 'card') {
+    if (target.type === 'card') {
 
-            return target.card.querySelector(
-                '[name$="[allow_duplicate_name]"]'
-            );
+        const nameInput = target.card.querySelector(
+            '[name$="[full_name_ar]"]'
+        );
 
+        if (!nameInput) {
+            return null;
         }
 
-        if (target.type === 'paste') {
+        const match = nameInput.name.match(
+            /participants\[(\d+)\]/
+        );
 
-            return form.querySelector(
-                '[name="pasted_duplicate_confirmations[' +
-                target.index +
-                ']"]'
-            );
-
+        if (!match) {
+            return null;
         }
 
-        return null;
-
+        return target.card.querySelector(
+            `[name="participants[${match[1]}][allow_duplicate_name]"]`
+        );
     }
+
+    if (target.type === 'paste') {
+
+        return form.querySelector(
+            `[name="pasted_duplicate_confirmations[${target.index}]"]`
+        );
+    }
+
+    return null;
+}
+
 
 
     function isDuplicateConfirmed(target) {
@@ -2005,41 +2018,53 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
-    function setDuplicateConfirmation(target, confirmed) {
+function setDuplicateConfirmation(target, confirmed) {
 
-        let input = getConfirmationInput(target);
+    let input = getConfirmationInput(target);
 
-        if (!input) {
+    if (!input) {
 
-            input = document.createElement('input');
+        input = document.createElement('input');
 
-            input.type = 'hidden';
+        input.type = 'hidden';
 
-            if (target.type === 'card') {
+        if (target.type === 'card') {
 
-                input.name = 'allow_duplicate_name';
+            const nameInput = target.card.querySelector(
+                '[name$="[full_name_ar]"]'
+            );
 
-                target.card.appendChild(input);
-
-            } else if (target.type === 'paste') {
-
-                input.name =
-                    'pasted_duplicate_confirmations[' +
-                    target.index +
-                    ']';
-
-                form.appendChild(input);
-
+            if (!nameInput) {
+                return;
             }
 
-        }
+            const match = nameInput.name.match(
+                /participants\[(\d+)\]/
+            );
 
-        if (input) {
-            input.value = confirmed ? '1' : '0';
-        }
+            if (!match) {
+                return;
+            }
 
+            input.name =
+                `participants[${match[1]}][allow_duplicate_name]`;
+
+            target.card.appendChild(input);
+
+        } else if (target.type === 'paste') {
+
+            input.name =
+                `pasted_duplicate_confirmations[${target.index}]`;
+
+            form.appendChild(input);
+
+        } else {
+            return;
+        }
     }
 
+    input.value = confirmed ? '1' : '0';
+}
 
     /* =========================================================
        14. RENDER DUPLICATE REVIEW

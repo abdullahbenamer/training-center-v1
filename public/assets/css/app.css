@@ -657,3 +657,48 @@ textarea,
     margin-top: 2px;
 }
 
+
+/* ==========================================
+   PARTICIPANT NAME TYPOGRAPHY
+========================================== */
+
+/* Arabic participant name */
+.participant-name-ar {
+    color: #183153;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.7;
+    margin-bottom: 3px;
+}
+
+/* English participant name */
+.participant-name-en {
+    color: #2563eb;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.6;
+    margin-top: 2px;
+}
+
+/* Participant identification details */
+.participant-entry .small.text-muted,
+#participantSearchResults .small.text-muted,
+#selectedParticipants .small.text-muted,
+#duplicateReviewList .small.text-muted {
+    color: #64748b !important;
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+/* Duplicate review participant names */
+#duplicateReviewList .participant-name-ar {
+    color: #183153;
+}
+
+#duplicateReviewList .participant-name-en {
+    color: #2563eb;
+}
+
+
