@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -12,9 +13,9 @@ final class ParticipantModel extends Model
      * Retrieve participants with optional search and status filters.
      */
 
-public function all(array $filters = []): array
-{
-    $sql = "
+    public function all(array $filters = []): array
+    {
+        $sql = "
         SELECT
             p.participant_id,
             p.participant_code,
@@ -39,15 +40,15 @@ public function all(array $filters = []): array
         WHERE 1 = 1
     ";
 
-    $params = [];
+        $params = [];
 
-    // Search filter
-    $search = trim((string) ($filters['search'] ?? ''));
+        // Search filter
+        $search = trim((string) ($filters['search'] ?? ''));
 
-    if ($search !== '') {
-        $search = '%' . $search . '%';
+        if ($search !== '') {
+            $search = '%' . $search . '%';
 
-        $sql .= "
+            $sql .= "
             AND (
                 p.participant_code LIKE :search_code
                 OR p.full_name LIKE :search_name
@@ -59,33 +60,33 @@ public function all(array $filters = []): array
             )
         ";
 
-        $params['search_code'] = $search;
-        $params['search_name'] = $search;
-        $params['search_name_ar'] = $search;
-        $params['search_national_id'] = $search;
-        $params['search_passport'] = $search;
-        $params['search_email'] = $search;
-        $params['search_mobile'] = $search;
-    }
+            $params['search_code'] = $search;
+            $params['search_name'] = $search;
+            $params['search_name_ar'] = $search;
+            $params['search_national_id'] = $search;
+            $params['search_passport'] = $search;
+            $params['search_email'] = $search;
+            $params['search_mobile'] = $search;
+        }
 
-    // Status filter
-    $status = $filters['status'] ?? '';
+        // Status filter
+        $status = $filters['status'] ?? '';
 
-    if ($status === 'active') {
-        $sql .= " AND p.is_active = 1";
-    } elseif ($status === 'inactive') {
-        $sql .= " AND p.is_active = 0";
-    }
+        if ($status === 'active') {
+            $sql .= " AND p.is_active = 1";
+        } elseif ($status === 'inactive') {
+            $sql .= " AND p.is_active = 0";
+        }
 
-    $sql .= "
+        $sql .= "
         ORDER BY p.participant_id DESC
     ";
 
-    $stmt = $this->db->prepare($sql);
-    $stmt->execute($params);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     /**
      * Find one participant by database ID.
@@ -120,19 +121,19 @@ public function all(array $filters = []): array
     }
 
     /**
- * Retrieve the complete training enrollment history
- * for one participant.
- *
- * Includes course, event, group, customer,
- * enrollment status, dates, and agreed fee.
- */
-public function enrollmentHistory(int $participantId): array
-{
-    if ($participantId <= 0) {
-        return [];
-    }
+     * Retrieve the complete training enrollment history
+     * for one participant.
+     *
+     * Includes course, event, group, customer,
+     * enrollment status, dates, and agreed fee.
+     */
+    public function enrollmentHistory(int $participantId): array
+    {
+        if ($participantId <= 0) {
+            return [];
+        }
 
-    return $this->fetchAll("
+        return $this->fetchAll("
         SELECT
             pe.enrollment_id,
             pe.participant_id,
@@ -186,9 +187,9 @@ public function enrollmentHistory(int $participantId): array
             te.start_date DESC,
             pe.enrollment_id DESC
     ", [
-        'participant_id' => $participantId
-    ]);
-}
+            'participant_id' => $participantId
+        ]);
+    }
 
     /**
      * Retrieve active nationalities for the form dropdown.
@@ -226,33 +227,35 @@ public function enrollmentHistory(int $participantId): array
             $this->db->beginTransaction();
 
             $sql = "
-                INSERT INTO participants (
-                    participant_code,
-                    full_name,
-                    full_name_ar,
-                    national_id,
-                    passport_number,
-                    email,
-                    mobile,
-                    gender,
-                    nationality_id,
-                    date_of_birth,
-                    notes,
-                    is_active
-                ) VALUES (
-                    NULL,
-                    :full_name,
-                    :full_name_ar,
-                    :national_id,
-                    :passport_number,
-                    :email,
-                    :mobile,
-                    :gender,
-                    :nationality_id,
-                    :date_of_birth,
-                    :notes,
-                    1
-                )
+              INSERT INTO participants (
+    participant_code,
+    full_name,
+    full_name_ar,
+    photo_path,
+    national_id,
+    passport_number,
+    email,
+    mobile,
+    gender,
+    nationality_id,
+    date_of_birth,
+    notes,
+    is_active
+) VALUES (
+    NULL,
+    :full_name,
+    :full_name_ar,
+    :photo_path,
+    :national_id,
+    :passport_number,
+    :email,
+    :mobile,
+    :gender,
+    :nationality_id,
+    :date_of_birth,
+    :notes,
+    1
+)
             ";
 
             $stmt = $this->db->prepare($sql);
@@ -288,7 +291,6 @@ public function enrollmentHistory(int $participantId): array
             $this->db->commit();
 
             return $participantId;
-
         } catch (Throwable $e) {
 
             if ($this->db->inTransaction()) {
@@ -343,6 +345,45 @@ public function enrollmentHistory(int $participantId): array
     }
 
     /**
+ * Update participant photo path.
+ *
+ * This method is separate from personal information
+ * updates to prevent accidental photo removal.
+ */
+public function updatePhotoPath(
+    int $participantId,
+    ?string $photoPath
+): void {
+    if ($participantId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid participant ID.'
+        );
+    }
+
+    $photoPath = $this->nullableString($photoPath);
+
+    $stmt = $this->db->prepare("
+        UPDATE participants
+        SET photo_path = :photo_path
+        WHERE participant_id = :participant_id
+    ");
+
+    $stmt->execute([
+        'photo_path' => $photoPath,
+        'participant_id' => $participantId
+    ]);
+
+    if (
+        $stmt->rowCount() === 0 &&
+        !$this->find($participantId)
+    ) {
+        throw new RuntimeException(
+            'Participant not found.'
+        );
+    }
+}
+
+    /**
      * Deactivate a participant.
      */
     public function deactivate(int $participantId): void
@@ -351,85 +392,84 @@ public function enrollmentHistory(int $participantId): array
     }
 
     /**
- * Permanently delete a participant only when no
- * enrollment or payment history exists.
- */
-public function delete(int $participantId): void
-{
-    if ($participantId <= 0) {
-        throw new InvalidArgumentException(
-            'Invalid participant ID.'
-        );
-    }
+     * Permanently delete a participant only when no
+     * enrollment or payment history exists.
+     */
+    public function delete(int $participantId): void
+    {
+        if ($participantId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid participant ID.'
+            );
+        }
 
-    $this->db->beginTransaction();
+        $this->db->beginTransaction();
 
-    try {
-        // Lock the participant record.
-        $participant = $this->fetchOne("
+        try {
+            // Lock the participant record.
+            $participant = $this->fetchOne("
             SELECT participant_id
             FROM participants
             WHERE participant_id = :participant_id
             FOR UPDATE
         ", [
-            'participant_id' => $participantId
-        ]);
+                'participant_id' => $participantId
+            ]);
 
-        if (!$participant) {
-            throw new RuntimeException(
-                'Participant not found.'
-            );
-        }
+            if (!$participant) {
+                throw new RuntimeException(
+                    'Participant not found.'
+                );
+            }
 
-        // Check enrollment history.
-        $enrollmentCount = $this->fetchOne("
+            // Check enrollment history.
+            $enrollmentCount = $this->fetchOne("
             SELECT COUNT(*) AS total
             FROM participant_enrollments
             WHERE participant_id = :participant_id
         ", [
-            'participant_id' => $participantId
-        ]);
+                'participant_id' => $participantId
+            ]);
 
-        if ((int) ($enrollmentCount['total'] ?? 0) > 0) {
-            throw new RuntimeException(
-                'PARTICIPANT_HAS_ENROLLMENT_HISTORY'
-            );
-        }
+            if ((int) ($enrollmentCount['total'] ?? 0) > 0) {
+                throw new RuntimeException(
+                    'PARTICIPANT_HAS_ENROLLMENT_HISTORY'
+                );
+            }
 
-        // Check direct customer payment references.
-        $paymentCount = $this->fetchOne("
+            // Check direct customer payment references.
+            $paymentCount = $this->fetchOne("
             SELECT COUNT(*) AS total
             FROM customer_payments
             WHERE participant_id = :participant_id
         ", [
-            'participant_id' => $participantId
-        ]);
+                'participant_id' => $participantId
+            ]);
 
-        if ((int) ($paymentCount['total'] ?? 0) > 0) {
-            throw new RuntimeException(
-                'PARTICIPANT_HAS_PAYMENT_HISTORY'
-            );
-        }
+            if ((int) ($paymentCount['total'] ?? 0) > 0) {
+                throw new RuntimeException(
+                    'PARTICIPANT_HAS_PAYMENT_HISTORY'
+                );
+            }
 
-        // Safe to delete.
-        $this->execute("
+            // Safe to delete.
+            $this->execute("
             DELETE FROM participants
             WHERE participant_id = :participant_id
         ", [
-            'participant_id' => $participantId
-        ]);
+                'participant_id' => $participantId
+            ]);
 
-        $this->db->commit();
+            $this->db->commit();
+        } catch (Throwable $e) {
 
-    } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
 
-        if ($this->db->inTransaction()) {
-            $this->db->rollBack();
+            throw $e;
         }
-
-        throw $e;
     }
-}
 
     /**
      * Activate a participant.
@@ -470,138 +510,117 @@ public function delete(int $participantId): void
         }
     }
 
-  
-private function validateData(array $data): array
-{
-  $fullName = trim((string) ($data['full_name'] ?? ''));
 
-$fullNameAr = trim((string) ($data['full_name_ar'] ?? ''));
+    private function validateData(array $data): array
+    {
+        $fullName = trim((string) ($data['full_name'] ?? ''));
+        $fullNameAr = trim((string) ($data['full_name_ar'] ?? ''));
 
-// Arabic full name is mandatory.
-if ($fullNameAr === '') {
-    throw new InvalidArgumentException(
-        'Participant Arabic name is required.'
-    );
-}
+        // Arabic full name is mandatory.
+        // English full name is optional.
+        if ($fullNameAr === '') {
+            throw new InvalidArgumentException(
+                'Participant Arabic name is required.'
+            );
+        }
 
-// English name is optional, but must not contain Arabic letters.
-if (
-    $fullName !== '' &&
-    preg_match('/\p{Arabic}/u', $fullName)
-) {
-    throw new InvalidArgumentException(
-        'English name must not contain Arabic letters.'
-    );
-}
+        $email = trim((string) ($data['email'] ?? ''));
 
-// Arabic name must not contain Latin letters.
-if (preg_match('/\p{Latin}/u', $fullNameAr)) {
-    throw new InvalidArgumentException(
-        'Arabic name must not contain English letters.'
-    );
-}
+        if (
+            $email !== '' &&
+            !filter_var($email, FILTER_VALIDATE_EMAIL)
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid email address.'
+            );
+        }
 
-    // Arabic full name is mandatory.
-    // English full name is optional.
-    if ($fullNameAr === '') {
-        throw new InvalidArgumentException(
-            'Participant Arabic name is required.'
-        );
-    }
-
-    $email = trim((string) ($data['email'] ?? ''));
-
-    if (
-        $email !== '' &&
-        !filter_var($email, FILTER_VALIDATE_EMAIL)
-    ) {
-        throw new InvalidArgumentException(
-            'Invalid email address.'
-        );
-    }
-
-    $gender = strtoupper(
-        trim((string) ($data['gender'] ?? ''))
-    );
-
-    if (
-        $gender !== '' &&
-        !in_array($gender, ['MALE', 'FEMALE'], true)
-    ) {
-        throw new InvalidArgumentException(
-            'Invalid gender value.'
-        );
-    }
-
-    $dateOfBirth = trim(
-        (string) ($data['date_of_birth'] ?? '')
-    );
-
-    if ($dateOfBirth !== '') {
-        $date = DateTime::createFromFormat(
-            '!Y-m-d',
-            $dateOfBirth
+        $gender = strtoupper(
+            trim((string) ($data['gender'] ?? ''))
         );
 
         if (
-            !$date ||
-            $date->format('Y-m-d') !== $dateOfBirth
+            $gender !== '' &&
+            !in_array($gender, ['MALE', 'FEMALE'], true)
         ) {
             throw new InvalidArgumentException(
-                'Invalid date of birth.'
+                'Invalid gender value.'
             );
         }
-    }
 
-    $nationalityId = $data['nationality_id'] ?? null;
-
-    if ($nationalityId === '' || $nationalityId === null) {
-        $nationalityId = null;
-    } else {
-        $nationalityId = filter_var(
-            $nationalityId,
-            FILTER_VALIDATE_INT
+        $dateOfBirth = trim(
+            (string) ($data['date_of_birth'] ?? '')
         );
 
-        if ($nationalityId === false || $nationalityId <= 0) {
-            throw new InvalidArgumentException(
-                'Invalid nationality.'
+        if ($dateOfBirth !== '') {
+            $date = DateTime::createFromFormat(
+                '!Y-m-d',
+                $dateOfBirth
             );
+
+            if (
+                !$date ||
+                $date->format('Y-m-d') !== $dateOfBirth
+            ) {
+                throw new InvalidArgumentException(
+                    'Invalid date of birth.'
+                );
+            }
         }
+
+        $nationalityId = $data['nationality_id'] ?? null;
+
+        if ($nationalityId === '' || $nationalityId === null) {
+            $nationalityId = null;
+        } else {
+            $nationalityId = filter_var(
+                $nationalityId,
+                FILTER_VALIDATE_INT
+            );
+
+            if ($nationalityId === false || $nationalityId <= 0) {
+                throw new InvalidArgumentException(
+                    'Invalid nationality.'
+                );
+            }
+        }
+
+        return [
+            'full_name' => $fullName !== '' ? $fullName : null,
+
+            'full_name_ar' => $fullNameAr,
+
+            'photo_path' => $this->nullableString(
+                $data['photo_path'] ?? null
+            ),
+
+            'national_id' => $this->nullableString(
+                $data['national_id'] ?? null
+            ),
+
+            'passport_number' => $this->nullableString(
+                $data['passport_number'] ?? null
+            ),
+
+            'email' => $email !== '' ? $email : null,
+
+            'mobile' => $this->nullableString(
+                $data['mobile'] ?? null
+            ),
+
+            'gender' => $gender !== '' ? $gender : null,
+
+            'nationality_id' => $nationalityId,
+
+            'date_of_birth' => $dateOfBirth !== ''
+                ? $dateOfBirth
+                : null,
+
+            'notes' => $this->nullableString(
+                $data['notes'] ?? null
+            )
+        ];
     }
-
-    return [
-        'full_name' => $fullName !== '' ? $fullName : null,
-
-        'full_name_ar' => $fullNameAr,
-
-        'national_id' => $this->nullableString(
-            $data['national_id'] ?? null
-        ),
-
-        'passport_number' => $this->nullableString(
-            $data['passport_number'] ?? null
-        ),
-
-        'email' => $email !== '' ? $email : null,
-
-        'mobile' => $this->nullableString(
-            $data['mobile'] ?? null
-        ),
-
-        'gender' => $gender !== '' ? $gender : null,
-
-        'nationality_id' => $nationalityId,
-
-        'date_of_birth' => $dateOfBirth !== ''
-            ? $dateOfBirth
-            : null,
-
-        'notes' => $this->nullableString(
-            $data['notes'] ?? null
-        )
-    ];
-}
 
 
     /**
