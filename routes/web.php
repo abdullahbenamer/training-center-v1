@@ -113,6 +113,15 @@ $router->post(
     'EnrollmentController@withdraw'
 );
 
+// =====================================================
+// INSTRUCTOR MANAGEMENT
+// =====================================================
+
+$router->get(
+    '/instructors',
+    'InstructorController@index'
+);
+
 /*
  * RBAC verification route:
  * Only users whose roles.role_code is ADMIN can access this route.
