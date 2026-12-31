@@ -51,56 +51,58 @@ final class ParticipantController extends Controller
         );
     }
 
-    /**
-     * Save a new participant.
-     */
-    public function store(): void
-    {
-        Auth::requireLogin();
-        $this->checkCsrf();
+/**
+ * Save a new participant.
+ */
+public function store(): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
 
-        $model = new ParticipantModel();
+    $model = new ParticipantModel();
+    $participant = $this->inputData();
 
-        $participant = $this->inputData();
+    $uploadedPhotoPath = null;
 
-        try {
-            $participantId = $model->create($participant);
+    try {
+        $uploadedPhotoPath = $this->uploadParticipantPhoto();
 
-            Auth::flash(
-                'success',
-                'Participant created successfully.'
-            );
+        $participant['photo_path'] = $uploadedPhotoPath;
 
-            $this->redirect('/participants/' . $participantId);
+        $participantId = $model->create($participant);
 
-        } catch (InvalidArgumentException $e) {
+        Auth::flash(
+            'success',
+            'Participant created successfully.'
+        );
 
-            $this->showForm(
-                $model,
-                $participant,
-             ['general' => $this->translateValidationError($e->getMessage())],
-                'Create Participant'
-            );
+        $this->redirect('/participants/' . $participantId);
 
-        } catch (PDOException $e) {
+    } catch (Throwable $e) {
 
-            if ((string) $e->getCode() === '23000') {
-                $message = 'A database constraint was violated. '
-                    . 'Please check the participant information.';
-            } else {
-                $message = 'Unable to save the participant. '
-                    . 'Please try again.';
-            }
-
-            $this->showForm(
-                $model,
-                $participant,
-                ['general' => $this->translateValidationError($e->getMessage())],
-                'Create Participant'
-            );
+        // Remove uploaded file if database saving failed.
+        if ($uploadedPhotoPath !== null) {
+            $this->deleteParticipantPhoto($uploadedPhotoPath);
         }
-    }
 
+        if ($e instanceof InvalidArgumentException) {
+            $message = $this->translateValidationError(
+                $e->getMessage()
+            );
+        } elseif ($e instanceof RuntimeException) {
+            $message = $e->getMessage();
+        } else {
+            $message = 'Unable to save the participant. Please try again.';
+        }
+
+        $this->showForm(
+            $model,
+            $participant,
+            ['general' => $message],
+            'Create Participant'
+        );
+    }
+}
     /**
      * Display participant profile.
      */
@@ -163,72 +165,88 @@ final class ParticipantController extends Controller
         );
     }
 
-    /**
-     * Update participant personal information.
-     */
-    public function update(string $id): void
-    {
-        Auth::requireLogin();
-        $this->checkCsrf();
+  /**
+ * Update participant personal information and photo.
+ */
+public function update(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
 
-        $participantId = (int) $id;
+    $participantId = (int) $id;
 
-        if ($participantId <= 0) {
-            $this->abort(404, 'Participant not found.');
-        }
-
-        $model = new ParticipantModel();
-
-        $existingParticipant = $model->find($participantId);
-
-        if (!$existingParticipant) {
-            $this->abort(404, 'Participant not found.');
-        }
-
-        $participant = $this->inputData();
-
-        // Preserve the permanent participant number and ID.
-        $participant['participant_id'] = $participantId;
-        $participant['participant_code'] =
-            $existingParticipant['participant_code'];
-
-        try {
-            $model->update($participantId, $participant);
-
-            Auth::flash(
-                'success',
-                'Participant updated successfully.'
-            );
-
-            $this->redirect('/participants/' . $participantId);
-
-        } catch (InvalidArgumentException $e) {
-
-            $this->showForm(
-                $model,
-                $participant,
-                ['general' => $this->translateValidationError($e->getMessage())],
-                'Edit Participant'
-            );
-
-        } catch (PDOException $e) {
-
-            if ((string) $e->getCode() === '23000') {
-                $message = 'A database constraint was violated. '
-                    . 'Please check the participant information.';
-            } else {
-                $message = 'Unable to update the participant. '
-                    . 'Please try again.';
-            }
-
-            $this->showForm(
-                $model,
-                $participant,
-                ['general' => $this->translateValidationError($e->getMessage())],
-                'Edit Participant'
-            );
-        }
+    if ($participantId <= 0) {
+        $this->abort(404, 'Participant not found.');
     }
+
+    $model = new ParticipantModel();
+
+    $existingParticipant = $model->find($participantId);
+
+    if (!$existingParticipant) {
+        $this->abort(404, 'Participant not found.');
+    }
+
+    $participant = $this->inputData();
+
+    $participant['participant_id'] = $participantId;
+    $participant['participant_code'] =
+        $existingParticipant['participant_code'];
+
+    $uploadedPhotoPath = null;
+
+    try {
+        // Upload a new photo only if one was selected.
+        $uploadedPhotoPath = $this->uploadParticipantPhoto();
+
+        // Update personal information.
+        $model->update($participantId, $participant);
+
+        // Update photo path only when a new photo was uploaded.
+        if ($uploadedPhotoPath !== null) {
+            $model->updatePhotoPath(
+                $participantId,
+                $uploadedPhotoPath
+            );
+
+            // Delete the old photo after successful replacement.
+            $this->deleteParticipantPhoto(
+                $existingParticipant['photo_path'] ?? null
+            );
+        }
+
+        Auth::flash(
+            'success',
+            'Participant updated successfully.'
+        );
+
+        $this->redirect('/participants/' . $participantId);
+
+    } catch (Throwable $e) {
+
+        // Remove the new upload if the operation failed.
+        if ($uploadedPhotoPath !== null) {
+            $this->deleteParticipantPhoto($uploadedPhotoPath);
+        }
+
+        if ($e instanceof InvalidArgumentException) {
+            $message = $this->translateValidationError(
+                $e->getMessage()
+            );
+        } elseif ($e instanceof RuntimeException) {
+            $message = $e->getMessage();
+        } else {
+            $message = 'Unable to update the participant. Please try again.';
+        }
+
+        $this->showForm(
+            $model,
+            $participant,
+            ['general' => $message],
+            'Edit Participant'
+        );
+    }
+}
 
     /**
  * Permanently delete a participant when no
