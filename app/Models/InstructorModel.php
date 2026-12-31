@@ -298,4 +298,261 @@ final class InstructorModel extends Model
             ORDER BY specialization_name ASC
         ");
     }
+
+    /**
+ * Retrieve active nationalities.
+ */
+public function activeNationalities(): array
+{
+    return $this->fetchAll("
+        SELECT
+            nationality_id,
+            nationality_name,
+            nationality_name_ar,
+            country_id
+        FROM nationalities
+        WHERE is_active = 1
+        ORDER BY nationality_name ASC
+    ");
 }
+
+/**
+ * Retrieve active countries.
+ */
+public function activeCountries(): array
+{
+    return $this->fetchAll("
+        SELECT
+            country_id,
+            country_name,
+            country_name_ar,
+            country_code,
+            phone_code
+        FROM countries
+        WHERE is_active = 1
+        ORDER BY country_name ASC
+    ");
+}
+
+/**
+ * Retrieve course IDs associated with an instructor.
+ */
+public function instructorCourseIds(int $instructorId): array
+{
+    return array_map(
+        'intval',
+        array_column(
+            $this->fetchAll("
+                SELECT course_id
+                FROM instructor_courses
+                WHERE instructor_id = :instructor_id
+            ", [
+                'instructor_id' => $instructorId
+            ]),
+            'course_id'
+        )
+    );
+}
+
+/**
+ * Retrieve specialization IDs associated with an instructor.
+ */
+public function instructorSpecializationIds(
+    int $instructorId
+): array {
+    return array_map(
+        'intval',
+        array_column(
+            $this->fetchAll("
+                SELECT specialization_id
+                FROM instructor_specializations
+                WHERE instructor_id = :instructor_id
+            ", [
+                'instructor_id' => $instructorId
+            ]),
+            'specialization_id'
+        )
+    );
+}
+
+/**
+ * Validate instructor personal information.
+ */
+private function validateInstructorData(array $data): array
+{
+    $fullName = trim(
+        (string) ($data['full_name'] ?? '')
+    );
+
+    $fullNameAr = trim(
+        (string) ($data['full_name_ar'] ?? '')
+    );
+
+    if ($fullName === '' && $fullNameAr === '') {
+        throw new InvalidArgumentException(
+            'At least one instructor name is required.'
+        );
+    }
+
+    $email = trim(
+        (string) ($data['email'] ?? '')
+    );
+
+    if (
+        $email !== '' &&
+        !filter_var($email, FILTER_VALIDATE_EMAIL)
+    ) {
+        throw new InvalidArgumentException(
+            'Invalid email address.'
+        );
+    }
+
+    $nationalityId = $data['nationality_id'] ?? null;
+    $countryId = $data['country_id'] ?? null;
+
+    return [
+        'full_name' => $fullName !== '' ? $fullName : null,
+        'full_name_ar' => $fullNameAr !== '' ? $fullNameAr : null,
+        'email' => $email !== '' ? $email : null,
+
+        'mobile' => $this->nullableInstructorValue(
+            $data['mobile'] ?? null
+        ),
+
+        'telephone' => $this->nullableInstructorValue(
+            $data['telephone'] ?? null
+        ),
+
+        'nationality_id' => $nationalityId !== ''
+            && $nationalityId !== null
+                ? (int) $nationalityId
+                : null,
+
+        'city' => $this->nullableInstructorValue(
+            $data['city'] ?? null
+        ),
+
+        'country_id' => $countryId !== ''
+            && $countryId !== null
+                ? (int) $countryId
+                : null,
+
+        'address' => $this->nullableInstructorValue(
+            $data['address'] ?? null
+        ),
+
+        'bio' => $this->nullableInstructorValue(
+            $data['bio'] ?? null
+        ),
+
+        'bio_ar' => $this->nullableInstructorValue(
+            $data['bio_ar'] ?? null
+        ),
+
+        'notes' => $this->nullableInstructorValue(
+            $data['notes'] ?? null
+        ),
+    ];
+}
+
+/**
+ * Convert empty values to NULL.
+ */
+private function nullableInstructorValue(mixed $value): ?string
+{
+    $value = trim((string) ($value ?? ''));
+
+    return $value === '' ? null : $value;
+}
+
+/**
+ * Create an instructor profile.
+ */
+public function create(array $data): int
+{
+    $data = $this->validateInstructorData($data);
+
+    return $this->transaction(function (PDO $db) use ($data): int {
+
+        $stmt = $db->prepare("
+            INSERT INTO instructors (
+                full_name,
+                full_name_ar,
+                email,
+                mobile,
+                telephone,
+                nationality_id,
+                city,
+                country_id,
+                address,
+                bio,
+                bio_ar,
+                notes,
+                is_active
+            ) VALUES (
+                :full_name,
+                :full_name_ar,
+                :email,
+                :mobile,
+                :telephone,
+                :nationality_id,
+                :city,
+                :country_id,
+                :address,
+                :bio,
+                :bio_ar,
+                :notes,
+                1
+            )
+        ");
+
+        $stmt->execute($data);
+
+        return (int) $db->lastInsertId();
+    });
+}
+
+/**
+ * Update instructor personal information.
+ */
+public function update(int $instructorId, array $data): void
+{
+    if ($instructorId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid instructor ID.'
+        );
+    }
+
+    $data = $this->validateInstructorData($data);
+
+    $data['instructor_id'] = $instructorId;
+
+    $stmt = $this->db->prepare("
+        UPDATE instructors SET
+            full_name = :full_name,
+            full_name_ar = :full_name_ar,
+            email = :email,
+            mobile = :mobile,
+            telephone = :telephone,
+            nationality_id = :nationality_id,
+            city = :city,
+            country_id = :country_id,
+            address = :address,
+            bio = :bio,
+            bio_ar = :bio_ar,
+            notes = :notes
+        WHERE instructor_id = :instructor_id
+    ");
+
+    $stmt->execute($data);
+
+    if (
+        $stmt->rowCount() === 0 &&
+        !$this->find($instructorId)
+    ) {
+        throw new RuntimeException(
+            'Instructor not found.'
+        );
+    }
+}
+    }
