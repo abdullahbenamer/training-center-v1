@@ -334,10 +334,11 @@ final class ParticipantModel extends Model
         ";
 
         $stmt = $this->db->prepare($sql);
-// Photo is managed separately by updatePhotoPath().
-unset($data['photo_path']);
 
-$stmt->execute($data);
+        // Photo is managed separately by updatePhotoPath().
+        unset($data['photo_path']);
+
+        $stmt->execute($data);
 
         if ($stmt->rowCount() === 0 && !$this->find($participantId)) {
             throw new RuntimeException(
