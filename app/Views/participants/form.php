@@ -23,6 +23,14 @@ $participantId = (int) ($participant['participant_id'] ?? 0);
 
 $participantCode = $participant['participant_code'] ?? '';
 
+$photoPath = trim(
+    (string) ($participant['photo_path'] ?? '')
+);
+
+$photoUrl = $photoPath !== ''
+    ? $baseUrl . '/' . $photoPath
+    : '';
+
 $pageTitle = $pageTitle ?? (
     $isEdit ? 'Edit Participant' : 'Create Participant'
 );
@@ -134,7 +142,8 @@ $flash = $flash ?? null;
         <div class="card-body">
 
             <form method="POST"
-                  action="<?= $e($formAction) ?>">
+      action="<?= $e($formAction) ?>"
+      enctype="multipart/form-data">
 
                 <!-- CSRF -->
                 <input type="hidden"
@@ -174,7 +183,71 @@ $flash = $flash ?? null;
 
                 </div>
 
+<!-- PARTICIPANT PHOTO -->
+<div class="mb-4">
 
+    <h6 class="fw-bold mb-3">
+        <?= $isArabic ? 'الصورة الشخصية' : 'Participant Photo' ?>
+    </h6>
+
+    <div class="row g-3 align-items-center">
+
+        <?php if ($photoUrl !== ''): ?>
+
+            <div class="col-auto">
+
+                <img
+                    src="<?= $e($photoUrl) ?>"
+                    alt="<?= $isArabic ? 'الصورة الشخصية' : 'Participant Photo' ?>"
+                    class="rounded border"
+                    style="width: 130px; height: 150px; object-fit: cover;"
+                >
+
+            </div>
+
+        <?php endif; ?>
+
+        <div class="col-md-6">
+
+            <label for="participant_photo" class="form-label">
+
+                <?= $isArabic ? 'اختيار صورة' : 'Choose Photo' ?>
+
+            </label>
+
+            <input
+                type="file"
+                id="participant_photo"
+                name="participant_photo"
+                class="form-control"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            >
+
+            <div class="form-text">
+
+                <?= $isArabic
+                    ? 'الصيغ المسموحة: JPG و PNG و WEBP. الحد الأقصى 2 ميجابايت.'
+                    : 'Allowed formats: JPG, PNG and WEBP. Maximum size: 2 MB.' ?>
+
+            </div>
+
+            <?php if ($photoUrl !== ''): ?>
+
+                <div class="form-text text-success mt-2">
+
+                    <?= $isArabic
+                        ? 'اترك الحقل فارغاً للاحتفاظ بالصورة الحالية.'
+                        : 'Leave empty to keep the current photo.' ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+    </div>
+
+</div>
                 <hr class="my-4">
 
 
@@ -194,9 +267,7 @@ $flash = $flash ?? null;
                            <?= $isArabic ? 'الاسم باللغة الإنجليزية' : 'Full Name (English)' ?>
 <span class="text-muted small">(<?= $isArabic ? 'اختياري' : 'Optional' ?>)</span>
 
-                            <span class="text-danger">*</span>
-
-                        </label>
+                                                    </label>
 
                         <input
                             type="text"
@@ -396,13 +467,7 @@ $flash = $flash ?? null;
 
                             </option>
 
-                            <option value="OTHER"
-                                <?= $gender === 'OTHER' ? 'selected' : '' ?>>
-
-                                <?= $isArabic ? 'آخر' : 'Other' ?>
-
-                            </option>
-
+                           
                         </select>
 
                     </div>
