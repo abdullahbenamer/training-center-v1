@@ -333,20 +333,19 @@ final class ParticipantModel extends Model
             WHERE participant_id = :participant_id
         ";
 
-        $stmt = $this->db->prepare($sql);
+       $stmt = $this->db->prepare($sql);
 
-        // Photo is managed separately by updatePhotoPath().
-        unset($data['photo_path']);
+// Photo is managed separately by updatePhotoPath().
+unset($data['photo_path']);
 
-        $stmt->execute($data);
+$stmt->execute($data);
 
-        if ($stmt->rowCount() === 0 && !$this->find($participantId)) {
-            throw new RuntimeException(
-                'Participant not found.'
-            );
-        }
-    }
-
+if ($stmt->rowCount() === 0 && !$this->find($participantId)) {
+    throw new RuntimeException(
+        'Participant not found.'
+    );
+}
+}
     /**
  * Update participant photo path.
  *
