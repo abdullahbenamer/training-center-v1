@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
@@ -23,7 +24,7 @@ $status = (string) ($filters['status'] ?? '');
 ?>
 
 <div class="container-fluid py-3"
-     dir="<?= $isArabic ? 'rtl' : 'ltr' ?>">
+    dir="<?= $isArabic ? 'rtl' : 'ltr' ?>">
 
     <!-- PAGE HEADER -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -41,7 +42,7 @@ $status = (string) ($filters['status'] ?? '');
         </div>
 
         <a href="<?= $e($baseUrl) ?>/participants/create"
-           class="btn btn-primary">
+            class="btn btn-primary">
 
             <span class="me-1">+</span>
 
@@ -64,14 +65,14 @@ $status = (string) ($filters['status'] ?? '');
         ?>
 
         <div class="alert alert-<?= $e($alertType) ?> alert-dismissible fade show"
-             role="alert">
+            role="alert">
 
             <?= $e($flash['message']) ?>
 
             <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close">
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
             </button>
 
         </div>
@@ -85,7 +86,7 @@ $status = (string) ($filters['status'] ?? '');
         <div class="card-body">
 
             <form method="GET"
-                  action="<?= $e($baseUrl) ?>/participants">
+                action="<?= $e($baseUrl) ?>/participants">
 
                 <div class="row g-3 align-items-end">
 
@@ -102,9 +103,8 @@ $status = (string) ($filters['status'] ?? '');
                             class="form-control"
                             value="<?= $e($search) ?>"
                             placeholder="<?= $isArabic
-                                ? 'الرقم، الاسم، الرقم الوطني، جواز السفر، الهاتف أو البريد'
-                                : 'Number, name, national ID, passport, phone or email' ?>"
-                        >
+                                                ? 'الرقم، الاسم، الرقم الوطني، جواز السفر، الهاتف أو البريد'
+                                                : 'Number, name, national ID, passport, phone or email' ?>">
 
                     </div>
 
@@ -116,8 +116,8 @@ $status = (string) ($filters['status'] ?? '');
                         </label>
 
                         <select id="status"
-                                name="status"
-                                class="form-select">
+                            name="status"
+                            class="form-select">
 
                             <option value="">
                                 <?= $isArabic ? 'جميع المشاركين' : 'All Participants' ?>
@@ -143,14 +143,14 @@ $status = (string) ($filters['status'] ?? '');
                         <div class="d-flex gap-2">
 
                             <button type="submit"
-                                    class="btn btn-primary flex-grow-1">
+                                class="btn btn-primary flex-grow-1">
 
                                 <?= $isArabic ? 'بحث' : 'Search' ?>
 
                             </button>
 
                             <a href="<?= $e($baseUrl) ?>/participants"
-                               class="btn btn-outline-secondary">
+                                class="btn btn-outline-secondary">
 
                                 <?= $isArabic ? 'مسح' : 'Reset' ?>
 
@@ -267,17 +267,12 @@ $status = (string) ($filters['status'] ?? '');
                             <?php foreach ($participants as $participant): ?>
 
                                 <?php
+                               
                                 $participantId = (int) $participant['participant_id'];
 
-                                $name = $isArabic
-                                    ? (
-                                        $participant['full_name_ar']
-                                        ?: $participant['full_name']
-                                    )
-                                    : (
-                                        $participant['full_name']
-                                        ?: $participant['full_name_ar']
-                                    );
+                                $nameAr = trim((string) ($participant['full_name_ar'] ?? ''));
+
+                                $nameEn = trim((string) ($participant['full_name'] ?? ''));
 
                                 $nationality = $isArabic
                                     ? (
@@ -298,7 +293,7 @@ $status = (string) ($filters['status'] ?? '');
                                     <td>
 
                                         <a href="<?= $e($baseUrl) ?>/participants/<?= $participantId ?>"
-                                           class="fw-semibold text-primary">
+                                            class="fw-semibold text-primary">
 
                                             <?= $e($participant['participant_code']) ?>
 
@@ -309,28 +304,16 @@ $status = (string) ($filters['status'] ?? '');
 
                                     <!-- NAME -->
                                     <td>
-
-                                        <div class="fw-semibold">
-                                            <?= $e($name) ?>
+                                        <div class="participant-name-ar">
+                                            <?= $e($nameAr) ?>
                                         </div>
 
-                                        <?php if (
-                                            !empty($participant['full_name_ar']) &&
-                                            !empty($participant['full_name'])
-                                        ): ?>
-
-                                            <small class="text-muted">
-                                                <?= $e(
-                                                    $isArabic
-                                                        ? $participant['full_name']
-                                                        : $participant['full_name_ar']
-                                                ) ?>
-                                            </small>
-
+                                        <?php if ($nameEn !== ''): ?>
+                                            <div class="participant-name-en">
+                                                <?= $e($nameEn) ?>
+                                            </div>
                                         <?php endif; ?>
-
                                     </td>
-
 
                                     <!-- NATIONALITY -->
                                     <td>
@@ -374,58 +357,58 @@ $status = (string) ($filters['status'] ?? '');
                                     </td>
 
 
-                              <td class="text-nowrap">
+                                    <td class="text-nowrap">
 
-    <!-- VIEW -->
-    <a href="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>"
-       class="btn btn-sm btn-outline-info">
-        <?= $isArabic ? 'عرض' : 'View' ?>
-    </a>
+                                        <!-- VIEW -->
+                                        <a href="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>"
+                                            class="btn btn-sm btn-outline-info">
+                                            <?= $isArabic ? 'عرض' : 'View' ?>
+                                        </a>
 
-    <!-- EDIT -->
-    <a href="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/edit"
-       class="btn btn-sm btn-outline-primary">
-        <?= $isArabic ? 'تعديل' : 'Edit' ?>
-    </a>
+                                        <!-- EDIT -->
+                                        <a href="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/edit"
+                                            class="btn btn-sm btn-outline-primary">
+                                            <?= $isArabic ? 'تعديل' : 'Edit' ?>
+                                        </a>
 
-    <?php if ((int) $participant['is_active'] === 1): ?>
+                                        <?php if ((int) $participant['is_active'] === 1): ?>
 
-        <!-- DEACTIVATE -->
-        <form method="POST"
-              action="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/deactivate"
-              class="d-inline"
-              onsubmit="return confirm('<?= $isArabic ? 'هل تريد إيقاف هذا المتدرب؟' : 'Deactivate this participant?' ?>');">
+                                            <!-- DEACTIVATE -->
+                                            <form method="POST"
+                                                action="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/deactivate"
+                                                class="d-inline"
+                                                onsubmit="return confirm('<?= $isArabic ? 'هل تريد إيقاف هذا المتدرب؟' : 'Deactivate this participant?' ?>');">
 
-            <input type="hidden"
-                   name="_token"
-                   value="<?= $e(Auth::csrfToken()) ?>">
+                                                <input type="hidden"
+                                                    name="_token"
+                                                    value="<?= $e(Auth::csrfToken()) ?>">
 
-            <button type="submit" class="btn btn-sm btn-outline-danger">
-                <?= $isArabic ? 'إيقاف' : 'Deactivate' ?>
-            </button>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <?= $isArabic ? 'إيقاف' : 'Deactivate' ?>
+                                                </button>
 
-        </form>
+                                            </form>
 
-    <?php else: ?>
+                                        <?php else: ?>
 
-        <!-- ACTIVATE -->
-        <form method="POST"
-              action="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/activate"
-              class="d-inline">
+                                            <!-- ACTIVATE -->
+                                            <form method="POST"
+                                                action="<?= BASE_URL ?>/participants/<?= (int) $participant['participant_id'] ?>/activate"
+                                                class="d-inline">
 
-            <input type="hidden"
-                   name="_token"
-                   value="<?= $e(Auth::csrfToken()) ?>">
+                                                <input type="hidden"
+                                                    name="_token"
+                                                    value="<?= $e(Auth::csrfToken()) ?>">
 
-            <button type="submit" class="btn btn-sm btn-outline-success">
-                <?= $isArabic ? 'تفعيل' : 'Activate' ?>
-            </button>
+                                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                                    <?= $isArabic ? 'تفعيل' : 'Activate' ?>
+                                                </button>
 
-        </form>
+                                            </form>
 
-    <?php endif; ?>
+                                        <?php endif; ?>
 
-</td>
+                                    </td>
 
                                 </tr>
 
