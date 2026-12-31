@@ -465,4 +465,118 @@ private function translateValidationError(string $message): string
     return $translations[$message][$language]
         ?? $message;
 }
+
+/**
+ * Upload and validate a participant photo.
+ *
+ * Returns a path relative to the public directory.
+ */
+private function uploadParticipantPhoto(): ?string
+{
+    if (
+        !isset($_FILES['participant_photo']) ||
+        $_FILES['participant_photo']['error'] === UPLOAD_ERR_NO_FILE
+    ) {
+        return null;
+    }
+
+    $file = $_FILES['participant_photo'];
+
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        throw new InvalidArgumentException(
+            'Unable to upload participant photo.'
+        );
+    }
+
+    // Maximum file size: 2 MB.
+    if ((int) $file['size'] > 2 * 1024 * 1024) {
+        throw new InvalidArgumentException(
+            'Participant photo must not exceed 2 MB.'
+        );
+    }
+
+    if (!is_uploaded_file($file['tmp_name'])) {
+        throw new InvalidArgumentException(
+            'Invalid uploaded photo.'
+        );
+    }
+
+    // Verify actual image MIME type.
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mimeType = $finfo->file($file['tmp_name']);
+
+    $allowedTypes = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    if (!isset($allowedTypes[$mimeType])) {
+        throw new InvalidArgumentException(
+            'Only JPG, PNG and WEBP photos are allowed.'
+        );
+    }
+
+    // Verify that the file is a valid image.
+    if (@getimagesize($file['tmp_name']) === false) {
+        throw new InvalidArgumentException(
+            'The uploaded file is not a valid image.'
+        );
+    }
+
+    $uploadDirectory = dirname(__DIR__, 2)
+        . '/public/uploads/participants';
+
+    if (
+        !is_dir($uploadDirectory) ||
+        !is_writable($uploadDirectory)
+    ) {
+        throw new RuntimeException(
+            'Participant photo upload directory is unavailable.'
+        );
+    }
+
+    $filename = bin2hex(random_bytes(16))
+        . '.'
+        . $allowedTypes[$mimeType];
+
+    $destination = $uploadDirectory . '/' . $filename;
+
+    if (!move_uploaded_file($file['tmp_name'], $destination)) {
+        throw new RuntimeException(
+            'Unable to save participant photo.'
+        );
+    }
+
+    return 'uploads/participants/' . $filename;
+}
+
+/**
+ * Delete a previously stored participant photo.
+ */
+private function deleteParticipantPhoto(?string $photoPath): void
+{
+    if ($photoPath === null || $photoPath === '') {
+        return;
+    }
+
+    // Only allow generated participant photo filenames.
+    if (
+        !preg_match(
+            '#^uploads/participants/[a-f0-9]{32}\.(jpg|png|webp)$#',
+            $photoPath
+        )
+    ) {
+        return;
+    }
+
+    $filePath = dirname(__DIR__, 2)
+        . '/public/'
+        . $photoPath;
+
+    if (is_file($filePath)) {
+        @unlink($filePath);
+    }
+}
+
     }
