@@ -333,57 +333,57 @@ final class ParticipantModel extends Model
             WHERE participant_id = :participant_id
         ";
 
-       $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare($sql);
 
-// Photo is managed separately by updatePhotoPath().
-unset($data['photo_path']);
+        // Photo is managed separately by updatePhotoPath().
+        unset($data['photo_path']);
 
-$stmt->execute($data);
+        $stmt->execute($data);
 
-if ($stmt->rowCount() === 0 && !$this->find($participantId)) {
-    throw new RuntimeException(
-        'Participant not found.'
-    );
-}
-}
-    /**
- * Update participant photo path.
- *
- * This method is separate from personal information
- * updates to prevent accidental photo removal.
- */
-public function updatePhotoPath(
-    int $participantId,
-    ?string $photoPath
-): void {
-    if ($participantId <= 0) {
-        throw new InvalidArgumentException(
-            'Invalid participant ID.'
-        );
+        if ($stmt->rowCount() === 0 && !$this->find($participantId)) {
+            throw new RuntimeException(
+                'Participant not found.'
+            );
+        }
     }
+    /**
+     * Update participant photo path.
+     *
+     * This method is separate from personal information
+     * updates to prevent accidental photo removal.
+     */
+    public function updatePhotoPath(
+        int $participantId,
+        ?string $photoPath
+    ): void {
+        if ($participantId <= 0) {
+            throw new InvalidArgumentException(
+                'Invalid participant ID.'
+            );
+        }
 
-    $photoPath = $this->nullableString($photoPath);
+        $photoPath = $this->nullableString($photoPath);
 
-    $stmt = $this->db->prepare("
+        $stmt = $this->db->prepare("
         UPDATE participants
         SET photo_path = :photo_path
         WHERE participant_id = :participant_id
     ");
 
-    $stmt->execute([
-        'photo_path' => $photoPath,
-        'participant_id' => $participantId
-    ]);
+        $stmt->execute([
+            'photo_path' => $photoPath,
+            'participant_id' => $participantId
+        ]);
 
-    if (
-        $stmt->rowCount() === 0 &&
-        !$this->find($participantId)
-    ) {
-        throw new RuntimeException(
-            'Participant not found.'
-        );
+        if (
+            $stmt->rowCount() === 0 &&
+            !$this->find($participantId)
+        ) {
+            throw new RuntimeException(
+                'Participant not found.'
+            );
+        }
     }
-}
 
     /**
      * Deactivate a participant.
@@ -537,18 +537,21 @@ public function updatePhotoPath(
             );
         }
 
-        $gender = strtoupper(
-            trim((string) ($data['gender'] ?? ''))
-        );
+     $gender = strtoupper(
+    trim((string) ($data['gender'] ?? ''))
+);
 
-        if (
-            $gender !== '' &&
-            !in_array($gender, ['MALE', 'FEMALE'], true)
-        ) {
-            throw new InvalidArgumentException(
-                'Invalid gender value.'
-            );
-        }
+if ($gender === '') {
+    throw new InvalidArgumentException(
+        'Participant gender is required.'
+    );
+}
+
+if (!in_array($gender, ['MALE', 'FEMALE'], true)) {
+    throw new InvalidArgumentException(
+        'Invalid gender value.'
+    );
+}
 
         $dateOfBirth = trim(
             (string) ($data['date_of_birth'] ?? '')

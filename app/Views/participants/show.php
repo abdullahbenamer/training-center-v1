@@ -30,13 +30,20 @@ $country = $isArabic
 $genderLabels = [
     'MALE' => $isArabic ? 'ذكر' : 'Male',
     'FEMALE' => $isArabic ? 'أنثى' : 'Female',
-    'OTHER' => $isArabic ? 'آخر' : 'Other',
 ];
 
 $gender = $participant['gender'] ?? '';
 $genderLabel = $genderLabels[strtoupper((string) $gender)] ?? $gender;
 
 $baseUrl = rtrim(BASE_URL, '/');
+
+$photoPath = trim(
+    (string) ($participant['photo_path'] ?? '')
+);
+
+$photoUrl = $photoPath !== ''
+    ? $baseUrl . '/' . $photoPath
+    : '';
 ?>
 
 <div class="container-fluid py-3" dir="<?= $dir ?>">
@@ -113,21 +120,116 @@ $baseUrl = rtrim(BASE_URL, '/');
         </div>
     <?php endif; ?>
 
-    <!-- PARTICIPANT STATUS -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <!-- PARTICIPANT STATUS -->
+<div class="card shadow-sm mb-4">
 
-            <div>
-                <h5 class="mb-1">
-                    <?= $e($fullName ?: ($isArabic ? 'بدون اسم' : 'Unnamed Participant')) ?>
-                </h5>
+    <div class="card-body">
 
-                <div class="text-muted small">
-                    <?= $e($participantCode) ?>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+            <!-- PARTICIPANT PHOTO AND NAME -->
+            <div class="d-flex align-items-center gap-3">
+
+                <?php if ($photoUrl !== ''): ?>
+
+                    <img
+                        src="<?= $e($photoUrl) ?>"
+                        alt="<?= $isArabic ? 'صورة المشارك' : 'Participant Photo' ?>"
+                        class="rounded border"
+                        style="
+                            width: 90px;
+                            height: 105px;
+                            object-fit: cover;
+                        "
+                    >
+
+                <?php else: ?>
+
+                    <?php
+$placeholderGender = strtoupper(
+    (string) ($participant['gender'] ?? '')
+);
+?>
+
+<div
+    class="rounded border bg-light d-flex align-items-center justify-content-center"
+    style="width: 90px; height: 105px;"
+>
+    <?php if ($placeholderGender === 'FEMALE'): ?>
+
+        <!-- FEMALE PLACEHOLDER -->
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="55" height="65"
+             viewBox="0 0 64 64"
+             fill="none"
+              stroke="#ff00b8"
+            
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+            <path d="M15 29C12 8 52 4 51 29L48 45H16Z"/>
+            <circle cx="32" cy="25" r="12" fill="#f1f5f9"/>
+            <path d="M10 59C11 44 20 39 32 39S53 44 54 59"/>
+
+        </svg>
+
+    <?php elseif ($placeholderGender === 'MALE'): ?>
+
+        <!-- MALE PLACEHOLDER -->
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="55" height="65"
+             viewBox="0 0 64 64"
+             fill="none"
+              stroke="#94a3b8"
+          
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+            <circle cx="32" cy="21" r="12"/>
+            <path d="M10 59C11 45 20 37 32 37S53 45 54 59"/>
+
+        </svg>
+
+    <?php else: ?>
+
+        <!-- NEUTRAL PLACEHOLDER -->
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="55" height="65"
+             viewBox="0 0 64 64"
+             fill="none"
+             stroke="#94a3b8"
+            stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+            <circle cx="32" cy="20" r="12"/>
+            <path d="M10 58C10 45 19 37 32 37S54 45 54 58"/>
+
+        </svg>
+
+    <?php endif; ?>
+</div>
+
+                <?php endif; ?>
+
+                <div>
+
+                    <h5 class="mb-1">
+                        <?= $e($fullName ?: ($isArabic ? 'بدون اسم' : 'Unnamed Participant')) ?>
+                    </h5>
+
+                    <div class="text-muted small">
+                        <?= $e($participantCode) ?>
+                    </div>
+
                 </div>
+
             </div>
 
-            <div class="d-flex align-items-center gap-3">
+            <!-- PARTICIPANT STATUS AND ACTIONS -->
+            <div class="d-flex flex-wrap align-items-center gap-3">
 
                 <?php if ($isActive): ?>
 
@@ -143,7 +245,8 @@ $baseUrl = rtrim(BASE_URL, '/');
                                name="_token"
                                value="<?= $e(Auth::csrfToken()) ?>">
 
-                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <button type="submit"
+                                class="btn btn-outline-danger btn-sm">
                             <?= $isArabic ? 'إيقاف' : 'Deactivate' ?>
                         </button>
 
@@ -162,7 +265,8 @@ $baseUrl = rtrim(BASE_URL, '/');
                                name="_token"
                                value="<?= $e(Auth::csrfToken()) ?>">
 
-                        <button type="submit" class="btn btn-outline-success btn-sm">
+                        <button type="submit"
+                                class="btn btn-outline-success btn-sm">
                             <?= $isArabic ? 'تفعيل' : 'Activate' ?>
                         </button>
 
@@ -171,8 +275,12 @@ $baseUrl = rtrim(BASE_URL, '/');
                 <?php endif; ?>
 
             </div>
+
         </div>
+
     </div>
+
+</div>
 
     <div class="row g-4">
 

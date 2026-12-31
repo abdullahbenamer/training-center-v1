@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -51,58 +52,57 @@ final class ParticipantController extends Controller
         );
     }
 
-/**
- * Save a new participant.
- */
-public function store(): void
-{
-    Auth::requireLogin();
-    $this->checkCsrf();
+    /**
+     * Save a new participant.
+     */
+    public function store(): void
+    {
+        Auth::requireLogin();
+        $this->checkCsrf();
 
-    $model = new ParticipantModel();
-    $participant = $this->inputData();
+        $model = new ParticipantModel();
+        $participant = $this->inputData();
 
-    $uploadedPhotoPath = null;
+        $uploadedPhotoPath = null;
 
-    try {
-        $uploadedPhotoPath = $this->uploadParticipantPhoto();
+        try {
+            $uploadedPhotoPath = $this->uploadParticipantPhoto();
 
-        $participant['photo_path'] = $uploadedPhotoPath;
+            $participant['photo_path'] = $uploadedPhotoPath;
 
-        $participantId = $model->create($participant);
+            $participantId = $model->create($participant);
 
-        Auth::flash(
-            'success',
-            'Participant created successfully.'
-        );
-
-        $this->redirect('/participants/' . $participantId);
-
-    } catch (Throwable $e) {
-
-        // Remove uploaded file if database saving failed.
-        if ($uploadedPhotoPath !== null) {
-            $this->deleteParticipantPhoto($uploadedPhotoPath);
-        }
-
-        if ($e instanceof InvalidArgumentException) {
-            $message = $this->translateValidationError(
-                $e->getMessage()
+            Auth::flash(
+                'success',
+                'Participant created successfully.'
             );
-        } elseif ($e instanceof RuntimeException) {
-            $message = $e->getMessage();
-        } else {
-            $message = 'Unable to save the participant. Please try again.';
-        }
 
-        $this->showForm(
-            $model,
-            $participant,
-            ['general' => $message],
-            'Create Participant'
-        );
+            $this->redirect('/participants/' . $participantId);
+        } catch (Throwable $e) {
+
+            // Remove uploaded file if database saving failed.
+            if ($uploadedPhotoPath !== null) {
+                $this->deleteParticipantPhoto($uploadedPhotoPath);
+            }
+
+            if ($e instanceof InvalidArgumentException) {
+                $message = $this->translateValidationError(
+                    $e->getMessage()
+                );
+            } elseif ($e instanceof RuntimeException) {
+                $message = $e->getMessage();
+            } else {
+                $message = 'Unable to save the participant. Please try again.';
+            }
+
+            $this->showForm(
+                $model,
+                $participant,
+                ['general' => $message],
+                'Create Participant'
+            );
+        }
     }
-}
     /**
      * Display participant profile.
      */
@@ -127,13 +127,13 @@ public function store(): void
         //CONNECT ENROLLMENT HISTORY TO THE CONTROLLER
         $enrollmentHistory = $model->enrollmentHistory($participantId);
 
-       $this->view('participants/show', [
-    'pageTitle' => 'Participant Profile',
-    'participant' => $participant,
-    'enrollmentHistory' => $enrollmentHistory,
-    'flash' => Auth::pullFlash(),
-    'currentUser' => Auth::user(),
-]);
+        $this->view('participants/show', [
+            'pageTitle' => 'Participant Profile',
+            'participant' => $participant,
+            'enrollmentHistory' => $enrollmentHistory,
+            'flash' => Auth::pullFlash(),
+            'currentUser' => Auth::user(),
+        ]);
     }
 
     /**
@@ -165,164 +165,159 @@ public function store(): void
         );
     }
 
-/**
- * Update participant personal information and photo.
- */
-public function update(string $id): void
-{
-    Auth::requireLogin();
-    $this->checkCsrf();
+    /**
+     * Update participant personal information and photo.
+     */
+    public function update(string $id): void
+    {
+        Auth::requireLogin();
+        $this->checkCsrf();
 
-    $participantId = (int) $id;
+        $participantId = (int) $id;
 
-    if ($participantId <= 0) {
-        $this->abort(404, 'Participant not found.');
-    }
-
-    $model = new ParticipantModel();
-
-    $existingParticipant = $model->find($participantId);
-
-    if (!$existingParticipant) {
-        $this->abort(404, 'Participant not found.');
-    }
-
-    $participant = $this->inputData();
-
-    // Preserve permanent participant number and ID.
-    $participant['participant_id'] = $participantId;
-    $participant['participant_code'] =
-        $existingParticipant['participant_code'];
-
-    $oldPhotoPath = $existingParticipant['photo_path'] ?? null;
-
-    $uploadedPhotoPath = null;
-
-    try {
-
-        // Check whether a new photo was uploaded.
-        $uploadedPhotoPath = $this->uploadParticipantPhoto();
-
-        // Update personal information.
-        $model->update($participantId, $participant);
-
-        if ($uploadedPhotoPath !== null) {
-
-            // NEW PHOTO: Replace existing photo.
-            $model->updatePhotoPath(
-                $participantId,
-                $uploadedPhotoPath
-            );
-
-            // Delete old photo only after successful DB update.
-            $this->deleteParticipantPhoto($oldPhotoPath);
-
-        } elseif (
-            isset($_POST['remove_photo']) &&
-            $_POST['remove_photo'] === '1'
-        ) {
-
-            // NO NEW PHOTO: Remove existing photo.
-            $model->updatePhotoPath(
-                $participantId,
-                null
-            );
-
-            $this->deleteParticipantPhoto($oldPhotoPath);
+        if ($participantId <= 0) {
+            $this->abort(404, 'Participant not found.');
         }
 
-        Auth::flash(
-            'success',
-            'Participant updated successfully.'
-        );
+        $model = new ParticipantModel();
 
-        $this->redirect('/participants/' . $participantId);
+        $existingParticipant = $model->find($participantId);
 
-    } catch (Throwable $e) {
-
-        // Clean up newly uploaded file if saving failed.
-        if ($uploadedPhotoPath !== null) {
-            $this->deleteParticipantPhoto($uploadedPhotoPath);
+        if (!$existingParticipant) {
+            $this->abort(404, 'Participant not found.');
         }
 
-        if ($e instanceof InvalidArgumentException) {
+        $participant = $this->inputData();
 
-            $message = $this->translateValidationError(
-                $e->getMessage()
+        // Preserve permanent participant number and ID.
+        $participant['participant_id'] = $participantId;
+        $participant['participant_code'] =
+            $existingParticipant['participant_code'];
+
+        $oldPhotoPath = $existingParticipant['photo_path'] ?? null;
+
+        $uploadedPhotoPath = null;
+
+        try {
+
+            // Check whether a new photo was uploaded.
+            $uploadedPhotoPath = $this->uploadParticipantPhoto();
+
+            // Update personal information.
+            $model->update($participantId, $participant);
+
+            if ($uploadedPhotoPath !== null) {
+
+                // NEW PHOTO: Replace existing photo.
+                $model->updatePhotoPath(
+                    $participantId,
+                    $uploadedPhotoPath
+                );
+
+                // Delete old photo only after successful DB update.
+                $this->deleteParticipantPhoto($oldPhotoPath);
+            } elseif (
+                isset($_POST['remove_photo']) &&
+                $_POST['remove_photo'] === '1'
+            ) {
+
+                // NO NEW PHOTO: Remove existing photo.
+                $model->updatePhotoPath(
+                    $participantId,
+                    null
+                );
+
+                $this->deleteParticipantPhoto($oldPhotoPath);
+            }
+
+            Auth::flash(
+                'success',
+                'Participant updated successfully.'
             );
 
-        } elseif ($e instanceof RuntimeException) {
+            $this->redirect('/participants/' . $participantId);
+        } catch (Throwable $e) {
 
-            $message = $e->getMessage();
+            // Clean up newly uploaded file if saving failed.
+            if ($uploadedPhotoPath !== null) {
+                $this->deleteParticipantPhoto($uploadedPhotoPath);
+            }
 
-        } else {
+            if ($e instanceof InvalidArgumentException) {
 
-            $message = 'Unable to update the participant. Please try again.';
+                $message = $this->translateValidationError(
+                    $e->getMessage()
+                );
+            } elseif ($e instanceof RuntimeException) {
+
+                $message = $e->getMessage();
+            } else {
+
+                $message = 'Unable to update the participant. Please try again.';
+            }
+
+            $this->showForm(
+                $model,
+                $participant,
+                ['general' => $message],
+                'Edit Participant'
+            );
         }
-
-        $this->showForm(
-            $model,
-            $participant,
-            ['general' => $message],
-            'Edit Participant'
-        );
     }
-}
 
     /**
- * Permanently delete a participant when no
- * enrollment or payment history exists.
- */
-public function delete(string $id): void
-{
-    Auth::requireLogin();
-    $this->checkCsrf();
+     * Permanently delete a participant when no
+     * enrollment or payment history exists.
+     */
+    public function delete(string $id): void
+    {
+        Auth::requireLogin();
+        $this->checkCsrf();
 
-    $participantId = (int) $id;
+        $participantId = (int) $id;
 
-    if ($participantId <= 0) {
-        $this->abort(404, 'Participant not found.');
+        if ($participantId <= 0) {
+            $this->abort(404, 'Participant not found.');
+        }
+
+        $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+
+        try {
+            (new ParticipantModel())->delete($participantId);
+
+            Auth::flash(
+                'success',
+                $isArabic
+                    ? 'تم حذف المشارك بنجاح.'
+                    : 'Participant deleted successfully.'
+            );
+
+            $this->redirect('/participants');
+        } catch (RuntimeException $e) {
+
+            $message = match ($e->getMessage()) {
+                'PARTICIPANT_HAS_ENROLLMENT_HISTORY' => $isArabic
+                    ? 'لا يمكن حذف هذا المشارك لوجود سجل تسجيلات تدريبية. يمكنك إلغاء تفعيله بدلاً من ذلك.'
+                    : 'This participant cannot be deleted because enrollment history exists. You can deactivate the participant instead.',
+
+                'PARTICIPANT_HAS_PAYMENT_HISTORY' => $isArabic
+                    ? 'لا يمكن حذف هذا المشارك لوجود سجل مدفوعات مرتبط به.'
+                    : 'This participant cannot be deleted because payment history exists.',
+
+                'Participant not found.' => $isArabic
+                    ? 'المشارك غير موجود.'
+                    : 'Participant not found.',
+
+                default => $isArabic
+                    ? 'تعذر حذف المشارك.'
+                    : 'Unable to delete participant.',
+            };
+
+            Auth::flash('error', $message);
+
+            $this->redirect('/participants/' . $participantId);
+        }
     }
-
-    $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
-
-    try {
-        (new ParticipantModel())->delete($participantId);
-
-        Auth::flash(
-            'success',
-            $isArabic
-                ? 'تم حذف المشارك بنجاح.'
-                : 'Participant deleted successfully.'
-        );
-
-        $this->redirect('/participants');
-
-    } catch (RuntimeException $e) {
-
-        $message = match ($e->getMessage()) {
-            'PARTICIPANT_HAS_ENROLLMENT_HISTORY' => $isArabic
-                ? 'لا يمكن حذف هذا المشارك لوجود سجل تسجيلات تدريبية. يمكنك إلغاء تفعيله بدلاً من ذلك.'
-                : 'This participant cannot be deleted because enrollment history exists. You can deactivate the participant instead.',
-
-            'PARTICIPANT_HAS_PAYMENT_HISTORY' => $isArabic
-                ? 'لا يمكن حذف هذا المشارك لوجود سجل مدفوعات مرتبط به.'
-                : 'This participant cannot be deleted because payment history exists.',
-
-            'Participant not found.' => $isArabic
-                ? 'المشارك غير موجود.'
-                : 'Participant not found.',
-
-            default => $isArabic
-                ? 'تعذر حذف المشارك.'
-                : 'Unable to delete participant.',
-        };
-
-        Auth::flash('error', $message);
-
-        $this->redirect('/participants/' . $participantId);
-    }
-}
 
     /**
      * Deactivate participant.
@@ -345,7 +340,6 @@ public function delete(string $id): void
                 'success',
                 'Participant deactivated successfully.'
             );
-
         } catch (RuntimeException $e) {
 
             Auth::flash('error', $e->getMessage());
@@ -376,7 +370,6 @@ public function delete(string $id): void
                 'success',
                 'Participant activated successfully.'
             );
-
         } catch (RuntimeException $e) {
 
             Auth::flash('error', $e->getMessage());
@@ -455,167 +448,171 @@ public function delete(string $id): void
             $this->abort(
                 419,
                 'Your session has expired or the security token is invalid. '
-                . 'Please refresh the page and try again.'
+                    . 'Please refresh the page and try again.'
             );
         }
     }
-private function translateValidationError(string $message): string
-{
-    $translations = [
+    private function translateValidationError(string $message): string
+    {
+        $translations = [
 
-        'Participant Arabic name is required.' => [
-            'en' => 'Participant Arabic name is required.',
-            'ar' => 'الاسم الكامل للمشارك باللغة العربية مطلوب.',
-        ],
+            'Participant gender is required.' => [
+                'en' => 'Gender is required.',
+                'ar' => 'يرجى تحديد جنس المشارك.',
+            ],
 
-        'English name must not contain Arabic letters.' => [
-            'en' => 'English name must not contain Arabic letters.',
-            'ar' => ' يجب ألا يحتوي حقل الاسم باللغة الإنجليزية على أحرف عربية او العكس.',
-        ],
+            'Participant Arabic name is required.' => [
+                'en' => 'Participant Arabic name is required.',
+                'ar' => 'الاسم الكامل للمشارك باللغة العربية مطلوب.',
+            ],
 
-        'Arabic name must not contain English letters.' => [
-            'en' => 'Arabic name must not contain English letters.',
-            'ar' => ' يجب ألا يحتوي حقل الاسم باللغة العربية على أحرف لاتينية او العكس.',
-        ],
+            'English name must not contain Arabic letters.' => [
+                'en' => 'English name must not contain Arabic letters.',
+                'ar' => ' يجب ألا يحتوي حقل الاسم باللغة الإنجليزية على أحرف عربية او العكس.',
+            ],
 
-        'Invalid email address.' => [
-            'en' => 'Invalid email address.',
-            'ar' => 'البريد الإلكتروني غير صالح.',
-        ],
+            'Arabic name must not contain English letters.' => [
+                'en' => 'Arabic name must not contain English letters.',
+                'ar' => ' يجب ألا يحتوي حقل الاسم باللغة العربية على أحرف لاتينية او العكس.',
+            ],
 
-        'Invalid gender value.' => [
-            'en' => 'Invalid gender value. Select Male or Female.',
-            'ar' => 'قيمة الجنس غير صالحة. اختر ذكر أو أنثى.',
-        ],
+            'Invalid email address.' => [
+                'en' => 'Invalid email address.',
+                'ar' => 'البريد الإلكتروني غير صالح.',
+            ],
 
-        'Invalid date of birth.' => [
-            'en' => 'Invalid date of birth.',
-            'ar' => 'تاريخ الميلاد غير صالح.',
-        ],
+            'Invalid gender value.' => [
+                'en' => 'Invalid gender value. Select Male or Female.',
+                'ar' => 'قيمة الجنس غير صالحة. اختر ذكر أو أنثى.',
+            ],
 
-        'Invalid nationality.' => [
-            'en' => 'Invalid nationality.',
-            'ar' => 'الجنسية المحددة غير صالحة.',
-        ],
-    ];
+            'Invalid date of birth.' => [
+                'en' => 'Invalid date of birth.',
+                'ar' => 'تاريخ الميلاد غير صالح.',
+            ],
 
-    $language = $_SESSION['lang'] ?? 'en';
+            'Invalid nationality.' => [
+                'en' => 'Invalid nationality.',
+                'ar' => 'الجنسية المحددة غير صالحة.',
+            ],
+        ];
 
-    return $translations[$message][$language]
-        ?? $message;
+        $language = $_SESSION['lang'] ?? 'en';
+
+        return $translations[$message][$language]
+            ?? $message;
+    }
+
+    /**
+     * Upload and validate a participant photo.
+     *
+     * Returns a path relative to the public directory.
+     */
+    private function uploadParticipantPhoto(): ?string
+    {
+        if (
+            !isset($_FILES['participant_photo']) ||
+            $_FILES['participant_photo']['error'] === UPLOAD_ERR_NO_FILE
+        ) {
+            return null;
+        }
+
+        $file = $_FILES['participant_photo'];
+
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            throw new InvalidArgumentException(
+                'Unable to upload participant photo.'
+            );
+        }
+
+        // Maximum file size: 2 MB.
+        if ((int) $file['size'] > 2 * 1024 * 1024) {
+            throw new InvalidArgumentException(
+                'Participant photo must not exceed 2 MB.'
+            );
+        }
+
+        if (!is_uploaded_file($file['tmp_name'])) {
+            throw new InvalidArgumentException(
+                'Invalid uploaded photo.'
+            );
+        }
+
+        // Verify actual image MIME type.
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($file['tmp_name']);
+
+        $allowedTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+        ];
+
+        if (!isset($allowedTypes[$mimeType])) {
+            throw new InvalidArgumentException(
+                'Only JPG, PNG and WEBP photos are allowed.'
+            );
+        }
+
+        // Verify that the file is a valid image.
+        if (@getimagesize($file['tmp_name']) === false) {
+            throw new InvalidArgumentException(
+                'The uploaded file is not a valid image.'
+            );
+        }
+
+        $uploadDirectory = dirname(__DIR__, 2)
+            . '/public/uploads/participants';
+
+        if (
+            !is_dir($uploadDirectory) ||
+            !is_writable($uploadDirectory)
+        ) {
+            throw new RuntimeException(
+                'Participant photo upload directory is unavailable.'
+            );
+        }
+
+        $filename = bin2hex(random_bytes(16))
+            . '.'
+            . $allowedTypes[$mimeType];
+
+        $destination = $uploadDirectory . '/' . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $destination)) {
+            throw new RuntimeException(
+                'Unable to save participant photo.'
+            );
+        }
+
+        return 'uploads/participants/' . $filename;
+    }
+
+    /**
+     * Delete a previously stored participant photo.
+     */
+    private function deleteParticipantPhoto(?string $photoPath): void
+    {
+        if ($photoPath === null || $photoPath === '') {
+            return;
+        }
+
+        // Only allow generated participant photo filenames.
+        if (
+            !preg_match(
+                '#^uploads/participants/[a-f0-9]{32}\.(jpg|png|webp)$#',
+                $photoPath
+            )
+        ) {
+            return;
+        }
+
+        $filePath = dirname(__DIR__, 2)
+            . '/public/'
+            . $photoPath;
+
+        if (is_file($filePath)) {
+            @unlink($filePath);
+        }
+    }
 }
-
-/**
- * Upload and validate a participant photo.
- *
- * Returns a path relative to the public directory.
- */
-private function uploadParticipantPhoto(): ?string
-{
-    if (
-        !isset($_FILES['participant_photo']) ||
-        $_FILES['participant_photo']['error'] === UPLOAD_ERR_NO_FILE
-    ) {
-        return null;
-    }
-
-    $file = $_FILES['participant_photo'];
-
-    if ($file['error'] !== UPLOAD_ERR_OK) {
-        throw new InvalidArgumentException(
-            'Unable to upload participant photo.'
-        );
-    }
-
-    // Maximum file size: 2 MB.
-    if ((int) $file['size'] > 2 * 1024 * 1024) {
-        throw new InvalidArgumentException(
-            'Participant photo must not exceed 2 MB.'
-        );
-    }
-
-    if (!is_uploaded_file($file['tmp_name'])) {
-        throw new InvalidArgumentException(
-            'Invalid uploaded photo.'
-        );
-    }
-
-    // Verify actual image MIME type.
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mimeType = $finfo->file($file['tmp_name']);
-
-    $allowedTypes = [
-        'image/jpeg' => 'jpg',
-        'image/png'  => 'png',
-        'image/webp' => 'webp',
-    ];
-
-    if (!isset($allowedTypes[$mimeType])) {
-        throw new InvalidArgumentException(
-            'Only JPG, PNG and WEBP photos are allowed.'
-        );
-    }
-
-    // Verify that the file is a valid image.
-    if (@getimagesize($file['tmp_name']) === false) {
-        throw new InvalidArgumentException(
-            'The uploaded file is not a valid image.'
-        );
-    }
-
-    $uploadDirectory = dirname(__DIR__, 2)
-        . '/public/uploads/participants';
-
-    if (
-        !is_dir($uploadDirectory) ||
-        !is_writable($uploadDirectory)
-    ) {
-        throw new RuntimeException(
-            'Participant photo upload directory is unavailable.'
-        );
-    }
-
-    $filename = bin2hex(random_bytes(16))
-        . '.'
-        . $allowedTypes[$mimeType];
-
-    $destination = $uploadDirectory . '/' . $filename;
-
-    if (!move_uploaded_file($file['tmp_name'], $destination)) {
-        throw new RuntimeException(
-            'Unable to save participant photo.'
-        );
-    }
-
-    return 'uploads/participants/' . $filename;
-}
-
-/**
- * Delete a previously stored participant photo.
- */
-private function deleteParticipantPhoto(?string $photoPath): void
-{
-    if ($photoPath === null || $photoPath === '') {
-        return;
-    }
-
-    // Only allow generated participant photo filenames.
-    if (
-        !preg_match(
-            '#^uploads/participants/[a-f0-9]{32}\.(jpg|png|webp)$#',
-            $photoPath
-        )
-    ) {
-        return;
-    }
-
-    $filePath = dirname(__DIR__, 2)
-        . '/public/'
-        . $photoPath;
-
-    if (is_file($filePath)) {
-        @unlink($filePath);
-    }
-}
-
-    }

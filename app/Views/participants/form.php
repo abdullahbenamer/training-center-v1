@@ -464,14 +464,14 @@ $flash = $flash ?? null;
                     <div class="col-md-4">
 
                         <label for="gender" class="form-label">
-
-                            <?= $isArabic ? 'الجنس' : 'Gender' ?>
-
-                        </label>
+    <?= $isArabic ? 'الجنس' : 'Gender' ?>
+    <span class="text-danger">*</span>
+</label>
 
                         <select id="gender"
                                 name="gender"
-                                class="form-select">
+                                class="form-select"
+                                required>
 
                             <option value="">
 
