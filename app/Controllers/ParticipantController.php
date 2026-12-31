@@ -165,7 +165,7 @@ public function store(): void
         );
     }
 
-  /**
+/**
  * Update participant personal information and photo.
  */
 public function update(string $id): void
@@ -189,30 +189,46 @@ public function update(string $id): void
 
     $participant = $this->inputData();
 
+    // Preserve permanent participant number and ID.
     $participant['participant_id'] = $participantId;
     $participant['participant_code'] =
         $existingParticipant['participant_code'];
 
+    $oldPhotoPath = $existingParticipant['photo_path'] ?? null;
+
     $uploadedPhotoPath = null;
 
     try {
-        // Upload a new photo only if one was selected.
+
+        // Check whether a new photo was uploaded.
         $uploadedPhotoPath = $this->uploadParticipantPhoto();
 
         // Update personal information.
         $model->update($participantId, $participant);
 
-        // Update photo path only when a new photo was uploaded.
         if ($uploadedPhotoPath !== null) {
+
+            // NEW PHOTO: Replace existing photo.
             $model->updatePhotoPath(
                 $participantId,
                 $uploadedPhotoPath
             );
 
-            // Delete the old photo after successful replacement.
-            $this->deleteParticipantPhoto(
-                $existingParticipant['photo_path'] ?? null
+            // Delete old photo only after successful DB update.
+            $this->deleteParticipantPhoto($oldPhotoPath);
+
+        } elseif (
+            isset($_POST['remove_photo']) &&
+            $_POST['remove_photo'] === '1'
+        ) {
+
+            // NO NEW PHOTO: Remove existing photo.
+            $model->updatePhotoPath(
+                $participantId,
+                null
             );
+
+            $this->deleteParticipantPhoto($oldPhotoPath);
         }
 
         Auth::flash(
@@ -224,18 +240,23 @@ public function update(string $id): void
 
     } catch (Throwable $e) {
 
-        // Remove the new upload if the operation failed.
+        // Clean up newly uploaded file if saving failed.
         if ($uploadedPhotoPath !== null) {
             $this->deleteParticipantPhoto($uploadedPhotoPath);
         }
 
         if ($e instanceof InvalidArgumentException) {
+
             $message = $this->translateValidationError(
                 $e->getMessage()
             );
+
         } elseif ($e instanceof RuntimeException) {
+
             $message = $e->getMessage();
+
         } else {
+
             $message = 'Unable to update the participant. Please try again.';
         }
 

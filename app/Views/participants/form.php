@@ -194,18 +194,18 @@ $flash = $flash ?? null;
 
         <?php if ($photoUrl !== ''): ?>
 
-            <div class="col-auto">
+    <div class="col-auto">
 
-                <img
-                    src="<?= $e($photoUrl) ?>"
-                    alt="<?= $isArabic ? 'الصورة الشخصية' : 'Participant Photo' ?>"
-                    class="rounded border"
-                    style="width: 130px; height: 150px; object-fit: cover;"
-                >
+        <img
+            src="<?= $e($photoUrl) ?>"
+            alt="<?= $isArabic ? 'الصورة الشخصية' : 'Participant Photo' ?>"
+            class="rounded border"
+            style="width: 130px; height: 150px; object-fit: cover;"
+        >
 
-            </div>
+    </div>
 
-        <?php endif; ?>
+<?php endif; ?>
 
         <div class="col-md-6">
 
@@ -230,6 +230,32 @@ $flash = $flash ?? null;
                     : 'Allowed formats: JPG, PNG and WEBP. Maximum size: 2 MB.' ?>
 
             </div>
+
+            <!-- Remove current photo -->
+             <?php if ($photoUrl !== ''): ?>
+
+    <div class="form-check mt-3">
+
+        <input
+            type="checkbox"
+            class="form-check-input"
+            id="remove_photo"
+            name="remove_photo"
+            value="1"
+        >
+
+        <label class="form-check-label text-danger"
+               for="remove_photo">
+
+            <?= $isArabic
+                ? 'حذف الصورة الحالية'
+                : 'Remove current photo' ?>
+
+        </label>
+
+    </div>
+
+<?php endif; ?>
 
             <?php if ($photoUrl !== ''): ?>
 
