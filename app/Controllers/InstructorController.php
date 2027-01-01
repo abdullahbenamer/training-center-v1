@@ -407,6 +407,7 @@ public function show(string $id): void
         'qualifications' => $model->qualifications($instructorId),
         'countries' => $model->activeCountries(),
                 'experience' => $model->experience($instructorId),
+                'unavailability' => $model->unavailability($instructorId),
     ]);
 }
 
@@ -875,4 +876,137 @@ private function translateExperienceError(string $message): string
     return $translations[$message][$language] ?? $message;
 }
 
+
+/**
+ * Add an instructor unavailability period.
+ */
+public function addUnavailability(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+
+    if ($instructorId <= 0) {
+        $this->abort(404, 'Instructor not found.');
+    }
+
+    try {
+
+        (new InstructorModel())->addUnavailability(
+            $instructorId,
+            [
+                'start_date' => $_POST['start_date'] ?? '',
+                'end_date' => $_POST['end_date'] ?? '',
+                'reason' => $_POST['reason'] ?? '',
+                'notes' => $_POST['notes'] ?? '',
+            ],
+            Auth::id()
+        );
+
+        $message = ($_SESSION['lang'] ?? 'en') === 'ar'
+            ? 'تم تسجيل فترة عدم التوفر بنجاح.'
+            : 'Unavailability period added successfully.';
+
+        Auth::flash('success', $message);
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+
+        $translations = [
+            'Instructor not found.' =>
+                'المدرب غير موجود.',
+
+            'Invalid start date.' =>
+                'تاريخ البداية غير صالح.',
+
+            'Invalid end date.' =>
+                'تاريخ النهاية غير صالح.',
+
+            'End date cannot be earlier than start date.' =>
+                'تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.',
+
+            'Reason cannot exceed 255 characters.' =>
+                'لا يمكن أن يتجاوز السبب 255 حرفاً.'
+        ];
+
+        $message = $e->getMessage();
+
+        if (($_SESSION['lang'] ?? 'en') === 'ar') {
+            $message = $translations[$message] ?? $message;
+        }
+
+        Auth::flash('error', $message);
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Add instructor unavailability error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to add unavailability period.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
+
+/**
+ * Delete an instructor unavailability period.
+ */
+public function deleteUnavailability(
+    string $id,
+    string $unavailabilityId
+): void {
+
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+    $recordId = (int) $unavailabilityId;
+
+    if ($instructorId <= 0 || $recordId <= 0) {
+        $this->abort(404, 'Invalid unavailability record.');
+    }
+
+    try {
+
+        (new InstructorModel())->deleteUnavailability(
+            $instructorId,
+            $recordId
+        );
+
+        $message = ($_SESSION['lang'] ?? 'en') === 'ar'
+            ? 'تم حذف فترة عدم التوفر بنجاح.'
+            : 'Unavailability period deleted successfully.';
+
+        Auth::flash('success', $message);
+
+    } catch (RuntimeException $e) {
+
+        $message = $e->getMessage();
+
+        if (($_SESSION['lang'] ?? 'en') === 'ar') {
+            $message = $message === 'Unavailability record not found.'
+                ? 'سجل عدم التوفر غير موجود.'
+                : 'تعذر حذف سجل عدم التوفر.';
+        }
+
+        Auth::flash('error', $message);
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Delete instructor unavailability error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to delete unavailability record.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
     }

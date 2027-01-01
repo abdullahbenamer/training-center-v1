@@ -382,492 +382,958 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
             </div>
 
         </div>
-      
+
     </div>
 
 
-<!-- ==========================================
+    <!-- ==========================================
      QUALIFICATIONS MANAGEMENT
 ========================================== -->
 
-<div class="col-12">
+    <div class="col-12">
 
-    <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm">
 
-        <div class="card-header bg-white py-3">
+            <div class="card-header bg-white py-3">
 
-            <div class="d-flex justify-content-between
+                <div class="d-flex justify-content-between
                         align-items-center">
 
-                <h5 class="fw-bold mb-0">
+                    <h5 class="fw-bold mb-0">
 
-                    <?= $isArabic
-                        ? 'المؤهلات العلمية والشهادات المهنية'
-                        : 'Academic Qualifications & Professional Certificates' ?>
+                        <?= $isArabic
+                            ? 'المؤهلات العلمية والشهادات المهنية'
+                            : 'Academic Qualifications & Professional Certificates' ?>
 
-                </h5>
+                    </h5>
 
-                <span class="badge bg-primary">
+                    <span class="badge bg-primary">
 
-                    <?= count($qualifications ?? []) ?>
+                        <?= count($qualifications ?? []) ?>
 
-                </span>
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <div class="card-body">
+
+                <!-- ADD QUALIFICATION FORM -->
+
+                <div class="border rounded p-3 mb-4 bg-light">
+
+                    <h6 class="fw-bold mb-3">
+
+                        <?= $isArabic
+                            ? 'إضافة مؤهل جديد'
+                            : 'Add New Qualification' ?>
+
+                    </h6>
+
+                    <form method="POST"
+                        action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications">
+
+                        <input type="hidden"
+                            name="_token"
+                            value="<?= $e(Auth::csrfToken()) ?>">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+
+                                    <?= $isArabic
+                                        ? 'المؤهل العلمي / الشهادة'
+                                        : 'Qualification / Certificate' ?>
+
+                                    *
+
+                                </label>
+
+                                <input type="text"
+                                    name="qualification"
+                                    class="form-control"
+                                    maxlength="255"
+                                    required>
+
+                            </div>
+
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+
+                                    <?= $isArabic ? 'التخصص الدقيق' : 'Major / Field of Study' ?>
+
+                                </label>
+
+                                <input type="text"
+                                    name="major"
+                                    class="form-control"
+                                    maxlength="255">
+
+                            </div>
+
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+
+                                    <?= $isArabic ? 'الجامعة / المؤسسة' : 'Institution' ?>
+
+                                </label>
+
+                                <input type="text"
+                                    name="institution"
+                                    class="form-control"
+                                    maxlength="255">
+
+                            </div>
+
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+
+                                    <?= $isArabic ? 'الدولة' : 'Country' ?>
+
+                                </label>
+
+                                <select name="country_id"
+                                    class="form-select">
+
+                                    <option value="">
+
+                                        <?= $isArabic
+                                            ? 'اختر الدولة'
+                                            : 'Select Country' ?>
+
+                                    </option>
+
+                                    <?php foreach ($countries ?? [] as $country): ?>
+
+                                        <option value="<?= (int) $country['country_id'] ?>">
+
+                                            <?= $e(
+                                                $isArabic &&
+                                                    !empty($country['country_name_ar'])
+                                                    ? $country['country_name_ar']
+                                                    : $country['country_name']
+                                            ) ?>
+
+                                        </option>
+
+                                    <?php endforeach; ?>
+
+                                </select>
+
+                            </div>
+
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+
+                                    <?= $isArabic ? 'سنة التخرج' : 'Graduation Year' ?>
+
+                                </label>
+
+                                <input type="number"
+                                    name="graduation_year"
+                                    class="form-control"
+                                    min="1900"
+                                    max="<?= (int) date('Y') + 10 ?>">
+
+                            </div>
+
+
+                            <div class="col-12">
+
+                                <label class="form-label">
+
+                                    <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+
+                                </label>
+
+                                <textarea name="notes"
+                                    class="form-control"
+                                    rows="2"></textarea>
+
+                            </div>
+
+
+                            <div class="col-12">
+
+                                <button type="submit"
+                                    class="btn btn-primary">
+
+                                    <?= $isArabic
+                                        ? 'إضافة المؤهل'
+                                        : 'Add Qualification' ?>
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+
+                <!-- EXISTING QUALIFICATIONS -->
+
+                <?php if (!empty($qualifications)): ?>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle">
+
+                            <thead class="table-light">
+
+                                <tr>
+
+                                    <th>
+                                        <?= $isArabic ? 'المؤهل' : 'Qualification' ?>
+                                    </th>
+
+                                    <th>
+                                        <?= $isArabic ? 'التخصص' : 'Major' ?>
+                                    </th>
+
+                                    <th>
+                                        <?= $isArabic ? 'المؤسسة' : 'Institution' ?>
+                                    </th>
+
+                                    <th>
+                                        <?= $isArabic ? 'الدولة' : 'Country' ?>
+                                    </th>
+
+                                    <th>
+                                        <?= $isArabic ? 'السنة' : 'Year' ?>
+                                    </th>
+
+                                    <th>
+                                        <?= $isArabic ? 'الإجراءات' : 'Actions' ?>
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <?php foreach ($qualifications as $qualification): ?>
+
+                                    <?php
+                                    $qualificationId = (int) $qualification['instructor_qualification_id'];
+
+                                    $editId = 'qualification-edit-' . $qualificationId;
+                                    ?>
+
+                                    <tr>
+
+                                        <td class="fw-semibold">
+
+                                            <?= $e($qualification['qualification']) ?>
+
+                                        </td>
+
+                                        <td>
+
+                                            <?= $e($qualification['major'] ?? '—') ?>
+
+                                        </td>
+
+                                        <td>
+
+                                            <?= $e($qualification['institution'] ?? '—') ?>
+
+                                        </td>
+
+                                        <td>
+
+                                            <?= $e(
+                                                $isArabic &&
+                                                    !empty($qualification['country_name_ar'])
+                                                    ? $qualification['country_name_ar']
+                                                    : ($qualification['country_name'] ?? '—')
+                                            ) ?>
+
+                                        </td>
+
+                                        <td>
+
+                                            <?= $e($qualification['graduation_year'] ?? '—') ?>
+
+                                        </td>
+
+                                        <td>
+
+                                            <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                onclick="document.getElementById('<?= $e($editId) ?>').classList.toggle('d-none')">
+
+                                                <?= $isArabic ? 'تعديل' : 'Edit' ?>
+
+                                            </button>
+
+
+                                            <form method="POST"
+                                                action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications/<?= $qualificationId ?>/delete"
+                                                class="d-inline"
+                                                onsubmit="return confirm(this.dataset.confirm);"
+                                                data-confirm="<?= $e(
+                                                                    $isArabic
+                                                                        ? 'هل تريد بالتأكيد حذف هذا المؤهل؟'
+                                                                        : 'Are you sure you want to delete this qualification?'
+                                                                ) ?>">
+
+                                                <input type="hidden"
+                                                    name="_token"
+                                                    value="<?= $e(Auth::csrfToken()) ?>">
+
+                                                <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+
+                                                    <?= $isArabic ? 'حذف' : 'Delete' ?>
+
+                                                </button>
+
+                                            </form>
+
+                                        </td>
+
+                                    </tr>
+
+
+                                    <!-- INLINE EDIT FORM -->
+
+                                    <tr id="<?= $e($editId) ?>"
+                                        class="d-none">
+
+                                        <td colspan="6">
+
+                                            <form method="POST"
+                                                action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications/<?= $qualificationId ?>/update">
+
+                                                <input type="hidden"
+                                                    name="_token"
+                                                    value="<?= $e(Auth::csrfToken()) ?>">
+
+                                                <div class="row g-2">
+
+                                                    <div class="col-md-6">
+
+                                                        <label class="form-label">
+
+                                                            <?= $isArabic
+                                                                ? 'المؤهل'
+                                                                : 'Qualification' ?>
+
+                                                        </label>
+
+                                                        <input type="text"
+                                                            name="qualification"
+                                                            class="form-control"
+                                                            value="<?= $e($qualification['qualification']) ?>"
+                                                            maxlength="255"
+                                                            required>
+
+                                                    </div>
+
+
+                                                    <div class="col-md-6">
+
+                                                        <label class="form-label">
+
+                                                            <?= $isArabic ? 'التخصص' : 'Major' ?>
+
+                                                        </label>
+
+                                                        <input type="text"
+                                                            name="major"
+                                                            class="form-control"
+                                                            value="<?= $e($qualification['major'] ?? '') ?>">
+
+                                                    </div>
+
+
+                                                    <div class="col-md-6">
+
+                                                        <label class="form-label">
+
+                                                            <?= $isArabic ? 'المؤسسة' : 'Institution' ?>
+
+                                                        </label>
+
+                                                        <input type="text"
+                                                            name="institution"
+                                                            class="form-control"
+                                                            value="<?= $e($qualification['institution'] ?? '') ?>">
+
+                                                    </div>
+
+
+                                                    <div class="col-md-3">
+
+                                                        <label class="form-label">
+
+                                                            <?= $isArabic ? 'الدولة' : 'Country' ?>
+
+                                                        </label>
+
+                                                        <select name="country_id"
+                                                            class="form-select">
+
+                                                            <option value="">
+
+                                                                <?= $isArabic
+                                                                    ? 'اختر الدولة'
+                                                                    : 'Select Country' ?>
+
+                                                            </option>
+
+                                                            <?php foreach ($countries ?? [] as $country): ?>
+
+                                                                <option
+                                                                    value="<?= (int) $country['country_id'] ?>"
+                                                                    <?= (string) ($qualification['country_id'] ?? '') === (string) $country['country_id']
+                                                                        ? 'selected'
+                                                                        : '' ?>>
+
+                                                                    <?= $e(
+                                                                        $isArabic &&
+                                                                            !empty($country['country_name_ar'])
+                                                                            ? $country['country_name_ar']
+                                                                            : $country['country_name']
+                                                                    ) ?>
+
+                                                                </option>
+
+                                                            <?php endforeach; ?>
+
+                                                        </select>
+
+                                                    </div>
+
+
+                                                    <div class="col-md-3">
+
+                                                        <label class="form-label">
+
+                                                            <?= $isArabic ? 'سنة التخرج' : 'Graduation Year' ?>
+
+                                                        </label>
+
+                                                        <input type="number"
+                                                            name="graduation_year"
+                                                            class="form-control"
+                                                            min="1900"
+                                                            max="<?= (int) date('Y') + 10 ?>"
+                                                            value="<?= $e($qualification['graduation_year'] ?? '') ?>">
+
+                                                    </div>
+
+
+                                                    <div class="col-12">
+
+                                                        <label class="form-label">
+
+                                                            <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+
+                                                        </label>
+
+                                                        <textarea name="notes"
+                                                            class="form-control"
+                                                            rows="2"><?= $e($qualification['notes'] ?? '') ?></textarea>
+
+                                                    </div>
+
+
+                                                    <div class="col-12 d-flex gap-2">
+
+                                                        <button type="submit"
+                                                            class="btn btn-primary btn-sm">
+
+                                                            <?= $isArabic ? 'حفظ التعديلات' : 'Save Changes' ?>
+
+                                                        </button>
+
+                                                        <button type="button"
+                                                            class="btn btn-secondary btn-sm"
+                                                            onclick="document.getElementById('<?= $e($editId) ?>').classList.add('d-none')">
+
+                                                            <?= $isArabic ? 'إلغاء' : 'Cancel' ?>
+
+                                                        </button>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </form>
+
+                                        </td>
+
+                                    </tr>
+
+                                <?php endforeach; ?>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                <?php else: ?>
+
+                    <div class="text-muted text-center py-4">
+
+                        <?= $isArabic
+                            ? 'لا توجد مؤهلات مسجلة لهذا المدرب.'
+                            : 'No qualifications have been registered for this instructor.' ?>
+
+                    </div>
+
+                <?php endif; ?>
 
             </div>
 
         </div>
 
+    </div>
 
-        <div class="card-body">
 
-            <!-- ADD QUALIFICATION FORM -->
+    <!-- ==========================================
+     PROFESSIONAL EXPERIENCE MANAGEMENT
+========================================== -->
 
-            <div class="border rounded p-3 mb-4 bg-light">
+    <div class="col-12">
 
-                <h6 class="fw-bold mb-3">
+        <div class="card border-0 shadow-sm">
 
-                    <?= $isArabic
-                        ? 'إضافة مؤهل جديد'
-                        : 'Add New Qualification' ?>
+            <div class="card-header bg-white py-3">
 
-                </h6>
+                <div class="d-flex justify-content-between align-items-center">
 
-                <form method="POST"
-                      action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications">
+                    <h5 class="fw-bold mb-0">
 
-                    <input type="hidden"
-                           name="_token"
-                           value="<?= $e(Auth::csrfToken()) ?>">
+                        <?= $isArabic
+                            ? 'الخبرات المهنية والوظيفية'
+                            : 'Professional Experience' ?>
 
-                    <div class="row g-3">
+                    </h5>
 
-                        <div class="col-md-6">
+                    <span class="badge bg-primary">
 
-                            <label class="form-label">
+                        <?= count($experience ?? []) ?>
 
-                                <?= $isArabic
-                                    ? 'المؤهل العلمي / الشهادة'
-                                    : 'Qualification / Certificate' ?>
+                    </span>
 
-                                *
-
-                            </label>
-
-                            <input type="text"
-                                   name="qualification"
-                                   class="form-control"
-                                   maxlength="255"
-                                   required>
-
-                        </div>
-
-
-                        <div class="col-md-6">
-
-                            <label class="form-label">
-
-                                <?= $isArabic ? 'التخصص الدقيق' : 'Major / Field of Study' ?>
-
-                            </label>
-
-                            <input type="text"
-                                   name="major"
-                                   class="form-control"
-                                   maxlength="255">
-
-                        </div>
-
-
-                        <div class="col-md-6">
-
-                            <label class="form-label">
-
-                                <?= $isArabic ? 'الجامعة / المؤسسة' : 'Institution' ?>
-
-                            </label>
-
-                            <input type="text"
-                                   name="institution"
-                                   class="form-control"
-                                   maxlength="255">
-
-                        </div>
-
-
-                        <div class="col-md-3">
-
-                            <label class="form-label">
-
-                                <?= $isArabic ? 'الدولة' : 'Country' ?>
-
-                            </label>
-
-                            <select name="country_id"
-                                    class="form-select">
-
-                                <option value="">
-
-                                    <?= $isArabic
-                                        ? 'اختر الدولة'
-                                        : 'Select Country' ?>
-
-                                </option>
-
-                                <?php foreach ($countries ?? [] as $country): ?>
-
-                                    <option value="<?= (int) $country['country_id'] ?>">
-
-                                        <?= $e(
-                                            $isArabic &&
-                                            !empty($country['country_name_ar'])
-                                                ? $country['country_name_ar']
-                                                : $country['country_name']
-                                        ) ?>
-
-                                    </option>
-
-                                <?php endforeach; ?>
-
-                            </select>
-
-                        </div>
-
-
-                        <div class="col-md-3">
-
-                            <label class="form-label">
-
-                                <?= $isArabic ? 'سنة التخرج' : 'Graduation Year' ?>
-
-                            </label>
-
-                            <input type="number"
-                                   name="graduation_year"
-                                   class="form-control"
-                                   min="1900"
-                                   max="<?= (int) date('Y') + 10 ?>">
-
-                        </div>
-
-
-                        <div class="col-12">
-
-                            <label class="form-label">
-
-                                <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
-
-                            </label>
-
-                            <textarea name="notes"
-                                      class="form-control"
-                                      rows="2"></textarea>
-
-                        </div>
-
-
-                        <div class="col-12">
-
-                            <button type="submit"
-                                    class="btn btn-primary">
-
-                                <?= $isArabic
-                                    ? 'إضافة المؤهل'
-                                    : 'Add Qualification' ?>
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                </form>
+                </div>
 
             </div>
 
+            <div class="card-body">
 
-            <!-- EXISTING QUALIFICATIONS -->
+                <!-- ADD EXPERIENCE FORM -->
 
-            <?php if (!empty($qualifications)): ?>
+                <div class="border rounded p-3 mb-4 bg-light">
 
-                <div class="table-responsive">
+                    <h6 class="fw-bold mb-3">
 
-                    <table class="table table-hover align-middle">
+                        <?= $isArabic
+                            ? 'إضافة خبرة مهنية'
+                            : 'Add Professional Experience' ?>
 
-                        <thead class="table-light">
+                    </h6>
 
-                            <tr>
+                    <form method="POST"
+                        action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience">
 
-                                <th>
-                                    <?= $isArabic ? 'المؤهل' : 'Qualification' ?>
-                                </th>
+                        <input type="hidden"
+                            name="_token"
+                            value="<?= $e(Auth::csrfToken()) ?>">
 
-                                <th>
-                                    <?= $isArabic ? 'التخصص' : 'Major' ?>
-                                </th>
+                        <div class="row g-3">
 
-                                <th>
-                                    <?= $isArabic ? 'المؤسسة' : 'Institution' ?>
-                                </th>
+                            <div class="col-md-6">
 
-                                <th>
-                                    <?= $isArabic ? 'الدولة' : 'Country' ?>
-                                </th>
+                                <label class="form-label">
 
-                                <th>
-                                    <?= $isArabic ? 'السنة' : 'Year' ?>
-                                </th>
+                                    <?= $isArabic
+                                        ? 'اسم المؤسسة / الشركة'
+                                        : 'Organization / Company' ?> *
 
-                                <th>
-                                    <?= $isArabic ? 'الإجراءات' : 'Actions' ?>
-                                </th>
+                                </label>
 
-                            </tr>
+                                <input type="text"
+                                    name="organization_name"
+                                    class="form-control"
+                                    maxlength="255"
+                                    required>
 
-                        </thead>
+                            </div>
 
-                        <tbody>
+                            <div class="col-md-6">
 
-                            <?php foreach ($qualifications as $qualification): ?>
+                                <label class="form-label">
 
-                                <?php
-                                $qualificationId = (int) $qualification['instructor_qualification_id'];
+                                    <?= $isArabic
+                                        ? 'المسمى الوظيفي'
+                                        : 'Position / Job Title' ?>
 
-                                $editId = 'qualification-edit-' . $qualificationId;
-                                ?>
+                                </label>
 
-                                <tr>
+                                <input type="text"
+                                    name="position"
+                                    class="form-control"
+                                    maxlength="255">
 
-                                    <td class="fw-semibold">
+                            </div>
 
-                                        <?= $e($qualification['qualification']) ?>
+                            <div class="col-md-4">
 
-                                    </td>
+                                <label class="form-label">
 
-                                    <td>
+                                    <?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?>
 
-                                        <?= $e($qualification['major'] ?? '—') ?>
+                                </label>
 
-                                    </td>
+                                <input type="date"
+                                    name="start_date"
+                                    class="form-control">
 
-                                    <td>
+                            </div>
 
-                                        <?= $e($qualification['institution'] ?? '—') ?>
+                            <div class="col-md-4">
 
-                                    </td>
+                                <label class="form-label">
 
-                                    <td>
+                                    <?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?>
 
-                                        <?= $e(
-                                            $isArabic &&
-                                            !empty($qualification['country_name_ar'])
-                                                ? $qualification['country_name_ar']
-                                                : ($qualification['country_name'] ?? '—')
-                                        ) ?>
+                                </label>
 
-                                    </td>
+                                <input type="date"
+                                    name="end_date"
+                                    class="form-control experience-end-date">
 
-                                    <td>
+                            </div>
 
-                                        <?= $e($qualification['graduation_year'] ?? '—') ?>
+                            <div class="col-md-4 d-flex align-items-end">
 
-                                    </td>
+                                <div class="form-check mb-2">
 
-                                    <td>
+                                    <input type="checkbox"
+                                        name="is_current"
+                                        value="1"
+                                        class="form-check-input experience-current">
 
-                                        <button type="button"
+                                    <label class="form-check-label">
+
+                                        <?= $isArabic
+                                            ? 'أعمل هنا حالياً'
+                                            : 'Currently working here' ?>
+
+                                    </label>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-12">
+
+                                <label class="form-label">
+
+                                    <?= $isArabic
+                                        ? 'وصف المسؤوليات والإنجازات'
+                                        : 'Responsibilities and Achievements' ?>
+
+                                </label>
+
+                                <textarea name="description"
+                                    class="form-control"
+                                    rows="3"></textarea>
+
+                            </div>
+
+                            <div class="col-12">
+
+                                <button type="submit"
+                                    class="btn btn-primary">
+
+                                    <?= $isArabic
+                                        ? 'إضافة الخبرة'
+                                        : 'Add Experience' ?>
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+
+                <!-- EXPERIENCE RECORDS -->
+
+                <?php if (!empty($experience)): ?>
+
+                    <div class="row g-3">
+
+                        <?php foreach ($experience as $record): ?>
+
+                            <?php
+                            $experienceId = (int) $record['experience_id'];
+                            $editId = 'experience-edit-' . $experienceId;
+                            $isCurrent = (int) $record['is_current'] === 1;
+                            ?>
+
+                            <div class="col-12">
+
+                                <div class="border rounded p-3">
+
+                                    <div class="d-flex flex-wrap justify-content-between gap-2">
+
+                                        <div>
+
+                                            <h6 class="fw-bold mb-1">
+
+                                                <?= $e($record['position'] ?: (
+                                                    $isArabic ? 'منصب غير محدد' : 'Position not specified'
+                                                )) ?>
+
+                                            </h6>
+
+                                            <div class="fw-semibold text-primary">
+
+                                                <?= $e($record['organization_name']) ?>
+
+                                            </div>
+
+                                            <div class="small text-muted mt-2">
+
+                                                <?= $e($record['start_date'] ?: '—') ?>
+
+                                                <span class="mx-1">–</span>
+
+                                                <?php if ($isCurrent): ?>
+
+                                                    <?= $isArabic
+                                                        ? 'حتى الآن'
+                                                        : 'Present' ?>
+
+                                                <?php else: ?>
+
+                                                    <?= $e($record['end_date'] ?: '—') ?>
+
+                                                <?php endif; ?>
+
+                                            </div>
+
+                                        </div>
+
+                                        <div class="d-flex align-items-start gap-2">
+
+                                            <?php if ($isCurrent): ?>
+
+                                                <span class="badge bg-success">
+
+                                                    <?= $isArabic
+                                                        ? 'وظيفة حالية'
+                                                        : 'Current Position' ?>
+
+                                                </span>
+
+                                            <?php endif; ?>
+
+                                            <button type="button"
                                                 class="btn btn-sm btn-outline-primary"
                                                 onclick="document.getElementById('<?= $e($editId) ?>').classList.toggle('d-none')">
 
-                                            <?= $isArabic ? 'تعديل' : 'Edit' ?>
-
-                                        </button>
-
-
-                                       <form method="POST"
-      action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications/<?= $qualificationId ?>/delete"
-      class="d-inline"
-      onsubmit="return confirm(this.dataset.confirm);"
-      data-confirm="<?= $e(
-          $isArabic
-              ? 'هل تريد بالتأكيد حذف هذا المؤهل؟'
-              : 'Are you sure you want to delete this qualification?'
-      ) ?>">
-
-                                            <input type="hidden"
-                                                   name="_token"
-                                                   value="<?= $e(Auth::csrfToken()) ?>">
-
-                                            <button type="submit"
-                                                    class="btn btn-sm btn-outline-danger">
-
-                                                <?= $isArabic ? 'حذف' : 'Delete' ?>
+                                                <?= $isArabic ? 'تعديل' : 'Edit' ?>
 
                                             </button>
 
-                                        </form>
+                                            <form method="POST"
+                                                action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience/<?= $experienceId ?>/delete"
+                                                class="d-inline"
+                                                onsubmit="return confirm(this.dataset.confirm);"
+                                                data-confirm="<?= $e(
+                                                                    $isArabic
+                                                                        ? 'هل أنت متأكد من حذف سجل الخبرة؟'
+                                                                        : 'Are you sure you want to delete this experience record?'
+                                                                ) ?>">
 
-                                    </td>
+                                                <input type="hidden"
+                                                    name="_token"
+                                                    value="<?= $e(Auth::csrfToken()) ?>">
 
-                                </tr>
+                                                <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+
+                                                    <?= $isArabic ? 'حذف' : 'Delete' ?>
+
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                    </div>
+
+                                    <?php if (!empty($record['description'])): ?>
+
+                                        <hr>
+
+                                        <div style="white-space:pre-line;">
+
+                                            <?= $e($record['description']) ?>
+
+                                        </div>
+
+                                    <?php endif; ?>
 
 
-                                <!-- INLINE EDIT FORM -->
+                                    <!-- EDIT EXPERIENCE FORM -->
 
-                                <tr id="<?= $e($editId) ?>"
-                                    class="d-none">
-
-                                    <td colspan="6">
+                                    <div id="<?= $e($editId) ?>"
+                                        class="d-none border-top mt-3 pt-3">
 
                                         <form method="POST"
-                                              action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications/<?= $qualificationId ?>/update">
+                                            action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience/<?= $experienceId ?>/update">
 
                                             <input type="hidden"
-                                                   name="_token"
-                                                   value="<?= $e(Auth::csrfToken()) ?>">
+                                                name="_token"
+                                                value="<?= $e(Auth::csrfToken()) ?>">
 
-                                            <div class="row g-2">
+                                            <div class="row g-3">
 
                                                 <div class="col-md-6">
 
                                                     <label class="form-label">
 
                                                         <?= $isArabic
-                                                            ? 'المؤهل'
-                                                            : 'Qualification' ?>
+                                                            ? 'المؤسسة / الشركة'
+                                                            : 'Organization / Company' ?>
 
                                                     </label>
 
                                                     <input type="text"
-                                                           name="qualification"
-                                                           class="form-control"
-                                                           value="<?= $e($qualification['qualification']) ?>"
-                                                           maxlength="255"
-                                                           required>
+                                                        name="organization_name"
+                                                        class="form-control"
+                                                        maxlength="255"
+                                                        value="<?= $e($record['organization_name']) ?>"
+                                                        required>
 
                                                 </div>
-
 
                                                 <div class="col-md-6">
 
                                                     <label class="form-label">
 
-                                                        <?= $isArabic ? 'التخصص' : 'Major' ?>
+                                                        <?= $isArabic
+                                                            ? 'المسمى الوظيفي'
+                                                            : 'Position' ?>
 
                                                     </label>
 
                                                     <input type="text"
-                                                           name="major"
-                                                           class="form-control"
-                                                           value="<?= $e($qualification['major'] ?? '') ?>">
+                                                        name="position"
+                                                        class="form-control"
+                                                        value="<?= $e($record['position'] ?? '') ?>">
 
                                                 </div>
 
-
-                                                <div class="col-md-6">
+                                                <div class="col-md-4">
 
                                                     <label class="form-label">
 
-                                                        <?= $isArabic ? 'المؤسسة' : 'Institution' ?>
+                                                        <?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?>
 
                                                     </label>
 
-                                                    <input type="text"
-                                                           name="institution"
-                                                           class="form-control"
-                                                           value="<?= $e($qualification['institution'] ?? '') ?>">
+                                                    <input type="date"
+                                                        name="start_date"
+                                                        class="form-control"
+                                                        value="<?= $e($record['start_date'] ?? '') ?>">
 
                                                 </div>
 
-
-                                                <div class="col-md-3">
+                                                <div class="col-md-4">
 
                                                     <label class="form-label">
 
-                                                        <?= $isArabic ? 'الدولة' : 'Country' ?>
+                                                        <?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?>
 
                                                     </label>
 
-                                                    <select name="country_id"
-                                                            class="form-select">
+                                                    <input type="date"
+                                                        name="end_date"
+                                                        class="form-control experience-end-date"
+                                                        value="<?= $e($record['end_date'] ?? '') ?>">
 
-                                                        <option value="">
+                                                </div>
+
+                                                <div class="col-md-4 d-flex align-items-end">
+
+                                                    <div class="form-check mb-2">
+
+                                                        <input type="checkbox"
+                                                            name="is_current"
+                                                            value="1"
+                                                            class="form-check-input experience-current"
+                                                            <?= $isCurrent ? 'checked' : '' ?>>
+
+                                                        <label class="form-check-label">
 
                                                             <?= $isArabic
-                                                                ? 'اختر الدولة'
-                                                                : 'Select Country' ?>
+                                                                ? 'أعمل هنا حالياً'
+                                                                : 'Currently working here' ?>
 
-                                                        </option>
+                                                        </label>
 
-                                                        <?php foreach ($countries ?? [] as $country): ?>
-
-                                                            <option
-                                                                value="<?= (int) $country['country_id'] ?>"
-                                                                <?= (string) ($qualification['country_id'] ?? '') === (string) $country['country_id']
-                                                                    ? 'selected'
-                                                                    : '' ?>
-                                                            >
-
-                                                                <?= $e(
-                                                                    $isArabic &&
-                                                                    !empty($country['country_name_ar'])
-                                                                        ? $country['country_name_ar']
-                                                                        : $country['country_name']
-                                                                ) ?>
-
-                                                            </option>
-
-                                                        <?php endforeach; ?>
-
-                                                    </select>
+                                                    </div>
 
                                                 </div>
-
-
-                                                <div class="col-md-3">
-
-                                                    <label class="form-label">
-
-                                                        <?= $isArabic ? 'سنة التخرج' : 'Graduation Year' ?>
-
-                                                    </label>
-
-                                                    <input type="number"
-                                                           name="graduation_year"
-                                                           class="form-control"
-                                                           min="1900"
-                                                           max="<?= (int) date('Y') + 10 ?>"
-                                                           value="<?= $e($qualification['graduation_year'] ?? '') ?>">
-
-                                                </div>
-
 
                                                 <div class="col-12">
 
                                                     <label class="form-label">
 
-                                                        <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+                                                        <?= $isArabic
+                                                            ? 'الوصف'
+                                                            : 'Description' ?>
 
                                                     </label>
 
-                                                    <textarea name="notes"
-                                                              class="form-control"
-                                                              rows="2"><?= $e($qualification['notes'] ?? '') ?></textarea>
+                                                    <textarea name="description"
+                                                        class="form-control"
+                                                        rows="3"><?= $e($record['description'] ?? '') ?></textarea>
 
                                                 </div>
-
 
                                                 <div class="col-12 d-flex gap-2">
 
                                                     <button type="submit"
-                                                            class="btn btn-primary btn-sm">
+                                                        class="btn btn-primary btn-sm">
 
-                                                        <?= $isArabic ? 'حفظ التعديلات' : 'Save Changes' ?>
+                                                        <?= $isArabic
+                                                            ? 'حفظ التعديلات'
+                                                            : 'Save Changes' ?>
 
                                                     </button>
 
                                                     <button type="button"
-                                                            class="btn btn-secondary btn-sm"
-                                                            onclick="document.getElementById('<?= $e($editId) ?>').classList.add('d-none')">
+                                                        class="btn btn-secondary btn-sm"
+                                                        onclick="document.getElementById('<?= $e($editId) ?>').classList.add('d-none')">
 
                                                         <?= $isArabic ? 'إلغاء' : 'Cancel' ?>
 
@@ -879,536 +1345,69 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
 
                                         </form>
 
-                                    </td>
+                                    </div>
 
-                                </tr>
-
-                            <?php endforeach; ?>
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            <?php else: ?>
-
-                <div class="text-muted text-center py-4">
-
-                    <?= $isArabic
-                        ? 'لا توجد مؤهلات مسجلة لهذا المدرب.'
-                        : 'No qualifications have been registered for this instructor.' ?>
-
-                </div>
-
-            <?php endif; ?>
-
-        </div>
-
-    </div>
-
-</div>
-
-
-<!-- ==========================================
-     PROFESSIONAL EXPERIENCE MANAGEMENT
-========================================== -->
-
-<div class="col-12">
-
-    <div class="card border-0 shadow-sm">
-
-        <div class="card-header bg-white py-3">
-
-            <div class="d-flex justify-content-between align-items-center">
-
-                <h5 class="fw-bold mb-0">
-
-                    <?= $isArabic
-                        ? 'الخبرات المهنية والوظيفية'
-                        : 'Professional Experience' ?>
-
-                </h5>
-
-                <span class="badge bg-primary">
-
-                    <?= count($experience ?? []) ?>
-
-                </span>
-
-            </div>
-
-        </div>
-
-        <div class="card-body">
-
-            <!-- ADD EXPERIENCE FORM -->
-
-            <div class="border rounded p-3 mb-4 bg-light">
-
-                <h6 class="fw-bold mb-3">
-
-                    <?= $isArabic
-                        ? 'إضافة خبرة مهنية'
-                        : 'Add Professional Experience' ?>
-
-                </h6>
-
-                <form method="POST"
-                      action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience">
-
-                    <input type="hidden"
-                           name="_token"
-                           value="<?= $e(Auth::csrfToken()) ?>">
-
-                    <div class="row g-3">
-
-                        <div class="col-md-6">
-
-                            <label class="form-label">
-
-                                <?= $isArabic
-                                    ? 'اسم المؤسسة / الشركة'
-                                    : 'Organization / Company' ?> *
-
-                            </label>
-
-                            <input type="text"
-                                   name="organization_name"
-                                   class="form-control"
-                                   maxlength="255"
-                                   required>
-
-                        </div>
-
-                        <div class="col-md-6">
-
-                            <label class="form-label">
-
-                                <?= $isArabic
-                                    ? 'المسمى الوظيفي'
-                                    : 'Position / Job Title' ?>
-
-                            </label>
-
-                            <input type="text"
-                                   name="position"
-                                   class="form-control"
-                                   maxlength="255">
-
-                        </div>
-
-                        <div class="col-md-4">
-
-                            <label class="form-label">
-
-                                <?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?>
-
-                            </label>
-
-                            <input type="date"
-                                   name="start_date"
-                                   class="form-control">
-
-                        </div>
-
-                        <div class="col-md-4">
-
-                            <label class="form-label">
-
-                                <?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?>
-
-                            </label>
-
-                            <input type="date"
-                                   name="end_date"
-                                   class="form-control experience-end-date">
-
-                        </div>
-
-                        <div class="col-md-4 d-flex align-items-end">
-
-                            <div class="form-check mb-2">
-
-                                <input type="checkbox"
-                                       name="is_current"
-                                       value="1"
-                                       class="form-check-input experience-current">
-
-                                <label class="form-check-label">
-
-                                    <?= $isArabic
-                                        ? 'أعمل هنا حالياً'
-                                        : 'Currently working here' ?>
-
-                                </label>
+                                </div>
 
                             </div>
 
-                        </div>
-
-                        <div class="col-12">
-
-                            <label class="form-label">
-
-                                <?= $isArabic
-                                    ? 'وصف المسؤوليات والإنجازات'
-                                    : 'Responsibilities and Achievements' ?>
-
-                            </label>
-
-                            <textarea name="description"
-                                      class="form-control"
-                                      rows="3"></textarea>
-
-                        </div>
-
-                        <div class="col-12">
-
-                            <button type="submit"
-                                    class="btn btn-primary">
-
-                                <?= $isArabic
-                                    ? 'إضافة الخبرة'
-                                    : 'Add Experience' ?>
-
-                            </button>
-
-                        </div>
+                        <?php endforeach; ?>
 
                     </div>
 
-                </form>
+                <?php else: ?>
+
+                    <div class="text-muted text-center py-4">
+
+                        <?= $isArabic
+                            ? 'لا توجد خبرات مهنية مسجلة لهذا المدرب.'
+                            : 'No professional experience has been registered for this instructor.' ?>
+
+                    </div>
+
+                <?php endif; ?>
 
             </div>
-
-
-            <!-- EXPERIENCE RECORDS -->
-
-            <?php if (!empty($experience)): ?>
-
-                <div class="row g-3">
-
-                    <?php foreach ($experience as $record): ?>
-
-                        <?php
-                        $experienceId = (int) $record['experience_id'];
-                        $editId = 'experience-edit-' . $experienceId;
-                        $isCurrent = (int) $record['is_current'] === 1;
-                        ?>
-
-                        <div class="col-12">
-
-                            <div class="border rounded p-3">
-
-                                <div class="d-flex flex-wrap justify-content-between gap-2">
-
-                                    <div>
-
-                                        <h6 class="fw-bold mb-1">
-
-                                            <?= $e($record['position'] ?: (
-                                                $isArabic ? 'منصب غير محدد' : 'Position not specified'
-                                            )) ?>
-
-                                        </h6>
-
-                                        <div class="fw-semibold text-primary">
-
-                                            <?= $e($record['organization_name']) ?>
-
-                                        </div>
-
-                                        <div class="small text-muted mt-2">
-
-                                            <?= $e($record['start_date'] ?: '—') ?>
-
-                                            <span class="mx-1">–</span>
-
-                                            <?php if ($isCurrent): ?>
-
-                                                <?= $isArabic
-                                                    ? 'حتى الآن'
-                                                    : 'Present' ?>
-
-                                            <?php else: ?>
-
-                                                <?= $e($record['end_date'] ?: '—') ?>
-
-                                            <?php endif; ?>
-
-                                        </div>
-
-                                    </div>
-
-                                    <div class="d-flex align-items-start gap-2">
-
-                                        <?php if ($isCurrent): ?>
-
-                                            <span class="badge bg-success">
-
-                                                <?= $isArabic
-                                                    ? 'وظيفة حالية'
-                                                    : 'Current Position' ?>
-
-                                            </span>
-
-                                        <?php endif; ?>
-
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-primary"
-                                                onclick="document.getElementById('<?= $e($editId) ?>').classList.toggle('d-none')">
-
-                                            <?= $isArabic ? 'تعديل' : 'Edit' ?>
-
-                                        </button>
-
-                                        <form method="POST"
-                                              action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience/<?= $experienceId ?>/delete"
-                                              class="d-inline"
-                                              onsubmit="return confirm(this.dataset.confirm);"
-                                              data-confirm="<?= $e(
-                                                  $isArabic
-                                                      ? 'هل أنت متأكد من حذف سجل الخبرة؟'
-                                                      : 'Are you sure you want to delete this experience record?'
-                                              ) ?>">
-
-                                            <input type="hidden"
-                                                   name="_token"
-                                                   value="<?= $e(Auth::csrfToken()) ?>">
-
-                                            <button type="submit"
-                                                    class="btn btn-sm btn-outline-danger">
-
-                                                <?= $isArabic ? 'حذف' : 'Delete' ?>
-
-                                            </button>
-
-                                        </form>
-
-                                    </div>
-
-                                </div>
-
-                                <?php if (!empty($record['description'])): ?>
-
-                                    <hr>
-
-                                    <div style="white-space:pre-line;">
-
-                                        <?= $e($record['description']) ?>
-
-                                    </div>
-
-                                <?php endif; ?>
-
-
-                                <!-- EDIT EXPERIENCE FORM -->
-
-                                <div id="<?= $e($editId) ?>"
-                                     class="d-none border-top mt-3 pt-3">
-
-                                    <form method="POST"
-                                          action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience/<?= $experienceId ?>/update">
-
-                                        <input type="hidden"
-                                               name="_token"
-                                               value="<?= $e(Auth::csrfToken()) ?>">
-
-                                        <div class="row g-3">
-
-                                            <div class="col-md-6">
-
-                                                <label class="form-label">
-
-                                                    <?= $isArabic
-                                                        ? 'المؤسسة / الشركة'
-                                                        : 'Organization / Company' ?>
-
-                                                </label>
-
-                                                <input type="text"
-                                                       name="organization_name"
-                                                       class="form-control"
-                                                       maxlength="255"
-                                                       value="<?= $e($record['organization_name']) ?>"
-                                                       required>
-
-                                            </div>
-
-                                            <div class="col-md-6">
-
-                                                <label class="form-label">
-
-                                                    <?= $isArabic
-                                                        ? 'المسمى الوظيفي'
-                                                        : 'Position' ?>
-
-                                                </label>
-
-                                                <input type="text"
-                                                       name="position"
-                                                       class="form-control"
-                                                       value="<?= $e($record['position'] ?? '') ?>">
-
-                                            </div>
-
-                                            <div class="col-md-4">
-
-                                                <label class="form-label">
-
-                                                    <?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?>
-
-                                                </label>
-
-                                                <input type="date"
-                                                       name="start_date"
-                                                       class="form-control"
-                                                       value="<?= $e($record['start_date'] ?? '') ?>">
-
-                                            </div>
-
-                                            <div class="col-md-4">
-
-                                                <label class="form-label">
-
-                                                    <?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?>
-
-                                                </label>
-
-                                                <input type="date"
-                                                       name="end_date"
-                                                       class="form-control experience-end-date"
-                                                       value="<?= $e($record['end_date'] ?? '') ?>">
-
-                                            </div>
-
-                                            <div class="col-md-4 d-flex align-items-end">
-
-                                                <div class="form-check mb-2">
-
-                                                    <input type="checkbox"
-                                                           name="is_current"
-                                                           value="1"
-                                                           class="form-check-input experience-current"
-                                                           <?= $isCurrent ? 'checked' : '' ?>>
-
-                                                    <label class="form-check-label">
-
-                                                        <?= $isArabic
-                                                            ? 'أعمل هنا حالياً'
-                                                            : 'Currently working here' ?>
-
-                                                    </label>
-
-                                                </div>
-
-                                            </div>
-
-                                            <div class="col-12">
-
-                                                <label class="form-label">
-
-                                                    <?= $isArabic
-                                                        ? 'الوصف'
-                                                        : 'Description' ?>
-
-                                                </label>
-
-                                                <textarea name="description"
-                                                          class="form-control"
-                                                          rows="3"><?= $e($record['description'] ?? '') ?></textarea>
-
-                                            </div>
-
-                                            <div class="col-12 d-flex gap-2">
-
-                                                <button type="submit"
-                                                        class="btn btn-primary btn-sm">
-
-                                                    <?= $isArabic
-                                                        ? 'حفظ التعديلات'
-                                                        : 'Save Changes' ?>
-
-                                                </button>
-
-                                                <button type="button"
-                                                        class="btn btn-secondary btn-sm"
-                                                        onclick="document.getElementById('<?= $e($editId) ?>').classList.add('d-none')">
-
-                                                    <?= $isArabic ? 'إلغاء' : 'Cancel' ?>
-
-                                                </button>
-
-                                            </div>
-
-                                        </div>
-
-                                    </form>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    <?php endforeach; ?>
-
-                </div>
-
-            <?php else: ?>
-
-                <div class="text-muted text-center py-4">
-
-                    <?= $isArabic
-                        ? 'لا توجد خبرات مهنية مسجلة لهذا المدرب.'
-                        : 'No professional experience has been registered for this instructor.' ?>
-
-                </div>
-
-            <?php endif; ?>
 
         </div>
 
     </div>
 
-</div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.experience-current').forEach(function(checkbox) {
 
-    document.querySelectorAll('.experience-current').forEach(function (checkbox) {
+                function updateEndDate() {
 
-        function updateEndDate() {
+                    const form = checkbox.closest('form');
 
-            const form = checkbox.closest('form');
+                    if (!form) {
+                        return;
+                    }
 
-            if (!form) {
-                return;
-            }
+                    const endDate = form.querySelector('.experience-end-date');
 
-            const endDate = form.querySelector('.experience-end-date');
+                    if (!endDate) {
+                        return;
+                    }
 
-            if (!endDate) {
-                return;
-            }
+                    endDate.disabled = checkbox.checked;
 
-            endDate.disabled = checkbox.checked;
+                    if (checkbox.checked) {
+                        endDate.value = '';
+                    }
 
-            if (checkbox.checked) {
-                endDate.value = '';
-            }
+                }
 
-        }
+                checkbox.addEventListener('change', updateEndDate);
 
-        checkbox.addEventListener('change', updateEndDate);
+                updateEndDate();
 
-        updateEndDate();
+            });
 
-    });
-
-});
-</script>
+        });
+    </script>
 
 
     <!-- INTERNAL NOTES -->

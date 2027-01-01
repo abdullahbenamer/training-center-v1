@@ -200,6 +200,22 @@ $router->post(
     '/instructors/:id/experience/:experienceId/delete',
     'InstructorController@deleteExperience'
 );
+
+// INSTRUCTOR UNAVAILABILITY
+
+$router->post(
+    '/instructors/:id/unavailability',
+    'InstructorController@addUnavailability'
+);
+
+$router->post(
+    '/instructors/:id/unavailability/:unavailabilityId/delete',
+    'InstructorController@deleteUnavailability'
+);
+
+
+
+
 /*
  * RBAC verification route:
  * Only users whose roles.role_code is ADMIN can access this route.
