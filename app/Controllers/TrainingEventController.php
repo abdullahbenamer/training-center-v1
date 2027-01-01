@@ -490,4 +490,93 @@ public function assignInstructor(string $id): void
     $this->redirect('/training-events/' . $eventId);
 }
 
+
+/**
+ * Update an instructor's event assignment.
+ */
+public function updateInstructorAssignment(
+    string $id,
+    string $assignmentId
+): void {
+
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $eventId = (int) $id;
+    $eventInstructorId = (int) $assignmentId;
+
+    if ($eventId <= 0 || $eventInstructorId <= 0) {
+        $this->abort(404, 'Instructor assignment not found.');
+    }
+
+    $model = new TrainingEventModel();
+
+    try {
+
+        $model->updateInstructorAssignment(
+            $eventInstructorId,
+            $eventId,
+            [
+                'role' => $_POST['role'] ?? '',
+                'agreed_daily_rate' =>
+                    $_POST['agreed_daily_rate'] ?? '',
+                'agreed_days' =>
+                    $_POST['agreed_days'] ?? '',
+                'currency_code' =>
+                    $_POST['currency_code'] ?? 'USD',
+                'notes' => $_POST['notes'] ?? ''
+            ]
+        );
+
+        Auth::flash(
+            'success',
+            'Instructor assignment updated successfully.'
+        );
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+
+        $message = $e->getMessage();
+
+        if (($_SESSION['lang'] ?? 'en') === 'ar') {
+
+            $translations = [
+                'Instructor assignment not found.' =>
+                    'إسناد المدرب غير موجود.',
+
+                'Please enter a valid daily rate.' =>
+                    'يرجى إدخال أجر يومي صحيح.',
+
+                'Agreed days must be greater than zero.' =>
+                    'يجب أن يكون عدد الأيام المتفق عليها أكبر من صفر.',
+
+                'The selected currency is invalid or inactive.' =>
+                    'العملة المحددة غير صالحة أو غير نشطة.',
+
+                'Financial terms cannot be changed because payment or agreement history exists.' =>
+                    'لا يمكن تغيير الشروط المالية لوجود سجل مدفوعات أو اتفاقية مرتبطة بهذا الإسناد.',
+
+                'Instructor role cannot exceed 100 characters.' =>
+                    'لا يمكن أن يتجاوز المسمى الوظيفي 100 حرف.'
+            ];
+
+            $message = $translations[$message] ?? $message;
+        }
+
+        Auth::flash('error', $message);
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Instructor assignment update error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to update instructor assignment. Please try again.'
+        );
+    }
+
+    $this->redirect('/training-events/' . $eventId);
+}
+
     }
