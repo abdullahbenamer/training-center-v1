@@ -910,6 +910,506 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
 </div>
 
 
+<!-- ==========================================
+     PROFESSIONAL EXPERIENCE MANAGEMENT
+========================================== -->
+
+<div class="col-12">
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <h5 class="fw-bold mb-0">
+
+                    <?= $isArabic
+                        ? 'الخبرات المهنية والوظيفية'
+                        : 'Professional Experience' ?>
+
+                </h5>
+
+                <span class="badge bg-primary">
+
+                    <?= count($experience ?? []) ?>
+
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="card-body">
+
+            <!-- ADD EXPERIENCE FORM -->
+
+            <div class="border rounded p-3 mb-4 bg-light">
+
+                <h6 class="fw-bold mb-3">
+
+                    <?= $isArabic
+                        ? 'إضافة خبرة مهنية'
+                        : 'Add Professional Experience' ?>
+
+                </h6>
+
+                <form method="POST"
+                      action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience">
+
+                    <input type="hidden"
+                           name="_token"
+                           value="<?= $e(Auth::csrfToken()) ?>">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'اسم المؤسسة / الشركة'
+                                    : 'Organization / Company' ?> *
+
+                            </label>
+
+                            <input type="text"
+                                   name="organization_name"
+                                   class="form-control"
+                                   maxlength="255"
+                                   required>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'المسمى الوظيفي'
+                                    : 'Position / Job Title' ?>
+
+                            </label>
+
+                            <input type="text"
+                                   name="position"
+                                   class="form-control"
+                                   maxlength="255">
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?>
+
+                            </label>
+
+                            <input type="date"
+                                   name="start_date"
+                                   class="form-control">
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?>
+
+                            </label>
+
+                            <input type="date"
+                                   name="end_date"
+                                   class="form-control experience-end-date">
+
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-end">
+
+                            <div class="form-check mb-2">
+
+                                <input type="checkbox"
+                                       name="is_current"
+                                       value="1"
+                                       class="form-check-input experience-current">
+
+                                <label class="form-check-label">
+
+                                    <?= $isArabic
+                                        ? 'أعمل هنا حالياً'
+                                        : 'Currently working here' ?>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-12">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'وصف المسؤوليات والإنجازات'
+                                    : 'Responsibilities and Achievements' ?>
+
+                            </label>
+
+                            <textarea name="description"
+                                      class="form-control"
+                                      rows="3"></textarea>
+
+                        </div>
+
+                        <div class="col-12">
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <?= $isArabic
+                                    ? 'إضافة الخبرة'
+                                    : 'Add Experience' ?>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            <!-- EXPERIENCE RECORDS -->
+
+            <?php if (!empty($experience)): ?>
+
+                <div class="row g-3">
+
+                    <?php foreach ($experience as $record): ?>
+
+                        <?php
+                        $experienceId = (int) $record['experience_id'];
+                        $editId = 'experience-edit-' . $experienceId;
+                        $isCurrent = (int) $record['is_current'] === 1;
+                        ?>
+
+                        <div class="col-12">
+
+                            <div class="border rounded p-3">
+
+                                <div class="d-flex flex-wrap justify-content-between gap-2">
+
+                                    <div>
+
+                                        <h6 class="fw-bold mb-1">
+
+                                            <?= $e($record['position'] ?: (
+                                                $isArabic ? 'منصب غير محدد' : 'Position not specified'
+                                            )) ?>
+
+                                        </h6>
+
+                                        <div class="fw-semibold text-primary">
+
+                                            <?= $e($record['organization_name']) ?>
+
+                                        </div>
+
+                                        <div class="small text-muted mt-2">
+
+                                            <?= $e($record['start_date'] ?: '—') ?>
+
+                                            <span class="mx-1">–</span>
+
+                                            <?php if ($isCurrent): ?>
+
+                                                <?= $isArabic
+                                                    ? 'حتى الآن'
+                                                    : 'Present' ?>
+
+                                            <?php else: ?>
+
+                                                <?= $e($record['end_date'] ?: '—') ?>
+
+                                            <?php endif; ?>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="d-flex align-items-start gap-2">
+
+                                        <?php if ($isCurrent): ?>
+
+                                            <span class="badge bg-success">
+
+                                                <?= $isArabic
+                                                    ? 'وظيفة حالية'
+                                                    : 'Current Position' ?>
+
+                                            </span>
+
+                                        <?php endif; ?>
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                onclick="document.getElementById('<?= $e($editId) ?>').classList.toggle('d-none')">
+
+                                            <?= $isArabic ? 'تعديل' : 'Edit' ?>
+
+                                        </button>
+
+                                        <form method="POST"
+                                              action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience/<?= $experienceId ?>/delete"
+                                              class="d-inline"
+                                              onsubmit="return confirm(this.dataset.confirm);"
+                                              data-confirm="<?= $e(
+                                                  $isArabic
+                                                      ? 'هل أنت متأكد من حذف سجل الخبرة؟'
+                                                      : 'Are you sure you want to delete this experience record?'
+                                              ) ?>">
+
+                                            <input type="hidden"
+                                                   name="_token"
+                                                   value="<?= $e(Auth::csrfToken()) ?>">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+
+                                                <?= $isArabic ? 'حذف' : 'Delete' ?>
+
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </div>
+
+                                <?php if (!empty($record['description'])): ?>
+
+                                    <hr>
+
+                                    <div style="white-space:pre-line;">
+
+                                        <?= $e($record['description']) ?>
+
+                                    </div>
+
+                                <?php endif; ?>
+
+
+                                <!-- EDIT EXPERIENCE FORM -->
+
+                                <div id="<?= $e($editId) ?>"
+                                     class="d-none border-top mt-3 pt-3">
+
+                                    <form method="POST"
+                                          action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/experience/<?= $experienceId ?>/update">
+
+                                        <input type="hidden"
+                                               name="_token"
+                                               value="<?= $e(Auth::csrfToken()) ?>">
+
+                                        <div class="row g-3">
+
+                                            <div class="col-md-6">
+
+                                                <label class="form-label">
+
+                                                    <?= $isArabic
+                                                        ? 'المؤسسة / الشركة'
+                                                        : 'Organization / Company' ?>
+
+                                                </label>
+
+                                                <input type="text"
+                                                       name="organization_name"
+                                                       class="form-control"
+                                                       maxlength="255"
+                                                       value="<?= $e($record['organization_name']) ?>"
+                                                       required>
+
+                                            </div>
+
+                                            <div class="col-md-6">
+
+                                                <label class="form-label">
+
+                                                    <?= $isArabic
+                                                        ? 'المسمى الوظيفي'
+                                                        : 'Position' ?>
+
+                                                </label>
+
+                                                <input type="text"
+                                                       name="position"
+                                                       class="form-control"
+                                                       value="<?= $e($record['position'] ?? '') ?>">
+
+                                            </div>
+
+                                            <div class="col-md-4">
+
+                                                <label class="form-label">
+
+                                                    <?= $isArabic ? 'تاريخ البداية' : 'Start Date' ?>
+
+                                                </label>
+
+                                                <input type="date"
+                                                       name="start_date"
+                                                       class="form-control"
+                                                       value="<?= $e($record['start_date'] ?? '') ?>">
+
+                                            </div>
+
+                                            <div class="col-md-4">
+
+                                                <label class="form-label">
+
+                                                    <?= $isArabic ? 'تاريخ النهاية' : 'End Date' ?>
+
+                                                </label>
+
+                                                <input type="date"
+                                                       name="end_date"
+                                                       class="form-control experience-end-date"
+                                                       value="<?= $e($record['end_date'] ?? '') ?>">
+
+                                            </div>
+
+                                            <div class="col-md-4 d-flex align-items-end">
+
+                                                <div class="form-check mb-2">
+
+                                                    <input type="checkbox"
+                                                           name="is_current"
+                                                           value="1"
+                                                           class="form-check-input experience-current"
+                                                           <?= $isCurrent ? 'checked' : '' ?>>
+
+                                                    <label class="form-check-label">
+
+                                                        <?= $isArabic
+                                                            ? 'أعمل هنا حالياً'
+                                                            : 'Currently working here' ?>
+
+                                                    </label>
+
+                                                </div>
+
+                                            </div>
+
+                                            <div class="col-12">
+
+                                                <label class="form-label">
+
+                                                    <?= $isArabic
+                                                        ? 'الوصف'
+                                                        : 'Description' ?>
+
+                                                </label>
+
+                                                <textarea name="description"
+                                                          class="form-control"
+                                                          rows="3"><?= $e($record['description'] ?? '') ?></textarea>
+
+                                            </div>
+
+                                            <div class="col-12 d-flex gap-2">
+
+                                                <button type="submit"
+                                                        class="btn btn-primary btn-sm">
+
+                                                    <?= $isArabic
+                                                        ? 'حفظ التعديلات'
+                                                        : 'Save Changes' ?>
+
+                                                </button>
+
+                                                <button type="button"
+                                                        class="btn btn-secondary btn-sm"
+                                                        onclick="document.getElementById('<?= $e($editId) ?>').classList.add('d-none')">
+
+                                                    <?= $isArabic ? 'إلغاء' : 'Cancel' ?>
+
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                    </form>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    <?php endforeach; ?>
+
+                </div>
+
+            <?php else: ?>
+
+                <div class="text-muted text-center py-4">
+
+                    <?= $isArabic
+                        ? 'لا توجد خبرات مهنية مسجلة لهذا المدرب.'
+                        : 'No professional experience has been registered for this instructor.' ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    document.querySelectorAll('.experience-current').forEach(function (checkbox) {
+
+        function updateEndDate() {
+
+            const form = checkbox.closest('form');
+
+            if (!form) {
+                return;
+            }
+
+            const endDate = form.querySelector('.experience-end-date');
+
+            if (!endDate) {
+                return;
+            }
+
+            endDate.disabled = checkbox.checked;
+
+            if (checkbox.checked) {
+                endDate.value = '';
+            }
+
+        }
+
+        checkbox.addEventListener('change', updateEndDate);
+
+        updateEndDate();
+
+    });
+
+});
+</script>
+
 
     <!-- INTERNAL NOTES -->
     <?php if (!empty($instructor['notes'])): ?>
