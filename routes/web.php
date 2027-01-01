@@ -63,6 +63,8 @@ $router->post('/training-events', 'TrainingEventController@store');
 $router->get('/training-events/:id', 'TrainingEventController@show');
 $router->get('/training-events/:id/edit', 'TrainingEventController@edit');
 $router->post('/training-events/:id/update', 'TrainingEventController@update');
+$router->post('/training-events/:id/instructors','TrainingEventController@assignInstructor');
+
 
 
 // Training Groups

@@ -812,4 +812,288 @@ private function acceptedQuotationCourseItemForUpdate(
 
         return trim((string) $value);
     }
+
+
+/**
+ * Retrieve instructors assigned to a training event.
+ */
+public function eventInstructors(int $eventId): array
+{
+    if ($eventId <= 0) {
+        return [];
+    }
+
+    return $this->fetchAll("
+        SELECT
+            ei.event_instructor_id,
+            ei.event_id,
+            ei.instructor_id,
+            ei.role,
+            ei.agreed_daily_rate,
+            ei.agreed_days,
+            ei.total_agreed_amount,
+            ei.currency_code,
+            ei.notes,
+            ei.created_at,
+
+            i.instructor_code,
+            i.full_name,
+            i.full_name_ar,
+            i.email,
+            i.mobile
+
+        FROM event_instructors ei
+
+        INNER JOIN instructors i
+            ON i.instructor_id = ei.instructor_id
+
+        WHERE ei.event_id = :event_id
+
+        ORDER BY
+            ei.role ASC,
+            i.full_name ASC,
+            i.instructor_id ASC
+    ", [
+        'event_id' => $eventId
+    ]);
 }
+
+
+/**
+ * Retrieve active instructors not yet assigned to an event.
+ */
+public function availableInstructors(int $eventId): array
+{
+    if ($eventId <= 0) {
+        return [];
+    }
+
+    return $this->fetchAll("
+        SELECT
+            i.instructor_id,
+            i.instructor_code,
+            i.full_name,
+            i.full_name_ar,
+            i.email,
+            i.mobile,
+
+            (
+                SELECT GROUP_CONCAT(
+                    DISTINCT tc.course_title
+                    ORDER BY tc.course_title
+                    SEPARATOR ', '
+                )
+                FROM instructor_courses ic
+                INNER JOIN training_courses tc
+                    ON tc.course_id = ic.course_id
+                WHERE ic.instructor_id = i.instructor_id
+            ) AS course_titles
+
+        FROM instructors i
+
+        WHERE i.is_active = 1
+
+        AND NOT EXISTS (
+            SELECT 1
+            FROM event_instructors ei
+            WHERE ei.instructor_id = i.instructor_id
+              AND ei.event_id = :event_id
+        )
+
+        ORDER BY
+            i.full_name ASC,
+            i.instructor_id ASC
+    ", [
+        'event_id' => $eventId
+    ]);
+}
+
+
+/**
+ * Assign an instructor to a training event.
+ *
+ * The total agreed amount is calculated by the system:
+ * daily rate multiplied by agreed days.
+ */
+public function assignInstructor(
+    int $eventId,
+    array $data,
+    ?int $createdBy = null
+): int {
+    if ($eventId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid training event.'
+        );
+    }
+
+    $instructorId = (int) ($data['instructor_id'] ?? 0);
+
+    $role = trim((string) ($data['role'] ?? ''));
+
+    $dailyRate = trim(
+        (string) ($data['agreed_daily_rate'] ?? '')
+    );
+
+    $agreedDays = trim(
+        (string) ($data['agreed_days'] ?? '')
+    );
+
+    $currencyCode = strtoupper(trim(
+        (string) ($data['currency_code'] ?? 'USD')
+    ));
+
+    $notes = trim((string) ($data['notes'] ?? ''));
+
+    if ($instructorId <= 0) {
+        throw new InvalidArgumentException(
+            'Please select an instructor.'
+        );
+    }
+
+    if (
+        $dailyRate === '' ||
+        !is_numeric($dailyRate) ||
+        (float) $dailyRate < 0
+    ) {
+        throw new InvalidArgumentException(
+            'Please enter a valid daily rate.'
+        );
+    }
+
+    if (
+        $agreedDays === '' ||
+        !is_numeric($agreedDays) ||
+        (float) $agreedDays <= 0
+    ) {
+        throw new InvalidArgumentException(
+            'Agreed days must be greater than zero.'
+        );
+    }
+
+    if ($currencyCode === '') {
+        throw new InvalidArgumentException(
+            'Please select a currency.'
+        );
+    }
+
+    $dailyRateValue = round((float) $dailyRate, 2);
+    $agreedDaysValue = round((float) $agreedDays, 2);
+
+    $totalAmount = round(
+        $dailyRateValue * $agreedDaysValue,
+        2
+    );
+
+    return $this->transaction(
+        function (PDO $db) use (
+            $eventId,
+            $instructorId,
+            $role,
+            $dailyRateValue,
+            $agreedDaysValue,
+            $totalAmount,
+            $currencyCode,
+            $notes,
+            $createdBy
+        ): int {
+
+            // Confirm the event exists and lock its record.
+            $stmt = $db->prepare("
+                SELECT event_id
+                FROM training_events
+                WHERE event_id = :event_id
+                FOR UPDATE
+            ");
+
+            $stmt->execute([
+                'event_id' => $eventId
+            ]);
+
+            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new RuntimeException(
+                    'Training event not found.'
+                );
+            }
+
+            // Confirm the instructor is active.
+            $stmt = $db->prepare("
+                SELECT instructor_id
+                FROM instructors
+                WHERE instructor_id = :instructor_id
+                  AND is_active = 1
+                LIMIT 1
+            ");
+
+            $stmt->execute([
+                'instructor_id' => $instructorId
+            ]);
+
+            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new RuntimeException(
+                    'The selected instructor is invalid or inactive.'
+                );
+            }
+
+            // Confirm the currency is active.
+            $stmt = $db->prepare("
+                SELECT currency_code
+                FROM currencies
+                WHERE currency_code = :currency_code
+                  AND is_active = 1
+                LIMIT 1
+            ");
+
+            $stmt->execute([
+                'currency_code' => $currencyCode
+            ]);
+
+            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new RuntimeException(
+                    'The selected currency is invalid or inactive.'
+                );
+            }
+
+            // The unique event/instructor constraint
+            // prevents duplicate assignments.
+            $stmt = $db->prepare("
+                INSERT INTO event_instructors (
+                    event_id,
+                    instructor_id,
+                    role,
+                    agreed_daily_rate,
+                    agreed_days,
+                    total_agreed_amount,
+                    currency_code,
+                    notes,
+                    created_by
+                ) VALUES (
+                    :event_id,
+                    :instructor_id,
+                    :role,
+                    :agreed_daily_rate,
+                    :agreed_days,
+                    :total_agreed_amount,
+                    :currency_code,
+                    :notes,
+                    :created_by
+                )
+            ");
+
+            $stmt->execute([
+                'event_id' => $eventId,
+                'instructor_id' => $instructorId,
+                'role' => $role !== '' ? $role : null,
+                'agreed_daily_rate' => $dailyRateValue,
+                'agreed_days' => $agreedDaysValue,
+                'total_agreed_amount' => $totalAmount,
+                'currency_code' => $currencyCode,
+                'notes' => $notes !== '' ? $notes : null,
+                'created_by' => $createdBy
+            ]);
+
+            return (int) $db->lastInsertId();
+        }
+    );
+}
+    
+    }

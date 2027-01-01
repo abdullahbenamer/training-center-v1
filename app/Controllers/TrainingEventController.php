@@ -113,33 +113,44 @@ final class TrainingEventController extends Controller
         }
     }
 
-    /**
-     * Display training event details.
-     */
-    public function show(string $id): void
-    {
-        Auth::requireLogin();
 
-        $eventId = (int) $id;
+/**
+ * Display training event details.
+ */
+public function show(string $id): void
+{
+    Auth::requireLogin();
 
-        if ($eventId <= 0) {
-            $this->abort(404, 'Training event not found.');
-        }
+    $eventId = (int) $id;
 
-        $model = new TrainingEventModel();
-
-        $event = $model->find($eventId);
-
-        if (!$event) {
-            $this->abort(404, 'Training event not found.');
-        }
-
-        $this->view('training_events/show', [
-            'event' => $event,
-            'flash' => Auth::pullFlash(),
-            'currentUser' => Auth::user()
-        ]);
+    if ($eventId <= 0) {
+        $this->abort(404, 'Training event not found.');
     }
+
+    $model = new TrainingEventModel();
+
+    $event = $model->find($eventId);
+
+    if (!$event) {
+        $this->abort(404, 'Training event not found.');
+    }
+
+    $this->view('training_events/show', [
+        'event' => $event,
+
+        // Instructor assignments
+        'eventInstructors' => $model->eventInstructors($eventId),
+
+        // Instructors available for assignment
+        'availableInstructors' => $model->availableInstructors($eventId),
+
+        // Active currencies for compensation
+        'currencies' => $model->activeCurrencies(),
+
+        'flash' => Auth::pullFlash(),
+        'currentUser' => Auth::user()
+    ]);
+}
 
     /**
      * Display the training event editing form.
@@ -369,4 +380,114 @@ final class TrainingEventController extends Controller
             $this->abort(419, 'Invalid or expired form token.');
         }
     }
+
+
+/**
+ * Assign an instructor to a training event.
+ */
+public function assignInstructor(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $eventId = (int) $id;
+
+    if ($eventId <= 0) {
+        $this->abort(404, 'Training event not found.');
+    }
+
+    $model = new TrainingEventModel();
+
+    try {
+        $assignmentId = $model->assignInstructor(
+            $eventId,
+            [
+                'instructor_id' => $_POST['instructor_id'] ?? 0,
+                'role' => $_POST['role'] ?? '',
+                'agreed_daily_rate' =>
+                    $_POST['agreed_daily_rate'] ?? '',
+                'agreed_days' =>
+                    $_POST['agreed_days'] ?? '',
+                'currency_code' =>
+                    $_POST['currency_code'] ?? 'USD',
+                'notes' => $_POST['notes'] ?? ''
+            ],
+            Auth::id()
+        );
+
+        Auth::flash(
+            'success',
+            'Instructor assigned successfully.'
+        );
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+
+        $message = $e->getMessage();
+
+        if (($_SESSION['lang'] ?? 'en') === 'ar') {
+
+            $translations = [
+                'Please select an instructor.' =>
+                    'يرجى اختيار المدرب.',
+
+                'Please enter a valid daily rate.' =>
+                    'يرجى إدخال أجر يومي صحيح.',
+
+                'Agreed days must be greater than zero.' =>
+                    'يجب أن يكون عدد الأيام المتفق عليها أكبر من صفر.',
+
+                'Please select a currency.' =>
+                    'يرجى اختيار العملة.',
+
+                'Training event not found.' =>
+                    'الفعالية التدريبية غير موجودة.',
+
+                'The selected instructor is invalid or inactive.' =>
+                    'المدرب المحدد غير صالح أو غير نشط.',
+
+                'The selected currency is invalid or inactive.' =>
+                    'العملة المحددة غير صالحة أو غير نشطة.'
+            ];
+
+            $message = $translations[$message] ?? $message;
+        }
+
+        Auth::flash('error', $message);
+
+    } catch (PDOException $e) {
+
+        if ((string) $e->getCode() === '23000') {
+
+            $message = ($_SESSION['lang'] ?? 'en') === 'ar'
+                ? 'هذا المدرب مرتبط بالفعل بهذه الفعالية التدريبية.'
+                : 'This instructor is already assigned to this event.';
+
+        } else {
+
+            error_log(
+                'Instructor assignment error: ' . $e->getMessage()
+            );
+
+            $message = ($_SESSION['lang'] ?? 'en') === 'ar'
+                ? 'تعذر إسناد المدرب. يرجى المحاولة مرة أخرى.'
+                : 'Unable to assign instructor. Please try again.';
+        }
+
+        Auth::flash('error', $message);
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Instructor assignment error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to assign instructor. Please try again.'
+        );
+    }
+
+    $this->redirect('/training-events/' . $eventId);
 }
+
+    }
