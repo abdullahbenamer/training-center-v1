@@ -165,7 +165,22 @@ $router->post(
     'InstructorController@deleteQualification'
 );
 
+// INSTRUCTOR PROFESSIONAL EXPERIENCE
 
+$router->post(
+    '/instructors/:id/experience',
+    'InstructorController@addExperience'
+);
+
+$router->post(
+    '/instructors/:id/experience/:experienceId/update',
+    'InstructorController@updateExperience'
+);
+
+$router->post(
+    '/instructors/:id/experience/:experienceId/delete',
+    'InstructorController@deleteExperience'
+);
 /*
  * RBAC verification route:
  * Only users whose roles.role_code is ADMIN can access this route.

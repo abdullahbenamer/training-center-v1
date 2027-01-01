@@ -406,6 +406,7 @@ public function show(string $id): void
         'courses' => $model->instructorCourses($instructorId),
         'qualifications' => $model->qualifications($instructorId),
         'countries' => $model->activeCountries(),
+        'experience' => $model->experience($instructorId),
     ]);
 }
 
@@ -636,5 +637,242 @@ private function translateQualificationError(string $message): string
     return $translations[$message][$language] ?? $message;
 }
 
+
+
+/**
+ * Add professional experience.
+ */
+public function addExperience(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+
+    if ($instructorId <= 0) {
+        $this->abort(404, 'Instructor not found.');
+    }
+
+    $model = new InstructorModel();
+
+    if (!$model->find($instructorId)) {
+        $this->abort(404, 'Instructor not found.');
+    }
+
+    try {
+        $model->addExperience(
+            $instructorId,
+            $this->experienceInputData()
+        );
+
+        Auth::flash(
+            'success',
+            'Professional experience added successfully.'
+        );
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+
+        Auth::flash(
+            'error',
+            $this->translateExperienceError($e->getMessage())
+        );
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Add instructor experience error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to add professional experience. Please try again.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
+
+
+/**
+ * Update professional experience.
+ */
+public function updateExperience(
+    string $id,
+    string $experienceId
+): void {
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+    $experienceId = (int) $experienceId;
+
+    if ($instructorId <= 0 || $experienceId <= 0) {
+        $this->abort(404, 'Experience record not found.');
+    }
+
+    $model = new InstructorModel();
+
+    if (!$model->find($instructorId)) {
+        $this->abort(404, 'Instructor not found.');
+    }
+
+    try {
+        $model->updateExperience(
+            $instructorId,
+            $experienceId,
+            $this->experienceInputData()
+        );
+
+        Auth::flash(
+            'success',
+            'Professional experience updated successfully.'
+        );
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+
+        Auth::flash(
+            'error',
+            $this->translateExperienceError($e->getMessage())
+        );
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Update instructor experience error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to update professional experience. Please try again.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
+
+
+/**
+ * Delete professional experience.
+ */
+public function deleteExperience(
+    string $id,
+    string $experienceId
+): void {
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+    $experienceId = (int) $experienceId;
+
+    if ($instructorId <= 0 || $experienceId <= 0) {
+        $this->abort(404, 'Experience record not found.');
+    }
+
+    try {
+        (new InstructorModel())->deleteExperience(
+            $instructorId,
+            $experienceId
+        );
+
+        Auth::flash(
+            'success',
+            'Professional experience deleted successfully.'
+        );
+
+    } catch (RuntimeException $e) {
+
+        Auth::flash(
+            'error',
+            $this->translateExperienceError($e->getMessage())
+        );
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Delete instructor experience error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to delete professional experience. Please try again.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
+
+
+/**
+ * Collect experience form data.
+ */
+private function experienceInputData(): array
+{
+    return [
+        'organization_name' => trim(
+            (string) ($_POST['organization_name'] ?? '')
+        ),
+
+        'position' => trim(
+            (string) ($_POST['position'] ?? '')
+        ),
+
+        'start_date' => trim(
+            (string) ($_POST['start_date'] ?? '')
+        ),
+
+        'end_date' => trim(
+            (string) ($_POST['end_date'] ?? '')
+        ),
+
+        'is_current' => $_POST['is_current'] ?? 0,
+
+        'description' => trim(
+            (string) ($_POST['description'] ?? '')
+        ),
+    ];
+}
+
+
+/**
+ * Translate experience validation errors.
+ */
+private function translateExperienceError(string $message): string
+{
+    $translations = [
+        'Organization name is required.' => [
+            'en' => 'Organization name is required.',
+            'ar' => 'اسم المؤسسة أو الشركة مطلوب.',
+        ],
+
+        'Invalid experience start date.' => [
+            'en' => 'Invalid experience start date.',
+            'ar' => 'تاريخ بداية الخبرة غير صالح.',
+        ],
+
+        'Invalid experience end date.' => [
+            'en' => 'Invalid experience end date.',
+            'ar' => 'تاريخ نهاية الخبرة غير صالح.',
+        ],
+
+        'Experience end date cannot be earlier than start date.' => [
+            'en' => 'Experience end date cannot be earlier than start date.',
+            'ar' => 'تاريخ نهاية الخبرة لا يمكن أن يسبق تاريخ البداية.',
+        ],
+
+        'Experience record not found.' => [
+            'en' => 'Experience record not found.',
+            'ar' => 'سجل الخبرة المهنية غير موجود.',
+        ],
+
+        'Instructor not found.' => [
+            'en' => 'Instructor not found.',
+            'ar' => 'المدرب غير موجود.',
+        ],
+    ];
+
+    $language = $_SESSION['lang'] ?? 'en';
+
+    return $translations[$message][$language] ?? $message;
+}
 
     }
