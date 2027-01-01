@@ -1095,5 +1095,211 @@ public function assignInstructor(
         }
     );
 }
-    
+  
+
+/**
+ * Update an existing instructor assignment.
+ *
+ * Financial terms cannot be changed after payments
+ * or an instructor agreement have been recorded.
+ */
+public function updateInstructorAssignment(
+    int $eventInstructorId,
+    int $eventId,
+    array $data
+): bool {
+
+    if ($eventInstructorId <= 0 || $eventId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid instructor assignment.'
+        );
+    }
+
+    $role = trim((string) ($data['role'] ?? ''));
+
+    $dailyRate = trim(
+        (string) ($data['agreed_daily_rate'] ?? '')
+    );
+
+    $agreedDays = trim(
+        (string) ($data['agreed_days'] ?? '')
+    );
+
+    $currencyCode = strtoupper(trim(
+        (string) ($data['currency_code'] ?? 'USD')
+    ));
+
+    $notes = trim((string) ($data['notes'] ?? ''));
+
+    if (strlen($role) > 100) {
+        throw new InvalidArgumentException(
+            'Instructor role cannot exceed 100 characters.'
+        );
+    }
+
+    if (
+        $dailyRate === '' ||
+        !is_numeric($dailyRate) ||
+        (float) $dailyRate < 0
+    ) {
+        throw new InvalidArgumentException(
+            'Please enter a valid daily rate.'
+        );
+    }
+
+    if (
+        $agreedDays === '' ||
+        !is_numeric($agreedDays) ||
+        (float) $agreedDays <= 0
+    ) {
+        throw new InvalidArgumentException(
+            'Agreed days must be greater than zero.'
+        );
+    }
+
+    if ($currencyCode === '') {
+        throw new InvalidArgumentException(
+            'Please select a currency.'
+        );
+    }
+
+    $dailyRateValue = round((float) $dailyRate, 2);
+    $agreedDaysValue = round((float) $agreedDays, 2);
+
+    $totalAmount = round(
+        $dailyRateValue * $agreedDaysValue,
+        2
+    );
+
+    return $this->transaction(
+        function (PDO $db) use (
+            $eventInstructorId,
+            $eventId,
+            $role,
+            $dailyRateValue,
+            $agreedDaysValue,
+            $totalAmount,
+            $currencyCode,
+            $notes
+        ): bool {
+
+            // Lock the assignment.
+            $stmt = $db->prepare("
+                SELECT
+                    event_instructor_id,
+                    agreed_daily_rate,
+                    agreed_days,
+                    currency_code
+                FROM event_instructors
+                WHERE event_instructor_id = :assignment_id
+                  AND event_id = :event_id
+                FOR UPDATE
+            ");
+
+            $stmt->execute([
+                'assignment_id' => $eventInstructorId,
+                'event_id' => $eventId
+            ]);
+
+            $assignment = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$assignment) {
+                throw new RuntimeException(
+                    'Instructor assignment not found.'
+                );
+            }
+
+            // Check for existing financial history.
+            $stmt = $db->prepare("
+                SELECT
+                    EXISTS (
+                        SELECT 1
+                        FROM instructor_payments
+                        WHERE event_instructor_id = :payment_id
+                    ) AS has_payments,
+
+                    EXISTS (
+                        SELECT 1
+                        FROM instructor_agreements
+                        WHERE event_instructor_id = :agreement_id
+                    ) AS has_agreement
+            ");
+
+            $stmt->execute([
+                'payment_id' => $eventInstructorId,
+                'agreement_id' => $eventInstructorId
+            ]);
+
+            $history = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            $hasFinancialHistory =
+                (int) $history['has_payments'] === 1 ||
+                (int) $history['has_agreement'] === 1;
+
+            $financialTermsChanged =
+                (float) $assignment['agreed_daily_rate']
+                    !== $dailyRateValue ||
+                (float) $assignment['agreed_days']
+                    !== $agreedDaysValue ||
+                strtoupper($assignment['currency_code'])
+                    !== $currencyCode;
+
+            if (
+                $hasFinancialHistory &&
+                $financialTermsChanged
+            ) {
+                throw new RuntimeException(
+                    'Financial terms cannot be changed because payment or agreement history exists.'
+                );
+            }
+
+            // Validate the currency.
+            $stmt = $db->prepare("
+                SELECT currency_code
+                FROM currencies
+                WHERE currency_code = :currency_code
+                  AND is_active = 1
+                LIMIT 1
+            ");
+
+            $stmt->execute([
+                'currency_code' => $currencyCode
+            ]);
+
+            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new InvalidArgumentException(
+                    'The selected currency is invalid or inactive.'
+                );
+            }
+
+            // Update assignment.
+            $stmt = $db->prepare("
+                UPDATE event_instructors
+                SET
+                    role = :role,
+                    agreed_daily_rate = :daily_rate,
+                    agreed_days = :agreed_days,
+                    total_agreed_amount = :total_amount,
+                    currency_code = :currency_code,
+                    notes = :notes
+                WHERE event_instructor_id = :assignment_id
+                  AND event_id = :event_id
+            ");
+
+            $stmt->execute([
+                'role' => $role !== '' ? $role : null,
+                'daily_rate' => $dailyRateValue,
+                'agreed_days' => $agreedDaysValue,
+                'total_amount' => $totalAmount,
+                'currency_code' => $currencyCode,
+                'notes' => $notes !== '' ? $notes : null,
+                'assignment_id' => $eventInstructorId,
+                'event_id' => $eventId
+            ]);
+
+            return true;
+        }
+    );
+}
+
     }
