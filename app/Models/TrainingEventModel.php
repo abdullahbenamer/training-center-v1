@@ -1302,4 +1302,105 @@ public function updateInstructorAssignment(
     );
 }
 
+
+/**
+ * Delete an instructor assignment.
+ *
+ * Assignments with payment or agreement history
+ * cannot be permanently deleted.
+ */
+public function deleteInstructorAssignment(
+    int $eventInstructorId,
+    int $eventId
+): void {
+
+    if ($eventInstructorId <= 0 || $eventId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid instructor assignment.'
+        );
+    }
+
+    $this->transaction(
+        function (PDO $db) use (
+            $eventInstructorId,
+            $eventId
+        ): void {
+
+            // Lock the assignment.
+            $stmt = $db->prepare("
+                SELECT event_instructor_id
+                FROM event_instructors
+                WHERE event_instructor_id = :assignment_id
+                  AND event_id = :event_id
+                FOR UPDATE
+            ");
+
+            $stmt->execute([
+                'assignment_id' => $eventInstructorId,
+                'event_id' => $eventId
+            ]);
+
+            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new RuntimeException(
+                    'Instructor assignment not found.'
+                );
+            }
+
+            // Check payment history.
+            $stmt = $db->prepare("
+                SELECT instructor_payment_id
+                FROM instructor_payments
+                WHERE event_instructor_id = :assignment_id
+                LIMIT 1
+            ");
+
+            $stmt->execute([
+                'assignment_id' => $eventInstructorId
+            ]);
+
+            if ($stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new RuntimeException(
+                    'Assignment cannot be deleted because payment history exists.'
+                );
+            }
+
+            // Check agreement history.
+            $stmt = $db->prepare("
+                SELECT instructor_agreement_id
+                FROM instructor_agreements
+                WHERE event_instructor_id = :assignment_id
+                LIMIT 1
+            ");
+
+            $stmt->execute([
+                'assignment_id' => $eventInstructorId
+            ]);
+
+            if ($stmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new RuntimeException(
+                    'Assignment cannot be deleted because an agreement exists.'
+                );
+            }
+
+            // Safe to delete.
+            $stmt = $db->prepare("
+                DELETE FROM event_instructors
+                WHERE event_instructor_id = :assignment_id
+                  AND event_id = :event_id
+            ");
+
+            $stmt->execute([
+                'assignment_id' => $eventInstructorId,
+                'event_id' => $eventId
+            ]);
+
+            if ($stmt->rowCount() !== 1) {
+                throw new RuntimeException(
+                    'Unable to delete instructor assignment.'
+                );
+            }
+        }
+    );
+}
+
     }

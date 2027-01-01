@@ -528,10 +528,14 @@ public function updateInstructorAssignment(
             ]
         );
 
-        Auth::flash(
-            'success',
-            'Instructor assignment updated successfully.'
-        );
+      $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+
+Auth::flash(
+    'success',
+    $isArabic
+        ? 'تم تحديث إسناد المدرب بنجاح.'
+        : 'Instructor assignment updated successfully.'
+);
 
     } catch (InvalidArgumentException | RuntimeException $e) {
 
@@ -573,6 +577,77 @@ public function updateInstructorAssignment(
         Auth::flash(
             'error',
             'Unable to update instructor assignment. Please try again.'
+        );
+    }
+
+    $this->redirect('/training-events/' . $eventId);
+}
+
+
+/**
+ * Delete an instructor assignment.
+ */
+public function deleteInstructorAssignment(
+    string $id,
+    string $assignmentId
+): void {
+
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $eventId = (int) $id;
+    $eventInstructorId = (int) $assignmentId;
+
+    if ($eventId <= 0 || $eventInstructorId <= 0) {
+        $this->abort(404, 'Instructor assignment not found.');
+    }
+
+    try {
+
+        (new TrainingEventModel())->deleteInstructorAssignment(
+            $eventInstructorId,
+            $eventId
+        );
+
+        Auth::flash(
+            'success',
+            'Instructor assignment deleted successfully.'
+        );
+
+    } catch (RuntimeException $e) {
+
+        $message = $e->getMessage();
+
+        if (($_SESSION['lang'] ?? 'en') === 'ar') {
+
+            $translations = [
+                'Instructor assignment not found.' =>
+                    'إسناد المدرب غير موجود.',
+
+                'Assignment cannot be deleted because payment history exists.' =>
+                    'لا يمكن حذف الإسناد لوجود سجل مدفوعات مرتبط به.',
+
+                'Assignment cannot be deleted because an agreement exists.' =>
+                    'لا يمكن حذف الإسناد لوجود اتفاقية مرتبطة به.',
+
+                'Unable to delete instructor assignment.' =>
+                    'تعذر حذف إسناد المدرب.'
+            ];
+
+            $message = $translations[$message] ?? $message;
+        }
+
+        Auth::flash('error', $message);
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Delete instructor assignment error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to delete instructor assignment. Please try again.'
         );
     }
 

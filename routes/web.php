@@ -77,6 +77,11 @@ $router->post(
     'TrainingEventController@updateInstructorAssignment'
 );
 
+$router->post(
+    '/training-events/:id/instructors/:assignmentId/delete',
+    'TrainingEventController@deleteInstructorAssignment'
+);
+
 
 
 // Training Groups
