@@ -421,9 +421,419 @@ $fee = $event['public_fee_per_participant'] ?? null;
 
     </div>
 
+<!-- ==========================================
+     EVENT INSTRUCTOR ASSIGNMENTS
+========================================== -->
+
+<div class="card mb-4">
+
+    <div class="card-header bg-white py-3">
+
+        <div class="d-flex justify-content-between align-items-center">
+
+            <strong>
+                <?= $isArabic
+                    ? 'المدربون المكلفون بالفعالية'
+                    : 'Assigned Instructors' ?>
+            </strong>
+
+            <span class="badge bg-primary">
+                <?= count($eventInstructors ?? []) ?>
+            </span>
+
+        </div>
+
+    </div>
+
+    <div class="card-body">
+
+        <!-- ADD INSTRUCTOR FORM -->
+
+        <?php if (!empty($availableInstructors)): ?>
+
+            <div class="bg-light border rounded p-3 mb-4">
+
+                <h6 class="fw-bold mb-3">
+                    <?= $isArabic
+                        ? 'إسناد مدرب إلى الفعالية'
+                        : 'Assign Instructor to Event' ?>
+                </h6>
+
+                <form method="POST"
+                      action="<?= $e($baseUrl) ?>/training-events/<?= $eventId ?>/instructors">
+
+                    <input type="hidden"
+                           name="_token"
+                           value="<?= $e(Auth::csrfToken()) ?>">
+
+                    <div class="row g-3">
+
+                        <!-- INSTRUCTOR -->
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'المدرب' : 'Instructor' ?>
+
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <select name="instructor_id"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+
+                                    <?= $isArabic
+                                        ? 'اختر المدرب'
+                                        : 'Select Instructor' ?>
+
+                                </option>
+
+                                <?php foreach ($availableInstructors as $available): ?>
+
+                                    <?php
+                                    $instructorName = $isArabic &&
+                                        !empty($available['full_name_ar'])
+                                            ? $available['full_name_ar']
+                                            : (
+                                                $available['full_name']
+                                                ?: $available['full_name_ar']
+                                            );
+                                    ?>
+
+                                    <option value="<?= (int) $available['instructor_id'] ?>">
+
+                                        <?= $e($available['instructor_code']) ?>
+                                        -
+                                        <?= $e($instructorName) ?>
+
+                                    </option>
+
+                                <?php endforeach; ?>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- ROLE -->
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'الدور' : 'Role' ?>
+
+                            </label>
+
+                            <select name="role" class="form-select">
+
+                                <option value="LEAD">
+
+                                    <?= $isArabic ? 'مدرب رئيسي' : 'Lead Instructor' ?>
+
+                                </option>
+
+                                <option value="SUPPORTING">
+
+                                    <?= $isArabic ? 'مدرب مساعد' : 'Supporting Instructor' ?>
+
+                                </option>
+
+                                <option value="GUEST">
+
+                                    <?= $isArabic ? 'محاضر ضيف' : 'Guest Instructor' ?>
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- DAILY RATE -->
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'الأجر اليومي'
+                                    : 'Agreed Daily Rate' ?>
+
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input type="number"
+                                   name="agreed_daily_rate"
+                                   class="form-control"
+                                   min="0"
+                                   step="0.01"
+                                   required>
+
+                        </div>
+
+
+                        <!-- AGREED DAYS -->
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'عدد الأيام'
+                                    : 'Agreed Days' ?>
+
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input type="number"
+                                   name="agreed_days"
+                                   class="form-control"
+                                   min="0.01"
+                                   step="0.01"
+                                   required>
+
+                        </div>
+
+
+                        <!-- CURRENCY -->
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'العملة' : 'Currency' ?>
+
+                            </label>
+
+                            <select name="currency_code"
+                                    class="form-select"
+                                    required>
+
+                                <?php foreach ($currencies ?? [] as $currency): ?>
+
+                                    <option
+                                        value="<?= $e($currency['currency_code']) ?>"
+                                        <?= $currency['currency_code'] === 'USD'
+                                            ? 'selected'
+                                            : '' ?>
+                                    >
+
+                                        <?= $e($currency['currency_code']) ?>
+                                        -
+                                        <?= $e(
+                                            $isArabic &&
+                                            !empty($currency['currency_name_ar'])
+                                                ? $currency['currency_name_ar']
+                                                : $currency['currency_name']
+                                        ) ?>
+
+                                    </option>
+
+                                <?php endforeach; ?>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- NOTES -->
+
+                        <div class="col-12">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+
+                            </label>
+
+                            <textarea name="notes"
+                                      class="form-control"
+                                      rows="2"></textarea>
+
+                        </div>
+
+
+                        <!-- SUBMIT -->
+
+                        <div class="col-12">
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <?= $isArabic
+                                    ? 'إسناد المدرب'
+                                    : 'Assign Instructor' ?>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        <?php endif; ?>
+
+
+        <!-- CURRENT ASSIGNMENTS -->
+
+        <?php if (!empty($eventInstructors)): ?>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+
+                            <th>
+                                <?= $isArabic ? 'المدرب' : 'Instructor' ?>
+                            </th>
+
+                            <th>
+                                <?= $isArabic ? 'الدور' : 'Role' ?>
+                            </th>
+
+                            <th>
+                                <?= $isArabic ? 'الأجر اليومي' : 'Daily Rate' ?>
+                            </th>
+
+                            <th>
+                                <?= $isArabic ? 'الأيام' : 'Days' ?>
+                            </th>
+
+                            <th>
+                                <?= $isArabic ? 'الإجمالي المتفق عليه' : 'Agreed Total' ?>
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <?php foreach ($eventInstructors as $assigned): ?>
+
+                            <?php
+                            $assignedName = $isArabic &&
+                                !empty($assigned['full_name_ar'])
+                                    ? $assigned['full_name_ar']
+                                    : (
+                                        $assigned['full_name']
+                                        ?: $assigned['full_name_ar']
+                                    );
+                            ?>
+
+                            <tr>
+
+                                <td>
+
+                                    <div class="fw-semibold">
+
+                                        <?= $e($assignedName) ?>
+
+                                    </div>
+
+                                    <div class="small text-muted">
+
+                                        <?= $e($assigned['instructor_code']) ?>
+
+                                    </div>
+
+                                    <?php if (!empty($assigned['mobile'])): ?>
+
+                                        <div class="small text-muted">
+
+                                            <?= $e($assigned['mobile']) ?>
+
+                                        </div>
+
+                                    <?php endif; ?>
+
+                                </td>
+
+
+                                <td>
+
+                                    <?= $e($assigned['role'] ?: '—') ?>
+
+                                </td>
+
+
+                                <td>
+
+                                    <?= $e(number_format(
+                                        (float) $assigned['agreed_daily_rate'],
+                                        2
+                                    )) ?>
+
+                                    <?= $e($assigned['currency_code']) ?>
+
+                                </td>
+
+
+                                <td>
+
+                                    <?= $e($assigned['agreed_days']) ?>
+
+                                </td>
+
+
+                                <td class="fw-bold text-success">
+
+                                    <?= $e(number_format(
+                                        (float) $assigned['total_agreed_amount'],
+                                        2
+                                    )) ?>
+
+                                    <?= $e($assigned['currency_code']) ?>
+
+                                </td>
+
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        <?php else: ?>
+
+            <div class="text-center text-muted py-4">
+
+                <p class="mb-1">
+
+                    <?= $isArabic
+                        ? 'لم يتم إسناد أي مدرب لهذه الفعالية حتى الآن.'
+                        : 'No instructors have been assigned to this event yet.' ?>
+
+                </p>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+</div>
+
 
     <!-- NOTES -->
-    <?php if (!empty($event['notes'])): ?>
+
+        <?php if (!empty($event['notes'])): ?>
 
         <div class="card mb-4">
 
