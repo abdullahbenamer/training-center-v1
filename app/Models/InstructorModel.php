@@ -845,4 +845,25 @@ public function instructorSpecializations(
     ]);
 }
 
+/**
+ * Retrieve courses associated with an instructor.
+ * Returns both English and Arabic course titles.
+ */
+public function instructorCourses(int $instructorId): array
+{
+    return $this->fetchAll("
+        SELECT
+            tc.course_id,
+            tc.course_title,
+            tc.course_title_ar
+        FROM instructor_courses ic
+        INNER JOIN training_courses tc
+            ON tc.course_id = ic.course_id
+        WHERE ic.instructor_id = :instructor_id
+        ORDER BY tc.course_title ASC
+    ", [
+        'instructor_id' => $instructorId
+    ]);
+}
+
 }
