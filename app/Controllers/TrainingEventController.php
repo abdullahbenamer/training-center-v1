@@ -609,10 +609,14 @@ public function deleteInstructorAssignment(
             $eventId
         );
 
-        Auth::flash(
-            'success',
-            'Instructor assignment deleted successfully.'
-        );
+       $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+
+Auth::flash(
+    'success',
+    $isArabic
+        ? 'تم حذف إسناد المدرب بنجاح.'
+        : 'Instructor assignment deleted successfully.'
+);
 
     } catch (RuntimeException $e) {
 
