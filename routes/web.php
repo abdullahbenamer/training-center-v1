@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 $router->get('/login', 'AuthController@showLogin');
 $router->post('/login', 'AuthController@login');
@@ -63,7 +65,12 @@ $router->post('/training-events', 'TrainingEventController@store');
 $router->get('/training-events/:id', 'TrainingEventController@show');
 $router->get('/training-events/:id/edit', 'TrainingEventController@edit');
 $router->post('/training-events/:id/update', 'TrainingEventController@update');
-$router->post('/training-events/:id/instructors','TrainingEventController@assignInstructor');
+$router->post('/training-events/:id/instructors', 'TrainingEventController@assignInstructor');
+// Assign instructor to training event
+$router->post(
+    '/training-events/:id/instructors',
+    'TrainingEventController@assignInstructor'
+);
 
 
 
