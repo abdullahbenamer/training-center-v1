@@ -415,10 +415,14 @@ public function assignInstructor(string $id): void
             Auth::id()
         );
 
-        Auth::flash(
-            'success',
-            'Instructor assigned successfully.'
-        );
+     $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+
+Auth::flash(
+    'success',
+    $isArabic
+        ? 'تم إسناد المدرب بنجاح.'
+        : 'Instructor assigned successfully.'
+);
 
     } catch (InvalidArgumentException | RuntimeException $e) {
 

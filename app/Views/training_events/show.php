@@ -1074,24 +1074,15 @@ $fee = $event['public_fee_per_participant'] ?? null;
 
 </div>
 
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    const form = document.getElementById(
-        'instructorAssignmentForm'
-    );
+    const form = document.getElementById('instructorAssignmentForm');
+    const instructorSelect = document.getElementById('assignmentInstructorId');
+    const warningBox = document.getElementById('instructorConflictWarning');
 
-    const instructorSelect = document.getElementById(
-        'assignmentInstructorId'
-    );
-
-    const warningBox = document.getElementById(
-        'instructorConflictWarning'
-    );
-
-    if (!form || !instructorSelect || !warningBox) {
-        return;
-    }
+    if (!form || !instructorSelect || !warningBox) return;
 
     const isArabic = <?= $isArabic ? 'true' : 'false' ?>;
 
@@ -1104,15 +1095,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const conflictUrl = form.dataset.conflictUrl;
 
     let checking = false;
+    let requestNumber = 0;
+    let checkedInstructorId = '';
+    let conflictDetected = false;
+    let checkCompleted = false;
 
     function clearWarning() {
         warningBox.replaceChildren();
     }
 
     function addText(parent, tag, text, className = '') {
-
         const element = document.createElement(tag);
-
         element.textContent = text;
 
         if (className) {
@@ -1120,20 +1113,35 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         parent.appendChild(element);
-
         return element;
     }
 
-    function showMessage(message, type = 'info') {
-
+    function showPanel(message, type = 'info') {
         clearWarning();
 
         const alert = document.createElement('div');
-
         alert.className = 'alert alert-' + type + ' mb-0';
 
-        alert.textContent = message;
+        const row = document.createElement('div');
+        row.className = 'd-flex justify-content-between align-items-start gap-3';
 
+        const content = document.createElement('div');
+        content.className = 'flex-grow-1';
+        content.textContent = message;
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'btn-close';
+        closeButton.setAttribute(
+            'aria-label',
+            isArabic ? 'إغلاق' : 'Close'
+        );
+
+        closeButton.addEventListener('click', clearWarning);
+
+        row.appendChild(content);
+        row.appendChild(closeButton);
+        alert.appendChild(row);
         warningBox.appendChild(alert);
     }
 
@@ -1145,15 +1153,14 @@ document.addEventListener('DOMContentLoaded', function () {
             data.events && data.events.length > 0;
 
         const hasUnavailability =
-            data.unavailability &&
-            data.unavailability.length > 0;
+            data.unavailability && data.unavailability.length > 0;
 
         if (!data.dates_available) {
 
-            showMessage(
+            showPanel(
                 isArabic
-                    ? 'لا يمكن التحقق من التعارضات لأن تاريخ بداية أو نهاية الفعالية غير محدد. يرجى مراجعة الجدول قبل المتابعة.'
-                    : 'Conflict checking is unavailable because the event start or end date is missing. Please review the schedule before continuing.',
+                    ? 'لا يمكن التحقق من التعارضات لأن تاريخ بداية أو نهاية الفعالية غير محدد.'
+                    : 'Conflict checking is unavailable because the event start or end date is missing.',
                 'warning'
             );
 
@@ -1162,10 +1169,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!hasEventConflicts && !hasUnavailability) {
 
-            showMessage(
+            showPanel(
                 isArabic
-                    ? 'لم يتم العثور على تعارضات في جدول المدرب.'
-                    : 'No scheduling conflicts were found for this instructor.',
+                    ? 'لم يتم العثور على تعارضات في جدول المدرب. يمكنك متابعة الإسناد.'
+                    : 'No scheduling conflicts were found. You can proceed with the assignment.',
                 'success'
             );
 
@@ -1173,25 +1180,32 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const alert = document.createElement('div');
-
         alert.className = 'alert alert-warning mb-0';
 
-        addText(
-            alert,
-            'h6',
-            isArabic
-                ? 'تحذير: تم اكتشاف تعارض في الجدول'
-                : 'Warning: Scheduling conflicts detected',
-            'fw-bold'
-        );
+        const header = document.createElement('div');
+        header.className =
+            'd-flex justify-content-between align-items-start gap-3 mb-2';
 
         addText(
-            alert,
-            'p',
+            header,
+            'strong',
             isArabic
-                ? 'يرجى مراجعة التعارضات التالية قبل إسناد المدرب.'
-                : 'Please review the following conflicts before assigning this instructor.'
+                ? 'تحذير: تم اكتشاف تعارض في الجدول'
+                : 'Warning: Scheduling conflicts detected'
         );
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'btn-close';
+        closeButton.setAttribute(
+            'aria-label',
+            isArabic ? 'إغلاق' : 'Close'
+        );
+
+        closeButton.addEventListener('click', clearWarning);
+
+        header.appendChild(closeButton);
+        alert.appendChild(header);
 
         if (hasEventConflicts) {
 
@@ -1204,7 +1218,6 @@ document.addEventListener('DOMContentLoaded', function () {
             );
 
             const list = document.createElement('ul');
-
             list.className = 'mt-2';
 
             data.events.forEach(function (event) {
@@ -1215,23 +1228,17 @@ document.addEventListener('DOMContentLoaded', function () {
                     ? (event.course_title_ar || event.course_title || '')
                     : (event.course_title || event.course_title_ar || '');
 
-                const eventNumber = event.event_number || '';
-
-                const dates =
-                    (event.start_date || '') +
-                    ' — ' +
-                    (event.end_date || '');
-
                 addText(
                     item,
                     'strong',
-                    eventNumber + ' - ' + courseName
+                    (event.event_number || '') + ' - ' + courseName
                 );
 
                 addText(
                     item,
                     'div',
-                    dates,
+                    (event.start_date || '') + ' — ' +
+                    (event.end_date || ''),
                     'small text-muted'
                 );
 
@@ -1252,22 +1259,20 @@ document.addEventListener('DOMContentLoaded', function () {
             );
 
             const list = document.createElement('ul');
-
             list.className = 'mt-2';
 
             data.unavailability.forEach(function (period) {
 
                 const item = document.createElement('li');
 
-                const dates =
-                    (period.start_date || '') +
-                    ' — ' +
-                    (period.end_date || '');
-
-                addText(item, 'strong', dates);
+                addText(
+                    item,
+                    'strong',
+                    (period.start_date || '') + ' — ' +
+                    (period.end_date || '')
+                );
 
                 if (period.reason) {
-
                     addText(
                         item,
                         'div',
@@ -1286,8 +1291,8 @@ document.addEventListener('DOMContentLoaded', function () {
             alert,
             'p',
             isArabic
-                ? 'يمكنك مراجعة هذه التعارضات ثم اتخاذ قرار بشأن المتابعة.'
-                : 'Review these conflicts before deciding whether to proceed.',
+                ? 'يرجى مراجعة التعارضات قبل متابعة إسناد المدرب.'
+                : 'Please review these conflicts before proceeding.',
             'mt-3 mb-0'
         );
 
@@ -1296,43 +1301,22 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
-    instructorSelect.addEventListener('change', clearWarning);
+    async function checkInstructor(instructorId) {
 
-    form.addEventListener('submit', async function (event) {
+        const currentRequest = ++requestNumber;
 
-        event.preventDefault();
+        checkedInstructorId = '';
+        checkCompleted = false;
+        conflictDetected = false;
 
-        if (checking) {
-            return;
-        }
-
-        if (!instructorSelect.value) {
-
-            instructorSelect.reportValidity();
-
+        if (!instructorId) {
+            clearWarning();
             return;
         }
 
         checking = true;
 
-        const submitButton = form.querySelector(
-            'button[type="submit"]'
-        );
-
-        const originalButtonText = submitButton
-            ? submitButton.textContent
-            : '';
-
-        if (submitButton) {
-
-            submitButton.disabled = true;
-
-            submitButton.textContent = isArabic
-                ? 'جارٍ التحقق...'
-                : 'Checking schedule...';
-        }
-
-        showMessage(
+        showPanel(
             isArabic
                 ? 'جارٍ التحقق من جدول المدرب...'
                 : 'Checking instructor schedule...',
@@ -1343,78 +1327,106 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const formData = new FormData();
 
-            formData.append(
-                '_token',
-                csrfToken
-            );
+            formData.append('_token', csrfToken);
+            formData.append('instructor_id', instructorId);
 
-            formData.append(
-                'instructor_id',
-                instructorSelect.value
-            );
-
-            const response = await fetch(
-                conflictUrl,
-                {
-                    method: 'POST',
-                    body: formData,
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json'
-                    }
+            const response = await fetch(conflictUrl, {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json'
                 }
-            );
+            });
 
             const result = await response.json();
 
-            if (!response.ok || !result.success) {
+            if (currentRequest !== requestNumber) return;
 
+            if (!response.ok || !result.success) {
                 throw new Error(
                     result.message || 'Conflict check failed.'
                 );
             }
 
-            const hasConflicts = displayConflicts(result.data);
+            conflictDetected = displayConflicts(result.data);
 
-            if (hasConflicts) {
-
-                const confirmed = window.confirm(
-                    isArabic
-                        ? 'تم اكتشاف تعارض في جدول المدرب. هل راجعت التحذير وتريد المتابعة في إسناد المدرب؟'
-                        : 'Scheduling conflicts were detected. Have you reviewed the warning and do you want to proceed with assigning this instructor?'
-                );
-
-                if (!confirmed) {
-                    return;
-                }
-            }
-
-            // Submit the original form after the conflict check.
-            form.submit();
+            checkedInstructorId = instructorId;
+            checkCompleted = true;
 
         } catch (error) {
 
+            if (currentRequest !== requestNumber) return;
+
             console.error(error);
 
-            showMessage(
+            showPanel(
                 isArabic
-                    ? 'تعذر التحقق من جدول المدرب. لم يتم إرسال الإسناد. يرجى المحاولة مرة أخرى.'
-                    : 'Unable to check instructor availability. The assignment was not submitted. Please try again.',
+                    ? 'تعذر التحقق من جدول المدرب. يرجى المحاولة مرة أخرى.'
+                    : 'Unable to check instructor availability. Please try again.',
                 'danger'
             );
 
         } finally {
 
-            checking = false;
-
-            if (submitButton) {
-
-                submitButton.disabled = false;
-
-                submitButton.textContent = originalButtonText;
+            if (currentRequest === requestNumber) {
+                checking = false;
             }
         }
+    }
 
+    // CHECK IMMEDIATELY WHEN AN INSTRUCTOR IS SELECTED.
+    instructorSelect.addEventListener('change', function () {
+        checkInstructor(this.value);
+    });
+
+    // CHECK AGAIN BEFORE SUBMITTING IF NECESSARY.
+    form.addEventListener('submit', async function (event) {
+
+        event.preventDefault();
+
+        const instructorId = instructorSelect.value;
+
+        if (!instructorId) {
+            instructorSelect.reportValidity();
+            return;
+        }
+
+        if (checking) {
+
+            showPanel(
+                isArabic
+                    ? 'يرجى الانتظار حتى ينتهي التحقق من جدول المدرب.'
+                    : 'Please wait until the schedule check is complete.',
+                'info'
+            );
+
+            return;
+        }
+
+        if (
+            !checkCompleted ||
+            checkedInstructorId !== instructorId
+        ) {
+
+            await checkInstructor(instructorId);
+
+            // Staff reviews the result before submitting.
+            return;
+        }
+
+        if (conflictDetected) {
+
+            const confirmed = window.confirm(
+                isArabic
+                    ? 'تم اكتشاف تعارض في جدول المدرب. هل تريد المتابعة رغم ذلك؟'
+                    : 'Scheduling conflicts were detected. Do you still want to proceed?'
+            );
+
+            if (!confirmed) return;
+        }
+
+        form.submit();
     });
 
 });
