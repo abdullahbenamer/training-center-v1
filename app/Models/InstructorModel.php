@@ -555,4 +555,294 @@ public function update(int $instructorId, array $data): void
         );
     }
 }
+
+/**
+ * Validate selected course IDs.
+ */
+private function validateCourseIds(array $courseIds): array
+{
+    $courseIds = array_values(array_unique(
+        array_filter(
+            array_map('intval', $courseIds),
+            static fn($id) => $id > 0
+        )
+    ));
+
+    if (empty($courseIds)) {
+        return [];
     }
+
+    $placeholders = implode(
+        ',',
+        array_fill(0, count($courseIds), '?')
+    );
+
+    $stmt = $this->db->prepare("
+        SELECT course_id
+        FROM training_courses
+        WHERE is_active = 1
+        AND course_id IN ($placeholders)
+    ");
+
+    $stmt->execute($courseIds);
+
+    $validIds = array_map(
+        'intval',
+        $stmt->fetchAll(PDO::FETCH_COLUMN)
+    );
+
+    if (count($validIds) !== count($courseIds)) {
+        throw new InvalidArgumentException(
+            'One or more selected courses are invalid or inactive.'
+        );
+    }
+
+    return $validIds;
+}
+
+/**
+ * Validate selected specialization IDs.
+ */
+private function validateSpecializationIds(
+    array $specializationIds
+): array {
+    $specializationIds = array_values(array_unique(
+        array_filter(
+            array_map('intval', $specializationIds),
+            static fn($id) => $id > 0
+        )
+    ));
+
+    if (empty($specializationIds)) {
+        return [];
+    }
+
+    $placeholders = implode(
+        ',',
+        array_fill(0, count($specializationIds), '?')
+    );
+
+    $stmt = $this->db->prepare("
+        SELECT specialization_id
+        FROM specializations
+        WHERE is_active = 1
+        AND specialization_id IN ($placeholders)
+    ");
+
+    $stmt->execute($specializationIds);
+
+    $validIds = array_map(
+        'intval',
+        $stmt->fetchAll(PDO::FETCH_COLUMN)
+    );
+
+    if (count($validIds) !== count($specializationIds)) {
+        throw new InvalidArgumentException(
+            'One or more selected specializations are invalid or inactive.'
+        );
+    }
+
+    return $validIds;
+}
+
+/**
+ * Synchronize instructor courses and specializations.
+ *
+ * Existing associations not included in the submitted
+ * selections will be removed.
+ */
+private function saveAssociations(
+    PDO $db,
+    int $instructorId,
+    array $courseIds,
+    array $specializationIds
+): void {
+
+    // Remove existing course associations.
+    $stmt = $db->prepare("
+        DELETE FROM instructor_courses
+        WHERE instructor_id = :instructor_id
+    ");
+
+    $stmt->execute([
+        'instructor_id' => $instructorId
+    ]);
+
+    // Insert selected courses.
+    if (!empty($courseIds)) {
+
+        $stmt = $db->prepare("
+            INSERT INTO instructor_courses (
+                instructor_id,
+                course_id
+            ) VALUES (
+                :instructor_id,
+                :course_id
+            )
+        ");
+
+        foreach ($courseIds as $courseId) {
+            $stmt->execute([
+                'instructor_id' => $instructorId,
+                'course_id' => $courseId
+            ]);
+        }
+    }
+
+    // Remove existing specialization associations.
+    $stmt = $db->prepare("
+        DELETE FROM instructor_specializations
+        WHERE instructor_id = :instructor_id
+    ");
+
+    $stmt->execute([
+        'instructor_id' => $instructorId
+    ]);
+
+    // Insert selected specializations.
+    if (!empty($specializationIds)) {
+
+        $stmt = $db->prepare("
+            INSERT INTO instructor_specializations (
+                instructor_id,
+                specialization_id
+            ) VALUES (
+                :instructor_id,
+                :specialization_id
+            )
+        ");
+
+        foreach ($specializationIds as $specializationId) {
+            $stmt->execute([
+                'instructor_id' => $instructorId,
+                'specialization_id' => $specializationId
+            ]);
+        }
+    }
+}
+
+/**
+ * Create instructor and save course/specialization associations.
+ */
+public function createWithAssociations(
+    array $data,
+    array $courseIds,
+    array $specializationIds
+): int {
+
+    $data = $this->validateInstructorData($data);
+
+    $courseIds = $this->validateCourseIds($courseIds);
+
+    $specializationIds =
+        $this->validateSpecializationIds($specializationIds);
+
+    return $this->transaction(function (PDO $db) use (
+        $data,
+        $courseIds,
+        $specializationIds
+    ): int {
+
+        $stmt = $db->prepare("
+            INSERT INTO instructors (
+                full_name,
+                full_name_ar,
+                email,
+                mobile,
+                telephone,
+                nationality_id,
+                city,
+                country_id,
+                address,
+                bio,
+                bio_ar,
+                notes,
+                is_active
+            ) VALUES (
+                :full_name,
+                :full_name_ar,
+                :email,
+                :mobile,
+                :telephone,
+                :nationality_id,
+                :city,
+                :country_id,
+                :address,
+                :bio,
+                :bio_ar,
+                :notes,
+                1
+            )
+        ");
+
+        $stmt->execute($data);
+
+        $instructorId = (int) $db->lastInsertId();
+
+        $this->saveAssociations(
+            $db,
+            $instructorId,
+            $courseIds,
+            $specializationIds
+        );
+
+        return $instructorId;
+    });
+}
+
+
+/**
+ * Update instructor and synchronize associations.
+ */
+public function updateWithAssociations(
+    int $instructorId,
+    array $data,
+    array $courseIds,
+    array $specializationIds
+): void {
+
+    $courseIds = $this->validateCourseIds($courseIds);
+
+    $specializationIds =
+        $this->validateSpecializationIds($specializationIds);
+
+    $this->transaction(function (PDO $db) use (
+        $instructorId,
+        $data,
+        $courseIds,
+        $specializationIds
+    ): void {
+
+        $this->update($instructorId, $data);
+
+        $this->saveAssociations(
+            $db,
+            $instructorId,
+            $courseIds,
+            $specializationIds
+        );
+    });
+}
+
+/**
+ * Retrieve instructor specializations.
+ */
+public function instructorSpecializations(
+    int $instructorId
+): array {
+    return $this->fetchAll("
+        SELECT
+            s.specialization_id,
+            s.specialization_name,
+            s.specialization_name_ar
+        FROM instructor_specializations ins
+        INNER JOIN specializations s
+            ON s.specialization_id = ins.specialization_id
+        WHERE ins.instructor_id = :instructor_id
+        ORDER BY s.specialization_name ASC
+    ", [
+        'instructor_id' => $instructorId
+    ]);
+}
+
+}

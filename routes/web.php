@@ -121,6 +121,33 @@ $router->get(
     '/instructors',
     'InstructorController@index'
 );
+$router->get(
+    '/instructors/create',
+    'InstructorController@create'
+);
+
+$router->post(
+    '/instructors',
+    'InstructorController@store'
+);
+
+$router->get(
+    '/instructors/:id/edit',
+    'InstructorController@edit'
+);
+
+$router->post(
+    '/instructors/:id/update',
+    'InstructorController@update'
+);
+
+$router->get(
+    '/instructors/:id',
+    'InstructorController@show'
+);
+
+
+
 
 /*
  * RBAC verification route:
