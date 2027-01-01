@@ -977,6 +977,29 @@ $roleCode = strtoupper(trim((string) ($assigned['role'] ?? '')));
                                             </form>
 
                                         </div>
+<!-- Delete Instructor Assignment -->
+<form method="POST"
+      action="<?= $e($baseUrl) ?>/training-events/<?= $eventId ?>/instructors/<?= $assignmentId ?>/delete"
+      class="d-inline"
+      onsubmit="return confirm(this.dataset.confirm);"
+      data-confirm="<?= $e(
+          $isArabic
+              ? 'هل أنت متأكد من حذف إسناد هذا المدرب؟ لا يمكن حذف الإسناد إذا كانت هناك اتفاقية أو مدفوعات مرتبطة به.'
+              : 'Are you sure you want to remove this instructor assignment? Assignments with agreements or payments cannot be deleted.'
+      ) ?>">
+
+    <input type="hidden"
+           name="_token"
+           value="<?= $e(Auth::csrfToken()) ?>">
+
+    <button type="submit"
+            class="btn btn-sm btn-outline-danger">
+
+        <?= $isArabic ? 'حذف' : 'Delete' ?>
+
+    </button>
+
+</form>
 
                                     </td>
 
