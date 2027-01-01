@@ -403,6 +403,237 @@ public function show(string $id): void
         'flash' => Auth::pullFlash(),
         'currentUser' => Auth::user(),
         'specializations' => $model->instructorSpecializations($instructorId),
+        'courses' => $model->instructorCourses($instructorId),
+        'qualifications' => $model->qualifications($instructorId),
     ]);
 }
+
+
+/**
+ * Add a qualification to an instructor.
+ */
+public function addQualification(string $id): void
+{
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+
+    if ($instructorId <= 0) {
+        $this->abort(404, 'Instructor not found.');
+    }
+
+    $model = new InstructorModel();
+
+    if (!$model->find($instructorId)) {
+        $this->abort(404, 'Instructor not found.');
+    }
+
+    try {
+        $model->addQualification(
+            $instructorId,
+            $this->qualificationInputData()
+        );
+
+        Auth::flash(
+            'success',
+            'Qualification added successfully.'
+        );
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+
+        Auth::flash(
+            'error',
+            $this->translateQualificationError($e->getMessage())
+        );
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Add instructor qualification error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to add qualification. Please try again.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
+
+
+/**
+ * Update an instructor qualification.
+ */
+public function updateQualification(
+    string $id,
+    string $qualificationId
+): void {
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+    $qualificationId = (int) $qualificationId;
+
+    if ($instructorId <= 0 || $qualificationId <= 0) {
+        $this->abort(404, 'Qualification not found.');
+    }
+
+    $model = new InstructorModel();
+
+    if (!$model->find($instructorId)) {
+        $this->abort(404, 'Instructor not found.');
+    }
+
+    try {
+        $model->updateQualification(
+            $instructorId,
+            $qualificationId,
+            $this->qualificationInputData()
+        );
+
+        Auth::flash(
+            'success',
+            'Qualification updated successfully.'
+        );
+
+    } catch (InvalidArgumentException | RuntimeException $e) {
+
+        Auth::flash(
+            'error',
+            $this->translateQualificationError($e->getMessage())
+        );
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Update instructor qualification error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to update qualification. Please try again.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
+
+
+/**
+ * Delete an instructor qualification.
+ */
+public function deleteQualification(
+    string $id,
+    string $qualificationId
+): void {
+    Auth::requireLogin();
+    $this->checkCsrf();
+
+    $instructorId = (int) $id;
+    $qualificationId = (int) $qualificationId;
+
+    if ($instructorId <= 0 || $qualificationId <= 0) {
+        $this->abort(404, 'Qualification not found.');
+    }
+
+    try {
+        (new InstructorModel())->deleteQualification(
+            $instructorId,
+            $qualificationId
+        );
+
+        Auth::flash(
+            'success',
+            'Qualification deleted successfully.'
+        );
+
+    } catch (RuntimeException $e) {
+
+        Auth::flash(
+            'error',
+            $this->translateQualificationError($e->getMessage())
+        );
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Delete instructor qualification error: ' . $e->getMessage()
+        );
+
+        Auth::flash(
+            'error',
+            'Unable to delete qualification. Please try again.'
+        );
+    }
+
+    $this->redirect('/instructors/' . $instructorId);
+}
+
+
+/**
+ * Collect qualification form data.
+ */
+private function qualificationInputData(): array
+{
+    return [
+        'qualification' => trim(
+            (string) ($_POST['qualification'] ?? '')
+        ),
+
+        'major' => trim(
+            (string) ($_POST['major'] ?? '')
+        ),
+
+        'institution' => trim(
+            (string) ($_POST['institution'] ?? '')
+        ),
+
+        'country_id' => $_POST['country_id'] ?? '',
+
+        'graduation_year' => trim(
+            (string) ($_POST['graduation_year'] ?? '')
+        ),
+
+        'notes' => trim(
+            (string) ($_POST['notes'] ?? '')
+        ),
+    ];
+}
+
+
+/**
+ * Translate qualification validation errors.
+ */
+private function translateQualificationError(string $message): string
+{
+    $translations = [
+        'Qualification is required.' => [
+            'en' => 'Qualification is required.',
+            'ar' => 'المؤهل العلمي مطلوب.',
+        ],
+
+        'Invalid graduation year.' => [
+            'en' => 'Invalid graduation year.',
+            'ar' => 'سنة التخرج غير صالحة.',
+        ],
+
+        'Qualification not found.' => [
+            'en' => 'Qualification not found.',
+            'ar' => 'المؤهل غير موجود.',
+        ],
+
+        'Instructor not found.' => [
+            'en' => 'Instructor not found.',
+            'ar' => 'المدرب غير موجود.',
+        ],
+    ];
+
+    $language = $_SESSION['lang'] ?? 'en';
+
+    return $translations[$message][$language] ?? $message;
+}
+
+
     }

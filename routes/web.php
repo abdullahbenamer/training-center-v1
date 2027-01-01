@@ -146,7 +146,24 @@ $router->get(
     'InstructorController@show'
 );
 
+//=============================
+// INSTRUCTOR QUALIFICATIONS
+//=============================
 
+$router->post(
+    '/instructors/:id/qualifications',
+    'InstructorController@addQualification'
+);
+
+$router->post(
+    '/instructors/:id/qualifications/:qualificationId/update',
+    'InstructorController@updateQualification'
+);
+
+$router->post(
+    '/instructors/:id/qualifications/:qualificationId/delete',
+    'InstructorController@deleteQualification'
+);
 
 
 /*

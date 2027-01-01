@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -33,7 +34,7 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
 ?>
 
 <div class="container-fluid py-3"
-     dir="<?= $isArabic ? 'rtl' : 'ltr' ?>">
+    dir="<?= $isArabic ? 'rtl' : 'ltr' ?>">
 
     <!-- HEADER -->
     <div class="d-flex flex-wrap justify-content-between
@@ -54,14 +55,14 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
         <div class="d-flex gap-2">
 
             <a href="<?= $baseUrl ?>/instructors"
-               class="btn btn-outline-secondary">
+                class="btn btn-outline-secondary">
 
                 <?= $isArabic ? 'العودة' : 'Back' ?>
 
             </a>
 
             <a href="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/edit"
-               class="btn btn-primary">
+                class="btn btn-primary">
 
                 <?= $isArabic ? 'تعديل البيانات' : 'Edit Profile' ?>
 
@@ -83,19 +84,19 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
 
                     <div class="rounded-circle bg-light border
                                 d-flex align-items-center justify-content-center"
-                         style="width:100px;height:100px;">
+                        style="width:100px;height:100px;">
 
                         <svg width="55"
-                             height="65"
-                             viewBox="0 0 64 64"
-                             fill="none"
-                             stroke="#94a3b8"
-                             stroke-width="2"
-                             stroke-linecap="round">
+                            height="65"
+                            viewBox="0 0 64 64"
+                            fill="none"
+                            stroke="#94a3b8"
+                            stroke-width="2"
+                            stroke-linecap="round">
 
-                            <circle cx="32" cy="20" r="12"/>
+                            <circle cx="32" cy="20" r="12" />
 
-                            <path d="M10 58C10 45 19 37 32 37S54 45 54 58"/>
+                            <path d="M10 58C10 45 19 37 32 37S54 45 54 58" />
 
                         </svg>
 
@@ -109,8 +110,10 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
                         <?= $e($fullName) ?>
                     </h4>
 
-                    <?php if (!empty($instructor['full_name_ar']) &&
-                              !empty($instructor['full_name'])): ?>
+                    <?php if (
+                        !empty($instructor['full_name_ar']) &&
+                        !empty($instructor['full_name'])
+                    ): ?>
 
                         <div class="text-muted mb-2">
                             <?= $e($isArabic
@@ -121,8 +124,8 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
                     <?php endif; ?>
 
                     <span class="badge <?= $isActive
-                        ? 'bg-success'
-                        : 'bg-secondary' ?>">
+                                            ? 'bg-success'
+                                            : 'bg-secondary' ?>">
 
                         <?= $isActive
                             ? ($isArabic ? 'نشط' : 'Active')
@@ -250,7 +253,7 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
                         </div>
 
                         <div class="text-muted"
-                             style="white-space:pre-line;">
+                            style="white-space:pre-line;">
 
                             <?php
                             $bio = $isArabic
@@ -274,10 +277,9 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
 
                     </div>
 
-
                     <hr>
 
-
+                    <!-- COURSES PROVIDED -->
                     <div class="mb-3">
 
                         <div class="fw-semibold mb-2">
@@ -288,24 +290,22 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
 
                         </div>
 
-                        <?php if (!empty($instructor['course_titles'])): ?>
-
-                            <?php
-                            $courseTitles = array_filter(
-                                array_map(
-                                    'trim',
-                                    explode(',', $instructor['course_titles'])
-                                )
-                            );
-                            ?>
+                        <?php if (!empty($courses)): ?>
 
                             <div class="d-flex flex-wrap gap-2">
 
-                                <?php foreach ($courseTitles as $courseTitle): ?>
+                                <?php foreach ($courses as $course): ?>
+
+                                    <?php
+                                    $courseName = $isArabic &&
+                                        !empty($course['course_title_ar'])
+                                        ? $course['course_title_ar']
+                                        : $course['course_title'];
+                                    ?>
 
                                     <span class="badge bg-primary-subtle text-primary border p-2">
 
-                                        <?= $e($courseTitle) ?>
+                                        <?= $e($courseName) ?>
 
                                     </span>
 
@@ -325,95 +325,97 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
 
                         <?php endif; ?>
 
-                        <hr>
+                    </div>
 
-<!-- PROFESSIONAL SPECIALIZATIONS -->
-<div class="mb-3">
+                    <hr>
 
-    <div class="fw-semibold mb-2">
+                    <!-- PROFESSIONAL SPECIALIZATIONS -->
+                    <div class="mb-3">
 
-        <?= $isArabic
-            ? 'التخصصات المهنية'
-            : 'Professional Specializations' ?>
+                        <div class="fw-semibold mb-2">
 
-    </div>
+                            <?= $isArabic
+                                ? 'التخصصات المهنية'
+                                : 'Professional Specializations' ?>
 
-    <?php if (!empty($specializations)): ?>
+                        </div>
 
-        <div class="d-flex flex-wrap gap-2">
+                        <?php if (!empty($specializations)): ?>
 
-            <?php foreach ($specializations as $specialization): ?>
+                            <div class="d-flex flex-wrap gap-2">
 
-                <?php
-                $specializationName = $isArabic &&
-                    !empty($specialization['specialization_name_ar'])
-                        ? $specialization['specialization_name_ar']
-                        : $specialization['specialization_name'];
-                ?>
+                                <?php foreach ($specializations as $specialization): ?>
 
-                <span class="badge bg-info-subtle text-info-emphasis border p-2">
+                                    <?php
+                                    $specializationName = $isArabic &&
+                                        !empty($specialization['specialization_name_ar'])
+                                        ? $specialization['specialization_name_ar']
+                                        : $specialization['specialization_name'];
+                                    ?>
 
-                    <?= $e($specializationName) ?>
+                                    <span class="badge bg-info-subtle text-info-emphasis border p-2">
 
-                </span>
+                                        <?= $e($specializationName) ?>
 
-            <?php endforeach; ?>
+                                    </span>
+
+                                <?php endforeach; ?>
+
+                            </div>
+
+                        <?php else: ?>
+
+                            <div class="text-muted small">
+
+                                <?= $isArabic
+                                    ? 'لم يتم تحديد تخصصات مهنية.'
+                                    : 'No professional specializations assigned.' ?>
+
+                            </div>
+
+                        <?php endif; ?>
+
+                    </div>
+
+                </div>
+
+            </div>
 
         </div>
 
-    <?php else: ?>
+    </div>
 
-        <div class="text-muted small">
 
-            <?= $isArabic
-                ? 'لم يتم تحديد تخصصات مهنية.'
-                : 'No professional specializations assigned.' ?>
+    <!-- INTERNAL NOTES -->
+    <?php if (!empty($instructor['notes'])): ?>
+
+        <div class="col-12">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white py-3">
+
+                    <h5 class="fw-bold mb-0">
+
+                        <?= $isArabic ? 'ملاحظات داخلية' : 'Internal Notes' ?>
+
+                    </h5>
+
+                </div>
+
+                <div class="card-body"
+                    style="white-space:pre-line;">
+
+                    <?= $e($instructor['notes']) ?>
+
+                </div>
+
+            </div>
 
         </div>
 
     <?php endif; ?>
 
 </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- INTERNAL NOTES -->
-        <?php if (!empty($instructor['notes'])): ?>
-
-            <div class="col-12">
-
-                <div class="card border-0 shadow-sm">
-
-                    <div class="card-header bg-white py-3">
-
-                        <h5 class="fw-bold mb-0">
-
-                            <?= $isArabic ? 'ملاحظات داخلية' : 'Internal Notes' ?>
-
-                        </h5>
-
-                    </div>
-
-                    <div class="card-body"
-                         style="white-space:pre-line;">
-
-                        <?= $e($instructor['notes']) ?>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        <?php endif; ?>
-
-    </div>
 
 </div>

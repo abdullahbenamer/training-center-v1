@@ -866,4 +866,218 @@ public function instructorCourses(int $instructorId): array
     ]);
 }
 
+
+/**
+ * Retrieve all qualifications belonging to an instructor.
+ */
+public function qualifications(int $instructorId): array
+{
+    return $this->fetchAll("
+        SELECT
+            iq.*,
+            c.country_name,
+            c.country_name_ar
+        FROM instructor_qualifications iq
+        LEFT JOIN countries c
+            ON c.country_id = iq.country_id
+        WHERE iq.instructor_id = :instructor_id
+        ORDER BY
+            iq.graduation_year DESC,
+            iq.instructor_qualification_id DESC
+    ", [
+        'instructor_id' => $instructorId
+    ]);
+}
+
+/**
+ * Validate qualification information.
+ */
+private function validateQualificationData(array $data): array
+{
+    $qualification = trim(
+        (string) ($data['qualification'] ?? '')
+    );
+
+    if ($qualification === '') {
+        throw new InvalidArgumentException(
+            'Qualification is required.'
+        );
+    }
+
+    $graduationYear = trim(
+        (string) ($data['graduation_year'] ?? '')
+    );
+
+    if (
+        $graduationYear !== '' &&
+        (
+            !preg_match('/^\d{4}$/', $graduationYear) ||
+            (int) $graduationYear < 1900 ||
+            (int) $graduationYear > (int) date('Y') + 10
+        )
+    ) {
+        throw new InvalidArgumentException(
+            'Invalid graduation year.'
+        );
+    }
+
+    $countryId = $data['country_id'] ?? '';
+
+    return [
+        'qualification' => $qualification,
+
+        'major' => $this->nullableInstructorValue(
+            $data['major'] ?? null
+        ),
+
+        'institution' => $this->nullableInstructorValue(
+            $data['institution'] ?? null
+        ),
+
+        'country_id' => $countryId !== ''
+            ? (int) $countryId
+            : null,
+
+        'graduation_year' => $graduationYear !== ''
+            ? (int) $graduationYear
+            : null,
+
+        'notes' => $this->nullableInstructorValue(
+            $data['notes'] ?? null
+        ),
+    ];
+}
+
+/**
+ * Add a qualification to an instructor.
+ */
+public function addQualification(
+    int $instructorId,
+    array $data
+): int {
+    if (!$this->find($instructorId)) {
+        throw new RuntimeException(
+            'Instructor not found.'
+        );
+    }
+
+    $data = $this->validateQualificationData($data);
+
+    $stmt = $this->db->prepare("
+        INSERT INTO instructor_qualifications (
+            instructor_id,
+            qualification,
+            major,
+            institution,
+            country_id,
+            graduation_year,
+            notes
+        ) VALUES (
+            :instructor_id,
+            :qualification,
+            :major,
+            :institution,
+            :country_id,
+            :graduation_year,
+            :notes
+        )
+    ");
+
+    $stmt->execute([
+        'instructor_id' => $instructorId,
+        ...$data
+    ]);
+
+    return (int) $this->db->lastInsertId();
+}
+
+/**
+ * Update an existing instructor qualification.
+ */
+public function updateQualification(
+    int $instructorId,
+    int $qualificationId,
+    array $data
+): void {
+    if ($instructorId <= 0 || $qualificationId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid qualification information.'
+        );
+    }
+
+    $data = $this->validateQualificationData($data);
+
+    $stmt = $this->db->prepare("
+        UPDATE instructor_qualifications SET
+            qualification = :qualification,
+            major = :major,
+            institution = :institution,
+            country_id = :country_id,
+            graduation_year = :graduation_year,
+            notes = :notes
+        WHERE instructor_qualification_id = :qualification_id
+          AND instructor_id = :instructor_id
+    ");
+
+    $stmt->execute([
+        'qualification' => $data['qualification'],
+        'major' => $data['major'],
+        'institution' => $data['institution'],
+        'country_id' => $data['country_id'],
+        'graduation_year' => $data['graduation_year'],
+        'notes' => $data['notes'],
+        'qualification_id' => $qualificationId,
+        'instructor_id' => $instructorId,
+    ]);
+
+    if (
+        $stmt->rowCount() === 0 &&
+        !$this->fetchOne("
+            SELECT instructor_qualification_id
+            FROM instructor_qualifications
+            WHERE instructor_qualification_id = :qualification_id
+              AND instructor_id = :instructor_id
+        ", [
+            'qualification_id' => $qualificationId,
+            'instructor_id' => $instructorId,
+        ])
+    ) {
+        throw new RuntimeException(
+            'Qualification not found.'
+        );
+    }
+}
+
+/**
+ * Delete an instructor qualification.
+ */
+public function deleteQualification(
+    int $instructorId,
+    int $qualificationId
+): void {
+    if ($instructorId <= 0 || $qualificationId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid qualification information.'
+        );
+    }
+
+    $stmt = $this->db->prepare("
+        DELETE FROM instructor_qualifications
+        WHERE instructor_qualification_id = :qualification_id
+          AND instructor_id = :instructor_id
+    ");
+
+    $stmt->execute([
+        'qualification_id' => $qualificationId,
+        'instructor_id' => $instructorId,
+    ]);
+
+    if ($stmt->rowCount() === 0) {
+        throw new RuntimeException(
+            'Qualification not found.'
+        );
+    }
+}
+
+
 }
