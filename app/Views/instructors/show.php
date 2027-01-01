@@ -382,8 +382,533 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
             </div>
 
         </div>
+      
+    </div>
+
+
+<!-- ==========================================
+     QUALIFICATIONS MANAGEMENT
+========================================== -->
+
+<div class="col-12">
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+
+            <div class="d-flex justify-content-between
+                        align-items-center">
+
+                <h5 class="fw-bold mb-0">
+
+                    <?= $isArabic
+                        ? 'المؤهلات العلمية والشهادات المهنية'
+                        : 'Academic Qualifications & Professional Certificates' ?>
+
+                </h5>
+
+                <span class="badge bg-primary">
+
+                    <?= count($qualifications ?? []) ?>
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="card-body">
+
+            <!-- ADD QUALIFICATION FORM -->
+
+            <div class="border rounded p-3 mb-4 bg-light">
+
+                <h6 class="fw-bold mb-3">
+
+                    <?= $isArabic
+                        ? 'إضافة مؤهل جديد'
+                        : 'Add New Qualification' ?>
+
+                </h6>
+
+                <form method="POST"
+                      action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications">
+
+                    <input type="hidden"
+                           name="_token"
+                           value="<?= $e(Auth::csrfToken()) ?>">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'المؤهل العلمي / الشهادة'
+                                    : 'Qualification / Certificate' ?>
+
+                                *
+
+                            </label>
+
+                            <input type="text"
+                                   name="qualification"
+                                   class="form-control"
+                                   maxlength="255"
+                                   required>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'التخصص الدقيق' : 'Major / Field of Study' ?>
+
+                            </label>
+
+                            <input type="text"
+                                   name="major"
+                                   class="form-control"
+                                   maxlength="255">
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'الجامعة / المؤسسة' : 'Institution' ?>
+
+                            </label>
+
+                            <input type="text"
+                                   name="institution"
+                                   class="form-control"
+                                   maxlength="255">
+
+                        </div>
+
+
+                        <div class="col-md-3">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'الدولة' : 'Country' ?>
+
+                            </label>
+
+                            <select name="country_id"
+                                    class="form-select">
+
+                                <option value="">
+
+                                    <?= $isArabic
+                                        ? 'اختر الدولة'
+                                        : 'Select Country' ?>
+
+                                </option>
+
+                                <?php foreach ($countries ?? [] as $country): ?>
+
+                                    <option value="<?= (int) $country['country_id'] ?>">
+
+                                        <?= $e(
+                                            $isArabic &&
+                                            !empty($country['country_name_ar'])
+                                                ? $country['country_name_ar']
+                                                : $country['country_name']
+                                        ) ?>
+
+                                    </option>
+
+                                <?php endforeach; ?>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-3">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'سنة التخرج' : 'Graduation Year' ?>
+
+                            </label>
+
+                            <input type="number"
+                                   name="graduation_year"
+                                   class="form-control"
+                                   min="1900"
+                                   max="<?= (int) date('Y') + 10 ?>">
+
+                        </div>
+
+
+                        <div class="col-12">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+
+                            </label>
+
+                            <textarea name="notes"
+                                      class="form-control"
+                                      rows="2"></textarea>
+
+                        </div>
+
+
+                        <div class="col-12">
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <?= $isArabic
+                                    ? 'إضافة المؤهل'
+                                    : 'Add Qualification' ?>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            <!-- EXISTING QUALIFICATIONS -->
+
+            <?php if (!empty($qualifications)): ?>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+
+                                <th>
+                                    <?= $isArabic ? 'المؤهل' : 'Qualification' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'التخصص' : 'Major' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'المؤسسة' : 'Institution' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'الدولة' : 'Country' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'السنة' : 'Year' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'الإجراءات' : 'Actions' ?>
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <?php foreach ($qualifications as $qualification): ?>
+
+                                <?php
+                                $qualificationId = (int) $qualification['instructor_qualification_id'];
+
+                                $editId = 'qualification-edit-' . $qualificationId;
+                                ?>
+
+                                <tr>
+
+                                    <td class="fw-semibold">
+
+                                        <?= $e($qualification['qualification']) ?>
+
+                                    </td>
+
+                                    <td>
+
+                                        <?= $e($qualification['major'] ?? '—') ?>
+
+                                    </td>
+
+                                    <td>
+
+                                        <?= $e($qualification['institution'] ?? '—') ?>
+
+                                    </td>
+
+                                    <td>
+
+                                        <?= $e(
+                                            $isArabic &&
+                                            !empty($qualification['country_name_ar'])
+                                                ? $qualification['country_name_ar']
+                                                : ($qualification['country_name'] ?? '—')
+                                        ) ?>
+
+                                    </td>
+
+                                    <td>
+
+                                        <?= $e($qualification['graduation_year'] ?? '—') ?>
+
+                                    </td>
+
+                                    <td>
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                onclick="document.getElementById('<?= $e($editId) ?>').classList.toggle('d-none')">
+
+                                            <?= $isArabic ? 'تعديل' : 'Edit' ?>
+
+                                        </button>
+
+
+                                       <form method="POST"
+      action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications/<?= $qualificationId ?>/delete"
+      class="d-inline"
+      onsubmit="return confirm(this.dataset.confirm);"
+      data-confirm="<?= $e(
+          $isArabic
+              ? 'هل تريد بالتأكيد حذف هذا المؤهل؟'
+              : 'Are you sure you want to delete this qualification?'
+      ) ?>">
+
+                                            <input type="hidden"
+                                                   name="_token"
+                                                   value="<?= $e(Auth::csrfToken()) ?>">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+
+                                                <?= $isArabic ? 'حذف' : 'Delete' ?>
+
+                                            </button>
+
+                                        </form>
+
+                                    </td>
+
+                                </tr>
+
+
+                                <!-- INLINE EDIT FORM -->
+
+                                <tr id="<?= $e($editId) ?>"
+                                    class="d-none">
+
+                                    <td colspan="6">
+
+                                        <form method="POST"
+                                              action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/qualifications/<?= $qualificationId ?>/update">
+
+                                            <input type="hidden"
+                                                   name="_token"
+                                                   value="<?= $e(Auth::csrfToken()) ?>">
+
+                                            <div class="row g-2">
+
+                                                <div class="col-md-6">
+
+                                                    <label class="form-label">
+
+                                                        <?= $isArabic
+                                                            ? 'المؤهل'
+                                                            : 'Qualification' ?>
+
+                                                    </label>
+
+                                                    <input type="text"
+                                                           name="qualification"
+                                                           class="form-control"
+                                                           value="<?= $e($qualification['qualification']) ?>"
+                                                           maxlength="255"
+                                                           required>
+
+                                                </div>
+
+
+                                                <div class="col-md-6">
+
+                                                    <label class="form-label">
+
+                                                        <?= $isArabic ? 'التخصص' : 'Major' ?>
+
+                                                    </label>
+
+                                                    <input type="text"
+                                                           name="major"
+                                                           class="form-control"
+                                                           value="<?= $e($qualification['major'] ?? '') ?>">
+
+                                                </div>
+
+
+                                                <div class="col-md-6">
+
+                                                    <label class="form-label">
+
+                                                        <?= $isArabic ? 'المؤسسة' : 'Institution' ?>
+
+                                                    </label>
+
+                                                    <input type="text"
+                                                           name="institution"
+                                                           class="form-control"
+                                                           value="<?= $e($qualification['institution'] ?? '') ?>">
+
+                                                </div>
+
+
+                                                <div class="col-md-3">
+
+                                                    <label class="form-label">
+
+                                                        <?= $isArabic ? 'الدولة' : 'Country' ?>
+
+                                                    </label>
+
+                                                    <select name="country_id"
+                                                            class="form-select">
+
+                                                        <option value="">
+
+                                                            <?= $isArabic
+                                                                ? 'اختر الدولة'
+                                                                : 'Select Country' ?>
+
+                                                        </option>
+
+                                                        <?php foreach ($countries ?? [] as $country): ?>
+
+                                                            <option
+                                                                value="<?= (int) $country['country_id'] ?>"
+                                                                <?= (string) ($qualification['country_id'] ?? '') === (string) $country['country_id']
+                                                                    ? 'selected'
+                                                                    : '' ?>
+                                                            >
+
+                                                                <?= $e(
+                                                                    $isArabic &&
+                                                                    !empty($country['country_name_ar'])
+                                                                        ? $country['country_name_ar']
+                                                                        : $country['country_name']
+                                                                ) ?>
+
+                                                            </option>
+
+                                                        <?php endforeach; ?>
+
+                                                    </select>
+
+                                                </div>
+
+
+                                                <div class="col-md-3">
+
+                                                    <label class="form-label">
+
+                                                        <?= $isArabic ? 'سنة التخرج' : 'Graduation Year' ?>
+
+                                                    </label>
+
+                                                    <input type="number"
+                                                           name="graduation_year"
+                                                           class="form-control"
+                                                           min="1900"
+                                                           max="<?= (int) date('Y') + 10 ?>"
+                                                           value="<?= $e($qualification['graduation_year'] ?? '') ?>">
+
+                                                </div>
+
+
+                                                <div class="col-12">
+
+                                                    <label class="form-label">
+
+                                                        <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+
+                                                    </label>
+
+                                                    <textarea name="notes"
+                                                              class="form-control"
+                                                              rows="2"><?= $e($qualification['notes'] ?? '') ?></textarea>
+
+                                                </div>
+
+
+                                                <div class="col-12 d-flex gap-2">
+
+                                                    <button type="submit"
+                                                            class="btn btn-primary btn-sm">
+
+                                                        <?= $isArabic ? 'حفظ التعديلات' : 'Save Changes' ?>
+
+                                                    </button>
+
+                                                    <button type="button"
+                                                            class="btn btn-secondary btn-sm"
+                                                            onclick="document.getElementById('<?= $e($editId) ?>').classList.add('d-none')">
+
+                                                        <?= $isArabic ? 'إلغاء' : 'Cancel' ?>
+
+                                                    </button>
+
+                                                </div>
+
+                                            </div>
+
+                                        </form>
+
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            <?php else: ?>
+
+                <div class="text-muted text-center py-4">
+
+                    <?= $isArabic
+                        ? 'لا توجد مؤهلات مسجلة لهذا المدرب.'
+                        : 'No qualifications have been registered for this instructor.' ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
 
     </div>
+
+</div>
+
 
 
     <!-- INTERNAL NOTES -->

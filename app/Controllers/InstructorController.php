@@ -405,6 +405,7 @@ public function show(string $id): void
         'specializations' => $model->instructorSpecializations($instructorId),
         'courses' => $model->instructorCourses($instructorId),
         'qualifications' => $model->qualifications($instructorId),
+        'countries' => $model->activeCountries(),
     ]);
 }
 

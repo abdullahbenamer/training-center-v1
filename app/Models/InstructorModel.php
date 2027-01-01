@@ -1079,5 +1079,229 @@ public function deleteQualification(
     }
 }
 
+/**
+ * Retrieve professional experience records for an instructor.
+ */
+public function experience(int $instructorId): array
+{
+    return $this->fetchAll("
+        SELECT *
+        FROM instructor_experience
+        WHERE instructor_id = :instructor_id
+        ORDER BY
+            is_current DESC,
+            start_date DESC,
+            experience_id DESC
+    ", [
+        'instructor_id' => $instructorId
+    ]);
+}
+
+
+/**
+ * Validate professional experience information.
+ */
+private function validateExperienceData(array $data): array
+{
+    $organizationName = trim(
+        (string) ($data['organization_name'] ?? '')
+    );
+
+    if ($organizationName === '') {
+        throw new InvalidArgumentException(
+            'Organization name is required.'
+        );
+    }
+
+    $position = trim(
+        (string) ($data['position'] ?? '')
+    );
+
+    $startDate = trim(
+        (string) ($data['start_date'] ?? '')
+    );
+
+    $endDate = trim(
+        (string) ($data['end_date'] ?? '')
+    );
+
+    $isCurrent = !empty($data['is_current']) ? 1 : 0;
+
+    if ($startDate !== '') {
+        $date = DateTime::createFromFormat('!Y-m-d', $startDate);
+
+        if (!$date || $date->format('Y-m-d') !== $startDate) {
+            throw new InvalidArgumentException(
+                'Invalid experience start date.'
+            );
+        }
+    }
+
+    if ($isCurrent === 1) {
+        $endDate = '';
+    }
+
+    if ($endDate !== '') {
+        $date = DateTime::createFromFormat('!Y-m-d', $endDate);
+
+        if (!$date || $date->format('Y-m-d') !== $endDate) {
+            throw new InvalidArgumentException(
+                'Invalid experience end date.'
+            );
+        }
+    }
+
+    if (
+        $startDate !== '' &&
+        $endDate !== '' &&
+        $endDate < $startDate
+    ) {
+        throw new InvalidArgumentException(
+            'Experience end date cannot be earlier than start date.'
+        );
+    }
+
+    return [
+        'organization_name' => $organizationName,
+        'position' => $position !== '' ? $position : null,
+        'start_date' => $startDate !== '' ? $startDate : null,
+        'end_date' => $endDate !== '' ? $endDate : null,
+        'is_current' => $isCurrent,
+        'description' => $this->nullableInstructorValue(
+            $data['description'] ?? null
+        ),
+    ];
+}
+
+/**
+ * Add professional experience to an instructor.
+ */
+public function addExperience(
+    int $instructorId,
+    array $data
+): int {
+    if (!$this->find($instructorId)) {
+        throw new RuntimeException(
+            'Instructor not found.'
+        );
+    }
+
+    $data = $this->validateExperienceData($data);
+
+    $stmt = $this->db->prepare("
+        INSERT INTO instructor_experience (
+            instructor_id,
+            organization_name,
+            position,
+            start_date,
+            end_date,
+            is_current,
+            description
+        ) VALUES (
+            :instructor_id,
+            :organization_name,
+            :position,
+            :start_date,
+            :end_date,
+            :is_current,
+            :description
+        )
+    ");
+
+    $stmt->execute([
+        'instructor_id' => $instructorId,
+        ...$data
+    ]);
+
+    return (int) $this->db->lastInsertId();
+}
+
+/**
+ * Update an instructor experience record.
+ */
+public function updateExperience(
+    int $instructorId,
+    int $experienceId,
+    array $data
+): void {
+    if ($instructorId <= 0 || $experienceId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid experience information.'
+        );
+    }
+
+    $data = $this->validateExperienceData($data);
+
+    $stmt = $this->db->prepare("
+        UPDATE instructor_experience SET
+            organization_name = :organization_name,
+            position = :position,
+            start_date = :start_date,
+            end_date = :end_date,
+            is_current = :is_current,
+            description = :description
+        WHERE experience_id = :experience_id
+          AND instructor_id = :instructor_id
+    ");
+
+    $stmt->execute([
+        'organization_name' => $data['organization_name'],
+        'position' => $data['position'],
+        'start_date' => $data['start_date'],
+        'end_date' => $data['end_date'],
+        'is_current' => $data['is_current'],
+        'description' => $data['description'],
+        'experience_id' => $experienceId,
+        'instructor_id' => $instructorId,
+    ]);
+
+    if (
+        $stmt->rowCount() === 0 &&
+        !$this->fetchOne("
+            SELECT experience_id
+            FROM instructor_experience
+            WHERE experience_id = :experience_id
+              AND instructor_id = :instructor_id
+        ", [
+            'experience_id' => $experienceId,
+            'instructor_id' => $instructorId,
+        ])
+    ) {
+        throw new RuntimeException(
+            'Experience record not found.'
+        );
+    }
+}
+
+/**
+ * Delete an instructor experience record.
+ */
+public function deleteExperience(
+    int $instructorId,
+    int $experienceId
+): void {
+    if ($instructorId <= 0 || $experienceId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid experience information.'
+        );
+    }
+
+    $stmt = $this->db->prepare("
+        DELETE FROM instructor_experience
+        WHERE experience_id = :experience_id
+          AND instructor_id = :instructor_id
+    ");
+
+    $stmt->execute([
+        'experience_id' => $experienceId,
+        'instructor_id' => $instructorId,
+    ]);
+
+    if ($stmt->rowCount() === 0) {
+        throw new RuntimeException(
+            'Experience record not found.'
+        );
+    }
+}
 
 }
