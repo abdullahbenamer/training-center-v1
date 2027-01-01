@@ -1403,4 +1403,125 @@ public function deleteInstructorAssignment(
     );
 }
 
+
+/**
+ * Find scheduling conflicts for an instructor.
+ *
+ * Checks:
+ * 1. Other assigned events with overlapping dates.
+ * 2. Registered instructor unavailability periods.
+ *
+ * The current event is excluded from the event conflict search.
+ */
+public function instructorSchedulingConflicts(
+    int $instructorId,
+    int $eventId
+): array {
+
+    if ($instructorId <= 0 || $eventId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid instructor or event.'
+        );
+    }
+
+    $event = $this->fetchOne("
+        SELECT
+            event_id,
+            start_date,
+            end_date
+        FROM training_events
+        WHERE event_id = :event_id
+        LIMIT 1
+    ", [
+        'event_id' => $eventId
+    ]);
+
+    if (!$event) {
+        throw new RuntimeException(
+            'Training event not found.'
+        );
+    }
+
+    // Without both event dates, overlap cannot be checked.
+    if (
+        empty($event['start_date']) ||
+        empty($event['end_date'])
+    ) {
+        return [
+            'events' => [],
+            'unavailability' => [],
+            'dates_available' => false
+        ];
+    }
+
+    $startDate = $event['start_date'];
+    $endDate = $event['end_date'];
+
+    // Find other assigned events with overlapping dates.
+    $eventConflicts = $this->fetchAll("
+        SELECT
+            te.event_id,
+            te.event_number,
+            te.start_date,
+            te.end_date,
+            te.status,
+            tc.course_title,
+            tc.course_title_ar
+
+        FROM event_instructors ei
+
+        INNER JOIN training_events te
+            ON te.event_id = ei.event_id
+
+        INNER JOIN training_courses tc
+            ON tc.course_id = te.course_id
+
+        WHERE ei.instructor_id = :instructor_id
+          AND ei.event_id <> :current_event_id
+
+          AND te.start_date IS NOT NULL
+          AND te.end_date IS NOT NULL
+
+          AND te.start_date <= :proposed_end
+          AND te.end_date >= :proposed_start
+
+          AND te.status <> 'CANCELLED'
+
+        ORDER BY te.start_date ASC
+    ", [
+        'instructor_id' => $instructorId,
+        'current_event_id' => $eventId,
+        'proposed_end' => $endDate,
+        'proposed_start' => $startDate
+    ]);
+
+    // Find registered unavailability periods overlapping the event.
+    $unavailabilityConflicts = $this->fetchAll("
+        SELECT
+            unavailability_id,
+            start_date,
+            end_date,
+            reason,
+            notes
+
+        FROM instructor_unavailability
+
+        WHERE instructor_id = :instructor_id
+          AND start_date <= :proposed_end
+          AND end_date >= :proposed_start
+
+        ORDER BY start_date ASC
+    ", [
+        'instructor_id' => $instructorId,
+        'proposed_end' => $endDate,
+        'proposed_start' => $startDate
+    ]);
+
+    return [
+        'events' => $eventConflicts,
+        'unavailability' => $unavailabilityConflicts,
+        'dates_available' => true
+    ];
+}
+
     }

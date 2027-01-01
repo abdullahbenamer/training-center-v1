@@ -456,7 +456,9 @@ $fee = $event['public_fee_per_participant'] ?? null;
                     </h6>
 
                     <form method="POST"
-                        action="<?= $e($baseUrl) ?>/training-events/<?= $eventId ?>/instructors">
+                        id="instructorAssignmentForm"
+                        action="<?= $e($baseUrl) ?>/training-events/<?= $eventId ?>/instructors"
+                        data-conflict-url="<?= $e($baseUrl) ?>/training-events/<?= $eventId ?>/instructors/check-conflicts">
 
                         <input type="hidden"
                             name="_token"
@@ -477,6 +479,7 @@ $fee = $event['public_fee_per_participant'] ?? null;
                                 </label>
 
                                 <select name="instructor_id"
+                                    id="assignmentInstructorId"
                                     class="form-select"
                                     required>
 
@@ -511,6 +514,13 @@ $fee = $event['public_fee_per_participant'] ?? null;
                                     <?php endforeach; ?>
 
                                 </select>
+
+                                <!-- Availability Conflict WARNING PANEL -->
+
+                                <div id="instructorConflictWarning"
+                                    class="mt-3"
+                                    aria-live="polite">
+                                </div>
 
                             </div>
 
@@ -763,17 +773,17 @@ $fee = $event['public_fee_per_participant'] ?? null;
 
                                     <td>
 
-                                     <?php
-$roleLabels = [
-    'LEAD' => $isArabic ? 'مدرب رئيسي' : 'Lead Instructor',
-    'SUPPORTING' => $isArabic ? 'مدرب مساعد' : 'Supporting Instructor',
-    'GUEST' => $isArabic ? 'محاضر ضيف' : 'Guest Instructor',
-];
+                                        <?php
+                                        $roleLabels = [
+                                            'LEAD' => $isArabic ? 'مدرب رئيسي' : 'Lead Instructor',
+                                            'SUPPORTING' => $isArabic ? 'مدرب مساعد' : 'Supporting Instructor',
+                                            'GUEST' => $isArabic ? 'محاضر ضيف' : 'Guest Instructor',
+                                        ];
 
-$roleCode = strtoupper(trim((string) ($assigned['role'] ?? '')));
-?>
+                                        $roleCode = strtoupper(trim((string) ($assigned['role'] ?? '')));
+                                        ?>
 
-<?= $e($roleLabels[$roleCode] ?? $assigned['role'] ?? '—') ?>
+                                        <?= $e($roleLabels[$roleCode] ?? $assigned['role'] ?? '—') ?>
 
                                     </td>
 
@@ -977,29 +987,29 @@ $roleCode = strtoupper(trim((string) ($assigned['role'] ?? '')));
                                             </form>
 
                                         </div>
-<!-- Delete Instructor Assignment -->
-<form method="POST"
-      action="<?= $e($baseUrl) ?>/training-events/<?= $eventId ?>/instructors/<?= $assignmentId ?>/delete"
-      class="d-inline"
-      onsubmit="return confirm(this.dataset.confirm);"
-      data-confirm="<?= $e(
-          $isArabic
-              ? 'هل أنت متأكد من حذف إسناد هذا المدرب؟ لا يمكن حذف الإسناد إذا كانت هناك اتفاقية أو مدفوعات مرتبطة به.'
-              : 'Are you sure you want to remove this instructor assignment? Assignments with agreements or payments cannot be deleted.'
-      ) ?>">
+                                        <!-- Delete Instructor Assignment -->
+                                        <form method="POST"
+                                            action="<?= $e($baseUrl) ?>/training-events/<?= $eventId ?>/instructors/<?= $assignmentId ?>/delete"
+                                            class="d-inline"
+                                            onsubmit="return confirm(this.dataset.confirm);"
+                                            data-confirm="<?= $e(
+                                                                $isArabic
+                                                                    ? 'هل أنت متأكد من حذف إسناد هذا المدرب؟ لا يمكن حذف الإسناد إذا كانت هناك اتفاقية أو مدفوعات مرتبطة به.'
+                                                                    : 'Are you sure you want to remove this instructor assignment? Assignments with agreements or payments cannot be deleted.'
+                                                            ) ?>">
 
-    <input type="hidden"
-           name="_token"
-           value="<?= $e(Auth::csrfToken()) ?>">
+                                            <input type="hidden"
+                                                name="_token"
+                                                value="<?= $e(Auth::csrfToken()) ?>">
 
-    <button type="submit"
-            class="btn btn-sm btn-outline-danger">
+                                            <button type="submit"
+                                                class="btn btn-sm btn-outline-danger">
 
-        <?= $isArabic ? 'حذف' : 'Delete' ?>
+                                                <?= $isArabic ? 'حذف' : 'Delete' ?>
 
-    </button>
+                                            </button>
 
-</form>
+                                        </form>
 
                                     </td>
 
@@ -1063,3 +1073,349 @@ $roleCode = strtoupper(trim((string) ($assigned['role'] ?? '')));
 
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const form = document.getElementById(
+        'instructorAssignmentForm'
+    );
+
+    const instructorSelect = document.getElementById(
+        'assignmentInstructorId'
+    );
+
+    const warningBox = document.getElementById(
+        'instructorConflictWarning'
+    );
+
+    if (!form || !instructorSelect || !warningBox) {
+        return;
+    }
+
+    const isArabic = <?= $isArabic ? 'true' : 'false' ?>;
+
+    const csrfToken = <?= json_encode(
+        Auth::csrfToken(),
+        JSON_HEX_TAG | JSON_HEX_APOS |
+        JSON_HEX_AMP | JSON_HEX_QUOT
+    ) ?>;
+
+    const conflictUrl = form.dataset.conflictUrl;
+
+    let checking = false;
+
+    function clearWarning() {
+        warningBox.replaceChildren();
+    }
+
+    function addText(parent, tag, text, className = '') {
+
+        const element = document.createElement(tag);
+
+        element.textContent = text;
+
+        if (className) {
+            element.className = className;
+        }
+
+        parent.appendChild(element);
+
+        return element;
+    }
+
+    function showMessage(message, type = 'info') {
+
+        clearWarning();
+
+        const alert = document.createElement('div');
+
+        alert.className = 'alert alert-' + type + ' mb-0';
+
+        alert.textContent = message;
+
+        warningBox.appendChild(alert);
+    }
+
+    function displayConflicts(data) {
+
+        clearWarning();
+
+        const hasEventConflicts =
+            data.events && data.events.length > 0;
+
+        const hasUnavailability =
+            data.unavailability &&
+            data.unavailability.length > 0;
+
+        if (!data.dates_available) {
+
+            showMessage(
+                isArabic
+                    ? 'لا يمكن التحقق من التعارضات لأن تاريخ بداية أو نهاية الفعالية غير محدد. يرجى مراجعة الجدول قبل المتابعة.'
+                    : 'Conflict checking is unavailable because the event start or end date is missing. Please review the schedule before continuing.',
+                'warning'
+            );
+
+            return true;
+        }
+
+        if (!hasEventConflicts && !hasUnavailability) {
+
+            showMessage(
+                isArabic
+                    ? 'لم يتم العثور على تعارضات في جدول المدرب.'
+                    : 'No scheduling conflicts were found for this instructor.',
+                'success'
+            );
+
+            return false;
+        }
+
+        const alert = document.createElement('div');
+
+        alert.className = 'alert alert-warning mb-0';
+
+        addText(
+            alert,
+            'h6',
+            isArabic
+                ? 'تحذير: تم اكتشاف تعارض في الجدول'
+                : 'Warning: Scheduling conflicts detected',
+            'fw-bold'
+        );
+
+        addText(
+            alert,
+            'p',
+            isArabic
+                ? 'يرجى مراجعة التعارضات التالية قبل إسناد المدرب.'
+                : 'Please review the following conflicts before assigning this instructor.'
+        );
+
+        if (hasEventConflicts) {
+
+            addText(
+                alert,
+                'strong',
+                isArabic
+                    ? 'فعاليات تدريبية متعارضة:'
+                    : 'Overlapping Training Events:'
+            );
+
+            const list = document.createElement('ul');
+
+            list.className = 'mt-2';
+
+            data.events.forEach(function (event) {
+
+                const item = document.createElement('li');
+
+                const courseName = isArabic
+                    ? (event.course_title_ar || event.course_title || '')
+                    : (event.course_title || event.course_title_ar || '');
+
+                const eventNumber = event.event_number || '';
+
+                const dates =
+                    (event.start_date || '') +
+                    ' — ' +
+                    (event.end_date || '');
+
+                addText(
+                    item,
+                    'strong',
+                    eventNumber + ' - ' + courseName
+                );
+
+                addText(
+                    item,
+                    'div',
+                    dates,
+                    'small text-muted'
+                );
+
+                list.appendChild(item);
+            });
+
+            alert.appendChild(list);
+        }
+
+        if (hasUnavailability) {
+
+            addText(
+                alert,
+                'strong',
+                isArabic
+                    ? 'فترات عدم التوفر:'
+                    : 'Unavailability Periods:'
+            );
+
+            const list = document.createElement('ul');
+
+            list.className = 'mt-2';
+
+            data.unavailability.forEach(function (period) {
+
+                const item = document.createElement('li');
+
+                const dates =
+                    (period.start_date || '') +
+                    ' — ' +
+                    (period.end_date || '');
+
+                addText(item, 'strong', dates);
+
+                if (period.reason) {
+
+                    addText(
+                        item,
+                        'div',
+                        period.reason,
+                        'small text-muted'
+                    );
+                }
+
+                list.appendChild(item);
+            });
+
+            alert.appendChild(list);
+        }
+
+        addText(
+            alert,
+            'p',
+            isArabic
+                ? 'يمكنك مراجعة هذه التعارضات ثم اتخاذ قرار بشأن المتابعة.'
+                : 'Review these conflicts before deciding whether to proceed.',
+            'mt-3 mb-0'
+        );
+
+        warningBox.appendChild(alert);
+
+        return true;
+    }
+
+    instructorSelect.addEventListener('change', clearWarning);
+
+    form.addEventListener('submit', async function (event) {
+
+        event.preventDefault();
+
+        if (checking) {
+            return;
+        }
+
+        if (!instructorSelect.value) {
+
+            instructorSelect.reportValidity();
+
+            return;
+        }
+
+        checking = true;
+
+        const submitButton = form.querySelector(
+            'button[type="submit"]'
+        );
+
+        const originalButtonText = submitButton
+            ? submitButton.textContent
+            : '';
+
+        if (submitButton) {
+
+            submitButton.disabled = true;
+
+            submitButton.textContent = isArabic
+                ? 'جارٍ التحقق...'
+                : 'Checking schedule...';
+        }
+
+        showMessage(
+            isArabic
+                ? 'جارٍ التحقق من جدول المدرب...'
+                : 'Checking instructor schedule...',
+            'info'
+        );
+
+        try {
+
+            const formData = new FormData();
+
+            formData.append(
+                '_token',
+                csrfToken
+            );
+
+            formData.append(
+                'instructor_id',
+                instructorSelect.value
+            );
+
+            const response = await fetch(
+                conflictUrl,
+                {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+
+                throw new Error(
+                    result.message || 'Conflict check failed.'
+                );
+            }
+
+            const hasConflicts = displayConflicts(result.data);
+
+            if (hasConflicts) {
+
+                const confirmed = window.confirm(
+                    isArabic
+                        ? 'تم اكتشاف تعارض في جدول المدرب. هل راجعت التحذير وتريد المتابعة في إسناد المدرب؟'
+                        : 'Scheduling conflicts were detected. Have you reviewed the warning and do you want to proceed with assigning this instructor?'
+                );
+
+                if (!confirmed) {
+                    return;
+                }
+            }
+
+            // Submit the original form after the conflict check.
+            form.submit();
+
+        } catch (error) {
+
+            console.error(error);
+
+            showMessage(
+                isArabic
+                    ? 'تعذر التحقق من جدول المدرب. لم يتم إرسال الإسناد. يرجى المحاولة مرة أخرى.'
+                    : 'Unable to check instructor availability. The assignment was not submitted. Please try again.',
+                'danger'
+            );
+
+        } finally {
+
+            checking = false;
+
+            if (submitButton) {
+
+                submitButton.disabled = false;
+
+                submitButton.textContent = originalButtonText;
+            }
+        }
+
+    });
+
+});
+</script>

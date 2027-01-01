@@ -82,6 +82,10 @@ $router->post(
     'TrainingEventController@deleteInstructorAssignment'
 );
 
+$router->post(
+    '/training-events/:id/instructors/check-conflicts',
+    'TrainingEventController@checkInstructorConflicts'
+);
 
 
 // Training Groups

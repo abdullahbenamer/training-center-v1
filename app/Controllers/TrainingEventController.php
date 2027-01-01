@@ -492,6 +492,62 @@ public function assignInstructor(string $id): void
 
 
 /**
+ * Check instructor scheduling conflicts before assignment.
+ *
+ * Returns JSON for the assignment form.
+ */
+public function checkInstructorConflicts(string $id): void
+{
+    Auth::requireLogin();
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        $this->abort(405, 'Method not allowed.');
+    }
+
+    $this->checkCsrf();
+
+    $eventId = (int) $id;
+    $instructorId = (int) ($_POST['instructor_id'] ?? 0);
+
+    if ($eventId <= 0 || $instructorId <= 0) {
+        $this->json([
+            'success' => false,
+            'message' => 'Invalid event or instructor.'
+        ], 422);
+
+        return;
+    }
+
+    try {
+
+        $model = new TrainingEventModel();
+
+        $conflicts = $model->instructorSchedulingConflicts(
+            $instructorId,
+            $eventId
+        );
+
+        $this->json([
+            'success' => true,
+            'data' => $conflicts
+        ]);
+
+    } catch (Throwable $e) {
+
+        error_log(
+            'Instructor scheduling conflict check error: '
+            . $e->getMessage()
+        );
+
+        $this->json([
+            'success' => false,
+            'message' => 'Unable to check instructor availability.'
+        ], 500);
+    }
+}
+
+
+/**
  * Update an instructor's event assignment.
  */
 public function updateInstructorAssignment(

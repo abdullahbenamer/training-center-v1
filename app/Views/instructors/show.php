@@ -1410,6 +1410,346 @@ $isActive = (int) ($instructor['is_active'] ?? 0) === 1;
     </script>
 
 
+
+<!-- ==========================================
+     INSTRUCTOR AVAILABILITY MANAGEMENT
+========================================== -->
+
+<div class="col-12">
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <!-- HEADER -->
+
+        <div class="card-header bg-white py-3">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <h5 class="fw-bold mb-0">
+
+                    <?= $isArabic
+                        ? 'فترات عدم توفر المدرب'
+                        : 'Instructor Unavailability' ?>
+
+                </h5>
+
+                <span class="badge bg-warning text-dark">
+
+                    <?= count($unavailability ?? []) ?>
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="card-body">
+
+            <!-- ADD UNAVAILABILITY FORM -->
+
+            <div class="border rounded p-3 mb-4 bg-light">
+
+                <h6 class="fw-bold mb-3">
+
+                    <?= $isArabic
+                        ? 'تسجيل فترة عدم توفر جديدة'
+                        : 'Record Unavailability Period' ?>
+
+                </h6>
+
+
+                <form method="POST"
+                      action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/unavailability">
+
+                    <input type="hidden"
+                           name="_token"
+                           value="<?= $e(Auth::csrfToken()) ?>">
+
+                    <div class="row g-3">
+
+                        <!-- START DATE -->
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'تاريخ البداية'
+                                    : 'Start Date' ?>
+
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input type="date"
+                                   name="start_date"
+                                   class="form-control"
+                                   required>
+
+                        </div>
+
+
+                        <!-- END DATE -->
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic
+                                    ? 'تاريخ النهاية'
+                                    : 'End Date' ?>
+
+                                <span class="text-danger">*</span>
+
+                            </label>
+
+                            <input type="date"
+                                   name="end_date"
+                                   class="form-control"
+                                   required>
+
+                        </div>
+
+
+                        <!-- REASON -->
+
+                        <div class="col-md-4">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'السبب' : 'Reason' ?>
+
+                            </label>
+
+                            <select name="reason"
+                                    class="form-select">
+
+                                <option value="">
+
+                                    <?= $isArabic
+                                        ? 'اختر السبب'
+                                        : 'Select Reason' ?>
+
+                                </option>
+
+                                <option value="Annual Leave">
+                                    <?= $isArabic ? 'إجازة سنوية' : 'Annual Leave' ?>
+                                </option>
+
+                                <option value="Personal">
+                                    <?= $isArabic ? 'ظروف شخصية' : 'Personal' ?>
+                                </option>
+
+                                <option value="Other Employment">
+                                    <?= $isArabic ? 'عمل آخر' : 'Other Employment' ?>
+                                </option>
+
+                                <option value="Other">
+                                    <?= $isArabic ? 'أسباب أخرى' : 'Other' ?>
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- NOTES -->
+
+                        <div class="col-12">
+
+                            <label class="form-label">
+
+                                <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+
+                            </label>
+
+                            <textarea name="notes"
+                                      class="form-control"
+                                      rows="2"></textarea>
+
+                        </div>
+
+
+                        <!-- SUBMIT -->
+
+                        <div class="col-12">
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <?= $isArabic
+                                    ? 'تسجيل فترة عدم التوفر'
+                                    : 'Add Unavailability Period' ?>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            <!-- EXISTING UNAVAILABILITY RECORDS -->
+
+            <?php if (!empty($unavailability)): ?>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+
+                                <th>
+                                    <?= $isArabic ? 'من تاريخ' : 'Start Date' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'إلى تاريخ' : 'End Date' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'السبب' : 'Reason' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'ملاحظات' : 'Notes' ?>
+                                </th>
+
+                                <th>
+                                    <?= $isArabic ? 'الإجراءات' : 'Actions' ?>
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            <?php foreach ($unavailability as $record): ?>
+
+                                <?php
+                                $unavailabilityId =
+                                    (int) $record['unavailability_id'];
+
+                                $reasonLabels = [
+                                    'Annual Leave' => $isArabic
+                                        ? 'إجازة سنوية'
+                                        : 'Annual Leave',
+
+                                    'Personal' => $isArabic
+                                        ? 'ظروف شخصية'
+                                        : 'Personal',
+
+                                    'Other Employment' => $isArabic
+                                        ? 'عمل آخر'
+                                        : 'Other Employment',
+
+                                    'Other' => $isArabic
+                                        ? 'أسباب أخرى'
+                                        : 'Other',
+                                ];
+
+                                $reason = trim(
+                                    (string) ($record['reason'] ?? '')
+                                );
+                                ?>
+
+                                <tr>
+
+                                    <td class="fw-semibold">
+
+                                        <?= $e($record['start_date']) ?>
+
+                                    </td>
+
+
+                                    <td class="fw-semibold">
+
+                                        <?= $e($record['end_date']) ?>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <?= $e(
+                                            $reasonLabels[$reason]
+                                            ?? ($reason !== '' ? $reason : '—')
+                                        ) ?>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <?= $e($record['notes'] ?: '—') ?>
+
+                                    </td>
+
+
+                                    <td>
+
+                                        <form method="POST"
+                                              action="<?= $baseUrl ?>/instructors/<?= $instructorId ?>/unavailability/<?= $unavailabilityId ?>/delete"
+                                              onsubmit="return confirm(this.dataset.confirm);"
+                                              data-confirm="<?= $e(
+                                                  $isArabic
+                                                      ? 'هل أنت متأكد من حذف فترة عدم التوفر هذه؟'
+                                                      : 'Are you sure you want to delete this unavailability period?'
+                                              ) ?>">
+
+                                            <input type="hidden"
+                                                   name="_token"
+                                                   value="<?= $e(Auth::csrfToken()) ?>">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+
+                                                <?= $isArabic ? 'حذف' : 'Delete' ?>
+
+                                            </button>
+
+                                        </form>
+
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            <?php else: ?>
+
+                <div class="text-center text-muted py-4">
+
+                    <?= $isArabic
+                        ? 'لا توجد فترات عدم توفر مسجلة لهذا المدرب.'
+                        : 'No unavailability periods have been recorded for this instructor.' ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
     <!-- INTERNAL NOTES -->
     <?php if (!empty($instructor['notes'])): ?>
 
