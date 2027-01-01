@@ -1304,4 +1304,126 @@ public function deleteExperience(
     }
 }
 
+/**
+ * Retrieve instructor unavailability periods.
+ */
+public function unavailability(int $instructorId): array
+{
+    if ($instructorId <= 0) {
+        return [];
+    }
+
+    return $this->fetchAll("
+        SELECT *
+        FROM instructor_unavailability
+        WHERE instructor_id = :instructor_id
+        ORDER BY start_date DESC, unavailability_id DESC
+    ", [
+        'instructor_id' => $instructorId
+    ]);
+}
+
+/**
+ * Add an instructor unavailability period.
+ */
+public function addUnavailability(
+    int $instructorId,
+    array $data,
+    ?int $createdBy = null
+): int {
+
+    if ($instructorId <= 0 || !$this->find($instructorId)) {
+        throw new RuntimeException('Instructor not found.');
+    }
+
+    $startDate = trim((string) ($data['start_date'] ?? ''));
+    $endDate = trim((string) ($data['end_date'] ?? ''));
+
+    $reason = trim((string) ($data['reason'] ?? ''));
+    $notes = trim((string) ($data['notes'] ?? ''));
+
+    $start = DateTime::createFromFormat('!Y-m-d', $startDate);
+    $end = DateTime::createFromFormat('!Y-m-d', $endDate);
+
+    if (!$start || $start->format('Y-m-d') !== $startDate) {
+        throw new InvalidArgumentException('Invalid start date.');
+    }
+
+    if (!$end || $end->format('Y-m-d') !== $endDate) {
+        throw new InvalidArgumentException('Invalid end date.');
+    }
+
+    if ($endDate < $startDate) {
+        throw new InvalidArgumentException(
+            'End date cannot be earlier than start date.'
+        );
+    }
+
+    if (strlen($reason) > 255) {
+        throw new InvalidArgumentException(
+            'Reason cannot exceed 255 characters.'
+        );
+    }
+
+    $stmt = $this->db->prepare("
+        INSERT INTO instructor_unavailability (
+            instructor_id,
+            start_date,
+            end_date,
+            reason,
+            notes,
+            created_by
+        ) VALUES (
+            :instructor_id,
+            :start_date,
+            :end_date,
+            :reason,
+            :notes,
+            :created_by
+        )
+    ");
+
+    $stmt->execute([
+        'instructor_id' => $instructorId,
+        'start_date' => $startDate,
+        'end_date' => $endDate,
+        'reason' => $reason !== '' ? $reason : null,
+        'notes' => $notes !== '' ? $notes : null,
+        'created_by' => $createdBy
+    ]);
+
+    return (int) $this->db->lastInsertId();
+}
+
+/**
+ * Delete an instructor unavailability period.
+ */
+public function deleteUnavailability(
+    int $instructorId,
+    int $unavailabilityId
+): void {
+
+    if ($instructorId <= 0 || $unavailabilityId <= 0) {
+        throw new InvalidArgumentException(
+            'Invalid unavailability record.'
+        );
+    }
+
+    $stmt = $this->db->prepare("
+        DELETE FROM instructor_unavailability
+        WHERE unavailability_id = :unavailability_id
+          AND instructor_id = :instructor_id
+    ");
+
+    $stmt->execute([
+        'unavailability_id' => $unavailabilityId,
+        'instructor_id' => $instructorId
+    ]);
+
+    if ($stmt->rowCount() !== 1) {
+        throw new RuntimeException(
+            'Unavailability record not found.'
+        );
+    }
+}
 }
