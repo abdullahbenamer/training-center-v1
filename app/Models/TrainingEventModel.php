@@ -909,17 +909,22 @@ public function availableInstructors(int $eventId): array
 }
 
 
+
 /**
  * Assign an instructor to a training event.
  *
- * The total agreed amount is calculated by the system:
- * daily rate multiplied by agreed days.
+ * Uses a per-instructor MySQL named lock to prevent
+ * simultaneous conflicting assignments.
+ *
+ * Scheduling conflicts are rechecked while holding
+ * the lock, immediately before inserting the assignment.
  */
 public function assignInstructor(
     int $eventId,
     array $data,
     ?int $createdBy = null
 ): int {
+
     if ($eventId <= 0) {
         throw new InvalidArgumentException(
             'Invalid training event.'
@@ -943,6 +948,9 @@ public function assignInstructor(
     ));
 
     $notes = trim((string) ($data['notes'] ?? ''));
+
+    $confirmed = ($data['confirm_conflicts'] ?? false) === true
+        || ($data['confirm_conflicts'] ?? '') === '1';
 
     if ($instructorId <= 0) {
         throw new InvalidArgumentException(
@@ -984,117 +992,233 @@ public function assignInstructor(
         2
     );
 
-    return $this->transaction(
-        function (PDO $db) use (
-            $eventId,
-            $instructorId,
-            $role,
-            $dailyRateValue,
-            $agreedDaysValue,
-            $totalAmount,
-            $currencyCode,
-            $notes,
-            $createdBy
-        ): int {
+    /*
+     * A named lock is shared by all database connections
+     * assigning this particular instructor.
+     */
+    $lockName = 'instructor_schedule_' . $instructorId;
 
-            // Confirm the event exists and lock its record.
-            $stmt = $db->prepare("
-                SELECT event_id
-                FROM training_events
-                WHERE event_id = :event_id
-                FOR UPDATE
-            ");
+    $lockStmt = $this->db->prepare("
+        SELECT GET_LOCK(:lock_name, 15)
+    ");
 
-            $stmt->execute([
-                'event_id' => $eventId
-            ]);
+    $lockStmt->execute([
+        'lock_name' => $lockName
+    ]);
 
-            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
-                throw new RuntimeException(
-                    'Training event not found.'
-                );
+    $lockResult = $lockStmt->fetchColumn();
+
+    if ((int) $lockResult !== 1) {
+        throw new RuntimeException(
+            'Unable to obtain instructor scheduling lock. Please try again.'
+        );
+    }
+
+    try {
+
+        return $this->transaction(
+            function (PDO $db) use (
+                $eventId,
+                $instructorId,
+                $role,
+                $dailyRateValue,
+                $agreedDaysValue,
+                $totalAmount,
+                $currencyCode,
+                $notes,
+                $createdBy,
+                $confirmed
+            ): int {
+
+                // Lock the target event record.
+                $stmt = $db->prepare("
+                    SELECT
+                        event_id,
+                        start_date,
+                        end_date
+                    FROM training_events
+                    WHERE event_id = :event_id
+                    FOR UPDATE
+                ");
+
+                $stmt->execute([
+                    'event_id' => $eventId
+                ]);
+
+                $event = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                if (!$event) {
+                    throw new RuntimeException(
+                        'Training event not found.'
+                    );
+                }
+
+                // Confirm that the instructor is active.
+                $stmt = $db->prepare("
+                    SELECT instructor_id
+                    FROM instructors
+                    WHERE instructor_id = :instructor_id
+                      AND is_active = 1
+                    LIMIT 1
+                ");
+
+                $stmt->execute([
+                    'instructor_id' => $instructorId
+                ]);
+
+                if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                    throw new RuntimeException(
+                        'The selected instructor is invalid or inactive.'
+                    );
+                }
+
+                // Confirm that the currency is active.
+                $stmt = $db->prepare("
+                    SELECT currency_code
+                    FROM currencies
+                    WHERE currency_code = :currency_code
+                      AND is_active = 1
+                    LIMIT 1
+                ");
+
+                $stmt->execute([
+                    'currency_code' => $currencyCode
+                ]);
+
+                if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+                    throw new RuntimeException(
+                        'The selected currency is invalid or inactive.'
+                    );
+                }
+
+                /*
+                 * RECHECK SCHEDULING CONFLICTS WHILE
+                 * HOLDING THE INSTRUCTOR'S NAMED LOCK.
+                 */
+                $hasConflicts = false;
+
+                if (
+                    empty($event['start_date']) ||
+                    empty($event['end_date'])
+                ) {
+
+                    $hasConflicts = true;
+
+                } else {
+
+                    // Check other overlapping assigned events.
+                    $stmt = $db->prepare("
+                        SELECT te.event_id
+                        FROM event_instructors ei
+
+                        INNER JOIN training_events te
+                            ON te.event_id = ei.event_id
+
+                        WHERE ei.instructor_id = :instructor_id
+                          AND ei.event_id <> :event_id
+                          AND te.start_date IS NOT NULL
+                          AND te.end_date IS NOT NULL
+                          AND te.start_date <= :proposed_end
+                          AND te.end_date >= :proposed_start
+                          AND te.status <> 'CANCELLED'
+
+                        LIMIT 1
+                    ");
+
+                    $stmt->execute([
+                        'instructor_id' => $instructorId,
+                        'event_id' => $eventId,
+                        'proposed_end' => $event['end_date'],
+                        'proposed_start' => $event['start_date']
+                    ]);
+
+                    if ($stmt->fetch(PDO::FETCH_ASSOC)) {
+                        $hasConflicts = true;
+                    }
+
+                    // Check manually recorded unavailability.
+                    $stmt = $db->prepare("
+                        SELECT unavailability_id
+                        FROM instructor_unavailability
+
+                        WHERE instructor_id = :instructor_id
+                          AND start_date <= :proposed_end
+                          AND end_date >= :proposed_start
+
+                        LIMIT 1
+                    ");
+
+                    $stmt->execute([
+                        'instructor_id' => $instructorId,
+                        'proposed_end' => $event['end_date'],
+                        'proposed_start' => $event['start_date']
+                    ]);
+
+                    if ($stmt->fetch(PDO::FETCH_ASSOC)) {
+                        $hasConflicts = true;
+                    }
+                }
+
+                if ($hasConflicts && !$confirmed) {
+                    throw new RuntimeException(
+                        'INSTRUCTOR_SCHEDULING_CONFLICT_CONFIRMATION_REQUIRED'
+                    );
+                }
+
+                // Insert the assignment.
+                $stmt = $db->prepare("
+                    INSERT INTO event_instructors (
+                        event_id,
+                        instructor_id,
+                        role,
+                        agreed_daily_rate,
+                        agreed_days,
+                        total_agreed_amount,
+                        currency_code,
+                        notes,
+                        created_by
+                    ) VALUES (
+                        :event_id,
+                        :instructor_id,
+                        :role,
+                        :agreed_daily_rate,
+                        :agreed_days,
+                        :total_agreed_amount,
+                        :currency_code,
+                        :notes,
+                        :created_by
+                    )
+                ");
+
+                $stmt->execute([
+                    'event_id' => $eventId,
+                    'instructor_id' => $instructorId,
+                    'role' => $role !== '' ? $role : null,
+                    'agreed_daily_rate' => $dailyRateValue,
+                    'agreed_days' => $agreedDaysValue,
+                    'total_agreed_amount' => $totalAmount,
+                    'currency_code' => $currencyCode,
+                    'notes' => $notes !== '' ? $notes : null,
+                    'created_by' => $createdBy
+                ]);
+
+                return (int) $db->lastInsertId();
             }
+        );
 
-            // Confirm the instructor is active.
-            $stmt = $db->prepare("
-                SELECT instructor_id
-                FROM instructors
-                WHERE instructor_id = :instructor_id
-                  AND is_active = 1
-                LIMIT 1
-            ");
+    } finally {
 
-            $stmt->execute([
-                'instructor_id' => $instructorId
-            ]);
+        // Always release the named lock.
+        $releaseStmt = $this->db->prepare("
+            SELECT RELEASE_LOCK(:lock_name)
+        ");
 
-            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
-                throw new RuntimeException(
-                    'The selected instructor is invalid or inactive.'
-                );
-            }
-
-            // Confirm the currency is active.
-            $stmt = $db->prepare("
-                SELECT currency_code
-                FROM currencies
-                WHERE currency_code = :currency_code
-                  AND is_active = 1
-                LIMIT 1
-            ");
-
-            $stmt->execute([
-                'currency_code' => $currencyCode
-            ]);
-
-            if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
-                throw new RuntimeException(
-                    'The selected currency is invalid or inactive.'
-                );
-            }
-
-            // The unique event/instructor constraint
-            // prevents duplicate assignments.
-            $stmt = $db->prepare("
-                INSERT INTO event_instructors (
-                    event_id,
-                    instructor_id,
-                    role,
-                    agreed_daily_rate,
-                    agreed_days,
-                    total_agreed_amount,
-                    currency_code,
-                    notes,
-                    created_by
-                ) VALUES (
-                    :event_id,
-                    :instructor_id,
-                    :role,
-                    :agreed_daily_rate,
-                    :agreed_days,
-                    :total_agreed_amount,
-                    :currency_code,
-                    :notes,
-                    :created_by
-                )
-            ");
-
-            $stmt->execute([
-                'event_id' => $eventId,
-                'instructor_id' => $instructorId,
-                'role' => $role !== '' ? $role : null,
-                'agreed_daily_rate' => $dailyRateValue,
-                'agreed_days' => $agreedDaysValue,
-                'total_agreed_amount' => $totalAmount,
-                'currency_code' => $currencyCode,
-                'notes' => $notes !== '' ? $notes : null,
-                'created_by' => $createdBy
-            ]);
-
-            return (int) $db->lastInsertId();
-        }
-    );
+        $releaseStmt->execute([
+            'lock_name' => $lockName
+        ]);
+    }
 }
+
   
 
 /**
