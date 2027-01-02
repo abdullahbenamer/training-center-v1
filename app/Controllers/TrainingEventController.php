@@ -384,6 +384,9 @@ public function show(string $id): void
 
 /**
  * Assign an instructor to a training event.
+ *
+ * Performs a server-side scheduling conflict check
+ * before saving the assignment.
  */
 public function assignInstructor(string $id): void
 {
@@ -398,11 +401,58 @@ public function assignInstructor(string $id): void
 
     $model = new TrainingEventModel();
 
+    $instructorId = (int) ($_POST['instructor_id'] ?? 0);
+
     try {
-        $assignmentId = $model->assignInstructor(
+
+        /*
+         * STEP 1: CHECK SCHEDULING CONFLICTS
+         */
+        if ($instructorId > 0) {
+
+            $conflicts = $model->instructorSchedulingConflicts(
+                $instructorId,
+                $eventId
+            );
+
+            $hasEventConflicts =
+                !empty($conflicts['events']);
+
+            $hasUnavailability =
+                !empty($conflicts['unavailability']);
+
+            $datesUnavailable =
+                empty($conflicts['dates_available']);
+
+            $requiresConfirmation =
+                $hasEventConflicts ||
+                $hasUnavailability ||
+                $datesUnavailable;
+
+            $confirmed = ($_POST['confirm_conflicts'] ?? '') === '1';
+
+            if ($requiresConfirmation && !$confirmed) {
+
+                $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+
+                Auth::flash(
+                    'error',
+                    $isArabic
+                        ? 'تم اكتشاف تعارض أو تعذر التحقق من تواريخ الفعالية. يرجى مراجعة التحذير وتأكيد المتابعة.'
+                        : 'Scheduling conflicts were detected, or the event dates could not be checked. Please review the warning and confirm before proceeding.'
+                );
+
+                $this->redirect('/training-events/' . $eventId);
+            }
+        }
+
+        /*
+         * STEP 2: SAVE THE ASSIGNMENT
+         */
+        $model->assignInstructor(
             $eventId,
             [
-                'instructor_id' => $_POST['instructor_id'] ?? 0,
+                'instructor_id' => $instructorId,
                 'role' => $_POST['role'] ?? '',
                 'agreed_daily_rate' =>
                     $_POST['agreed_daily_rate'] ?? '',
@@ -415,14 +465,14 @@ public function assignInstructor(string $id): void
             Auth::id()
         );
 
-     $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
+        $isArabic = ($_SESSION['lang'] ?? 'en') === 'ar';
 
-Auth::flash(
-    'success',
-    $isArabic
-        ? 'تم إسناد المدرب بنجاح.'
-        : 'Instructor assigned successfully.'
-);
+        Auth::flash(
+            'success',
+            $isArabic
+                ? 'تم إسناد المدرب بنجاح.'
+                : 'Instructor assigned successfully.'
+        );
 
     } catch (InvalidArgumentException | RuntimeException $e) {
 
@@ -493,6 +543,7 @@ Auth::flash(
 
     $this->redirect('/training-events/' . $eventId);
 }
+
 
 
 /**

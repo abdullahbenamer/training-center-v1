@@ -1415,18 +1415,47 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        if (conflictDetected) {
+    if (conflictDetected) {
 
-            const confirmed = window.confirm(
-                isArabic
-                    ? 'تم اكتشاف تعارض في جدول المدرب. هل تريد المتابعة رغم ذلك؟'
-                    : 'Scheduling conflicts were detected. Do you still want to proceed?'
-            );
+    const confirmed = window.confirm(
+        isArabic
+            ? 'تم اكتشاف تعارض في جدول المدرب. هل تريد المتابعة رغم ذلك؟'
+            : 'Scheduling conflicts were detected. Do you still want to proceed?'
+    );
 
-            if (!confirmed) return;
-        }
+    if (!confirmed) return;
 
-        form.submit();
+    // Tell the server that staff explicitly confirmed.
+    let confirmationInput = form.querySelector(
+        'input[name="confirm_conflicts"]'
+    );
+
+    if (!confirmationInput) {
+
+        confirmationInput = document.createElement('input');
+
+        confirmationInput.type = 'hidden';
+        confirmationInput.name = 'confirm_conflicts';
+
+        form.appendChild(confirmationInput);
+    }
+
+    confirmationInput.value = '1';
+
+} else {
+
+    // Remove any previous confirmation.
+    const confirmationInput = form.querySelector(
+        'input[name="confirm_conflicts"]'
+    );
+
+    if (confirmationInput) {
+        confirmationInput.remove();
+    }
+}
+
+form.submit();
+
     });
 
 });
